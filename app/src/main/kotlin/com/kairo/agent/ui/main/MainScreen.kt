@@ -40,6 +40,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -87,10 +88,12 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Hearing
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Phone
@@ -547,6 +550,7 @@ internal fun MainScreenContent(
     var showConnectionsSheet by remember { mutableStateOf(false) }
     var showReleaseNotesSheet by remember { mutableStateOf(false) }
     var showSettingsScreen by remember { mutableStateOf(false) }
+    var showUpdateScreen by remember { mutableStateOf(false) }
     var liveSheetFraction by remember { mutableStateOf(0f) }
     var sparkleTaps by remember { mutableStateOf(0) }
     var pendingDeleteChat by remember { mutableStateOf<ChatRecord?>(null) }
@@ -2137,11 +2141,28 @@ internal fun MainScreenContent(
                 onFetchReleaseNotes()
                 showReleaseNotesSheet = true
             },
-            onCheckUpdates = onCheckUpdates,
+            onCheckUpdates = { showUpdateScreen = true },
             onReplayTour = {
                 showSettingsScreen = false
                 introTourStep = 0
                 showIntroTour = true
+            },
+            onOpenUrl = onOpenUrl
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showUpdateScreen,
+        enter = androidx.compose.animation.slideInHorizontally(initialOffsetX = { it / 3 }) + fadeIn(),
+        exit = androidx.compose.animation.slideOutHorizontally(targetOffsetX = { it / 3 }) + fadeOut()
+    ) {
+        UpdateScreen(
+            isChecking = state.isCheckingUpdates,
+            updateStatus = state.updateStatus,
+            onBack = { showUpdateScreen = false },
+            onCheckUpdates = onCheckUpdates,
+            onIgnoreVersion = { ver ->
+                onUpdateSettings(state.settings.copy(ignoredUpdateVersion = ver))
             },
             onOpenUrl = onOpenUrl
         )
@@ -2272,9 +2293,169 @@ private fun ConversationTurnItem(
             }
         }
 
+        var showSparkleMenu by remember { mutableStateOf(false) }
+        val prefs = remember(context) { context.getSharedPreferences("kairo_settings", android.content.Context.MODE_PRIVATE) }
+        var showSparkleTip by remember {
+            mutableStateOf(!prefs.getBoolean("seen_sparkle_menu_tip", false))
+        }
+        val dismissTipAndOpenMenu = {
+            if (showSparkleTip) {
+                showSparkleTip = false
+                prefs.edit().putBoolean("seen_sparkle_menu_tip", true).apply()
+            }
+            showSparkleMenu = true
+        }
+
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            GemmASparkleIcon(size = 22.dp, isAnimating = turn.isStreaming, modifier = sparkleModifier.padding(top = 2.dp))
+            Box {
+                @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+                Box(
+                    modifier = sparkleModifier
+                        .clip(CircleShape)
+                        .then(
+                            if (!turn.isStreaming && turn.response.isNotEmpty()) {
+                                Modifier.combinedClickable(
+                                    onClick = { dismissTipAndOpenMenu() },
+                                    onLongClick = {
+                                        android.widget.Toast.makeText(
+                                            context,
+                                            "Tap Kairo icon for Copy, Speak, Share & Report",
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                )
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .padding(2.dp)
+                ) {
+                    GemmASparkleIcon(size = 22.dp, isAnimating = turn.isStreaming)
+                }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = showSparkleMenu,
+                    onDismissRequest = { showSparkleMenu = false },
+                    containerColor = GeminiChipBg
+                ) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_copy_response), color = GeminiTextPrimary) },
+                        leadingIcon = {
+                            Icon(Icons.Default.ContentCopy, contentDescription = null, tint = GeminiTextSecondary, modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            showSparkleMenu = false
+                            clipboardManager.setText(AnnotatedString(turn.response))
+                            android.widget.Toast.makeText(context, context.getString(R.string.response_copied_toast), android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_read_aloud), color = GeminiTextPrimary) },
+                        leadingIcon = {
+                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = null, tint = GeminiTextSecondary, modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            showSparkleMenu = false
+                            onSpeak()
+                        }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_share), color = GeminiTextPrimary) },
+                        leadingIcon = {
+                            Icon(Icons.Default.Share, contentDescription = null, tint = GeminiTextSecondary, modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            showSparkleMenu = false
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_TEXT, turn.response)
+                            }
+                            context.startActivity(Intent.createChooser(sendIntent, "Share via Kairo"))
+                        }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_regenerate), color = GeminiTextPrimary) },
+                        leadingIcon = {
+                            Icon(Icons.Default.Refresh, contentDescription = null, tint = GeminiTextSecondary, modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            showSparkleMenu = false
+                            onRegenerate()
+                        }
+                    )
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.think_harder_cd), color = GeminiAccentBlue) },
+                        leadingIcon = {
+                            Icon(Icons.Default.Psychology, contentDescription = null, tint = GeminiAccentBlue, modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            showSparkleMenu = false
+                            onThinkHarder()
+                        }
+                    )
+                    HorizontalDivider(color = GeminiTextSecondary.copy(alpha = 0.25f))
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(R.string.menu_report), color = Color(0xFFF28B82)) },
+                        leadingIcon = {
+                            Icon(Icons.Default.Flag, contentDescription = null, tint = Color(0xFFF28B82), modifier = Modifier.size(18.dp))
+                        },
+                        onClick = {
+                            showSparkleMenu = false
+                            val pkgVersion = runCatching {
+                                context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                            }.getOrNull() ?: "unknown"
+                            val reportBody = buildString {
+                                appendLine("Kairo AI Response Report")
+                                appendLine("========================")
+                                appendLine("App Version: $pkgVersion")
+                                appendLine("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})")
+                                appendLine()
+                                appendLine("--- User Prompt ---")
+                                appendLine(turn.prompt)
+                                appendLine()
+                                appendLine("--- AI Response ---")
+                                appendLine(turn.response)
+                                appendLine()
+                                appendLine("--- Notes (optional) ---")
+                                appendLine("(Describe what went wrong here)")
+                            }
+                            clipboardManager.setText(AnnotatedString(reportBody))
+                            android.widget.Toast.makeText(
+                                context,
+                                context.getString(R.string.report_copied_toast),
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            val mailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                                data = android.net.Uri.parse("mailto:")
+                                putExtra(Intent.EXTRA_EMAIL, arrayOf("contact@damanmikey.me"))
+                                putExtra(Intent.EXTRA_SUBJECT, "Kairo AI Response Report (v$pkgVersion)")
+                                putExtra(Intent.EXTRA_TEXT, reportBody)
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(mailIntent, context.getString(R.string.menu_report)))
+                            }
+                        }
+                    )
+                }
+            }
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                AnimatedVisibility(
+                    visible = showSparkleTip && !turn.isStreaming && turn.response.isNotEmpty(),
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically()
+                ) {
+                    Surface(
+                        color = GeminiChipBg.copy(alpha = 0.88f),
+                        shape = kairoCornerShape(10.dp),
+                        modifier = Modifier.clickable { dismissTipAndOpenMenu() }
+                    ) {
+                        Text(
+                            text = "Tip: Tap the Kairo icon for Copy, Speak, Share & Report",
+                            color = GeminiAccentBlue,
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
                 AnimatedVisibility(
                     visible = turn.actionSummary != null,
                     enter = expandVertically() + fadeIn(),
@@ -2339,65 +2520,26 @@ private fun ConversationTurnItem(
                     )
                 }
 
-                if (!turn.isStreaming && turn.response.isNotEmpty()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(
-                            onClick = {
-                                clipboardManager.setText(AnnotatedString(turn.response))
-                                android.widget.Toast.makeText(context, "Response copied", android.widget.Toast.LENGTH_SHORT).show()
-                            },
-                            modifier = Modifier.size(32.dp)
+                if (!turn.isStreaming && turn.response.isNotEmpty() && turn.versions.size > 1) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(
+                            onClick = { onSelectVersion(turn.selectedVersionIndex - 1) },
+                            enabled = turn.selectedVersionIndex > 0,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                         ) {
-                            Icon(Icons.Default.ContentCopy, contentDescription = "Copy response", tint = GeminiTextSecondary, modifier = Modifier.size(16.dp))
+                            Text("‹", color = GeminiTextSecondary)
                         }
-                        IconButton(onClick = onSpeak, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.AutoMirrored.Filled.VolumeUp, contentDescription = "Read aloud", tint = GeminiTextSecondary, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(
-                            onClick = {
-                                val sendIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, turn.response)
-                                }
-                                context.startActivity(Intent.createChooser(sendIntent, "Share via Kairo"))
-                            },
-                            modifier = Modifier.size(32.dp)
+                        Text(
+                            text = "${turn.selectedVersionIndex + 1}/${turn.versions.size}",
+                            color = GeminiTextSecondary,
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                        TextButton(
+                            onClick = { onSelectVersion(turn.selectedVersionIndex + 1) },
+                            enabled = turn.selectedVersionIndex < turn.versions.lastIndex,
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
                         ) {
-                            Icon(Icons.Default.Share, contentDescription = "Share response", tint = GeminiTextSecondary, modifier = Modifier.size(16.dp))
-                        }
-                        IconButton(onClick = onRegenerate, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Default.Refresh, contentDescription = "Regenerate", tint = GeminiTextSecondary, modifier = Modifier.size(16.dp))
-                        }
-                        if (turn.versions.size > 1) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                TextButton(
-                                    onClick = { onSelectVersion(turn.selectedVersionIndex - 1) },
-                                    enabled = turn.selectedVersionIndex > 0,
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                                ) {
-                                    Text("‹", color = GeminiTextSecondary)
-                                }
-                                Text(
-                                    text = "${turn.selectedVersionIndex + 1}/${turn.versions.size}",
-                                    color = GeminiTextSecondary,
-                                    style = MaterialTheme.typography.labelSmall
-                                )
-                                TextButton(
-                                    onClick = { onSelectVersion(turn.selectedVersionIndex + 1) },
-                                    enabled = turn.selectedVersionIndex < turn.versions.lastIndex,
-                                    contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
-                                ) {
-                                    Text("›", color = GeminiTextSecondary)
-                                }
-                            }
-                        }
-                        IconButton(onClick = onThinkHarder, modifier = Modifier.size(32.dp)) {
-                            Icon(
-                                Icons.Default.Psychology,
-                                contentDescription = stringResource(R.string.think_harder_cd),
-                                tint = GeminiAccentBlue,
-                                modifier = Modifier.size(18.dp)
-                            )
+                            Text("›", color = GeminiTextSecondary)
                         }
                     }
                 }

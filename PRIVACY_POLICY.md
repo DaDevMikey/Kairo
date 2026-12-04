@@ -13,8 +13,10 @@
 - **Recent Chats & Memory:** Conversations (`recent_chats.json`) and saved user memories (`gemma_memory.json`) are stored solely in your device's private app storage (`filesDir`). You can delete individual chats, clear all chats, or delete memories at any time inside the app.
 
 ## 3. Permissions & Device Actions
-- Kairo only uses Android permissions (`RECORD_AUDIO`, `READ_CONTACTS`, `CALL_PHONE`, `SET_ALARM`, `WRITE_SETTINGS`, `FOREGROUND_SERVICE_MICROPHONE`, `POST_NOTIFICATIONS`, Health Connect `READ_STEPS` / `READ_HEART_RATE`, and `BIND_NOTIFICATION_LISTENER_SERVICE`) to perform actions you explicitly request.
+- Kairo only uses Android permissions (`RECORD_AUDIO`, `READ_CONTACTS`, `CALL_PHONE`, `SET_ALARM`, `WRITE_SETTINGS`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS`, `REQUEST_INSTALL_PACKAGES`, Health Connect `READ_STEPS` / `READ_HEART_RATE`, `BIND_NOTIFICATION_LISTENER_SERVICE`, and optional `BIND_ACCESSIBILITY_SERVICE`) to perform actions you explicitly request.
+- **Web Remote Control (LAN):** When enabled, runs locally on your Wi-Fi network (`0.0.0.0:8765`) with optional PIN protection and never relays traffic through external servers.
 - Kairo contains **no analytics, no ads, and no tracking SDKs**.
 
-## 4. Optional Update & Release Notes Check
-- When you manually tap **Check for Updates** or **Release Notes**, Kairo performs a read-only `GET` request to the GitHub Releases API (`api.github.com`) containing only the app's version number in the `User-Agent` header. No personal or conversation data is ever included.
+## 4. Optional Update, Plugin & Web Search Requests
+- When you check for app or plugin updates, Kairo performs a read-only `GET` request to the GitHub Releases API (`api.github.com`) or a plugin's declared `update_url` and downloads APK updates directly onto your device when you tap Download.
+- When you invoke `web_search` or `get_weather`, only the search/location query is sent to Bing / DuckDuckGo / Wikipedia / Open-Meteo to fetch live answers in-app.

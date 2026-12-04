@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.5.0
+- **One UI-Style Software Update Screen**: Dedicated **Software update** screen with One UI loading spinner, smooth animated transitions, official update banner, full release notes, in-app APK download with live progress bar, **Install now** (`Install unknown apps` permission check), **Install later / Download later**, **Delete download**, **Ignore this update**, and **Reinstall current version** (plus banner & current release notes when up to date)
+- **Kairo Icon Message Menu & Tooltip**: Moved Copy, Read aloud, Share, Regenerate, Think harder, and **Report response** (copies prompt + response and opens `contact@damanmikey.me`) onto the Kairo sparkle icon with a first-time dismissible tooltip
+- **Web Remote Control (LAN) & UI Automation**: Added embedded local HTTP/1.1 Web Remote Control server (`0.0.0.0:8765`) with optional PIN lock, plus optional `KairoAccessibilityService` (`ui_read_screen`, `ui_tap`, `ui_swipe`, `ui_global_action`)
+- **Plugin Categories, Signing Verification & In-App Updates**: Grouped plugins into **Themes**, **Language Packs**, and **Addons**; added `Official Signed`, `Open Source` (`Source Code ↗` button), and `Non-open-source` warning badges + confirmation dialog for closed-source themes/addons (exempting language packs); added one-tap in-app plugin updates and developer signing docs in `PLUGINS.md`
+- **Web Search Fix**: Fixed `web_search` using Bing Search RSS as primary with DuckDuckGo Instant Answer and Wikipedia Search API fallbacks
+- **One UI Theme & Legal Polish**: Restored the default 4-point Kairo sparkle icon in One UI theme, audited against `thatjoshguy67/twidget`, and updated `PRIVACY_POLICY.md`, `TERMS_OF_SERVICE.md`, and website docs
+
 ## v1.3.0
 - **Standalone Plugin System (`com.kairo.agent.PLUGIN`)**: Installable, non-launchable extension APKs for Themes, Language Packs, and Tools (see `PLUGINS.md`)
 - **One UI Design Theme Plugin (`:oneui-theme-plugin`)**: Live OLED black + `#0381FE` One UI Blue + `oneui-icons` squircle theme (credits: `tribalfs/oneui-design` & `thatjoshguy67/oneui-icons`) with reload confirmation

@@ -1,14 +1,28 @@
 package com.kairo.agent.update
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.FileProvider
+import com.kairo.agent.data.KairoPlugin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+
+data class PluginUpdateInfo(
+    val packageName: String,
+    val pluginName: String,
+    val currentVersion: String,
+    val latestVersion: String,
+    val apkUrl: String,
+    val releaseUrl: String
+)
 
 data class GitHubReleaseNote(
     val tagName: String,
@@ -148,6 +162,169 @@ class UpdateChecker(private val context: Context) {
             publishedDate = published,
             htmlUrl = htmlUrl,
             apkUrl = apkUrl
+        )
+    }
+
+    suspend fun checkPluginUpdates(plugins: List<KairoPlugin>): List<PluginUpdateInfo> = withContext(Dispatchers.IO) {
+        if (plugins.isEmpty()) return@withContext emptyList()
+        val current = currentVersionName()
+        val officialReleaseJson = runCatching {
+            val conn = openGet(LATEST_RELEASE_API, current)
+            if (conn.responseCode in 200..299) {
+                JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+            } else null
+        }.getOrNull()
+
+        plugins.mapNotNull { plugin ->
+            if (!plugin.updateUrl.isNullOrBlank()) {
+                checkCustomPluginUpdate(plugin, current)
+            } else if (officialReleaseJson != null) {
+                checkOfficialPluginUpdate(plugin, officialReleaseJson)
+            } else null
+        }
+    }
+
+    private fun checkOfficialPluginUpdate(plugin: KairoPlugin, releaseJson: JSONObject): PluginUpdateInfo? {
+        val assetPrefix = when (plugin.packageName) {
+            "com.kairo.plugin.oneui" -> "Kairo-OneUI-Theme-Plugin"
+            "com.kairo.plugin.lang.zh" -> "Kairo-Chinese-Lang-Plugin"
+            else -> return null
+        }
+        val assets = releaseJson.optJSONArray("assets") ?: return null
+        var apkUrl: String? = null
+        for (i in 0 until assets.length()) {
+            val asset = assets.optJSONObject(i) ?: continue
+            val name = asset.optString("name")
+            if (name.startsWith(assetPrefix, ignoreCase = true) && name.endsWith(".apk", ignoreCase = true)) {
+                apkUrl = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
+                break
+            }
+        }
+        if (apkUrl == null) return null
+
+        val body = releaseJson.optString("body")
+        val releaseTag = releaseJson.optString("tag_name").ifBlank { "1.0.0" }
+        val htmlUrl = releaseJson.optString("html_url").ifBlank { RELEASES_PAGE_URL }
+
+        val pluginVersionRegex = when (plugin.packageName) {
+            "com.kairo.plugin.oneui" -> Regex("""One\s*UI[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+            "com.kairo.plugin.lang.zh" -> Regex("""Chinese[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+            else -> null
+        }
+        val latestVersion = pluginVersionRegex?.find(body)?.groupValues?.getOrNull(1)
+            ?: releaseTag.removePrefix("v").removePrefix("V")
+
+        return if (isNewerVersion(latest = latestVersion, current = plugin.versionName)) {
+            PluginUpdateInfo(
+                packageName = plugin.packageName,
+                pluginName = plugin.name,
+                currentVersion = plugin.versionName,
+                latestVersion = latestVersion,
+                apkUrl = apkUrl,
+                releaseUrl = htmlUrl
+            )
+        } else null
+    }
+
+    private fun checkCustomPluginUpdate(plugin: KairoPlugin, appVersion: String): PluginUpdateInfo? = runCatching {
+        val url = plugin.updateUrl ?: return@runCatching null
+        val conn = openGet(url, appVersion)
+        if (conn.responseCode !in 200..299) return@runCatching null
+        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        val latest = json.optString("tag_name").ifBlank { json.optString("version") }.trim()
+        if (latest.isBlank()) return@runCatching null
+
+        var apkUrl = json.optString("apkUrl").ifBlank { json.optString("apk_url") }.trim()
+        if (apkUrl.isBlank()) {
+            val assets = json.optJSONArray("assets")
+            if (assets != null) {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
+                        apkUrl = asset.optString("browser_download_url")
+                        break
+                    }
+                }
+            }
+        }
+        if (apkUrl.isBlank()) return@runCatching null
+        val releaseUrl = json.optString("html_url").ifBlank { url }
+        if (isNewerVersion(latest = latest, current = plugin.versionName)) {
+            PluginUpdateInfo(
+                packageName = plugin.packageName,
+                pluginName = plugin.name,
+                currentVersion = plugin.versionName,
+                latestVersion = latest.removePrefix("v").removePrefix("V"),
+                apkUrl = apkUrl,
+                releaseUrl = releaseUrl
+            )
+        } else null
+    }.getOrNull()
+
+    suspend fun downloadApkFile(
+        apkUrl: String,
+        fileName: String,
+        onProgress: (downloadedBytes: Long, totalBytes: Long) -> Unit = { _, _ -> }
+    ): Result<File> = withContext(Dispatchers.IO) {
+        runCatching {
+            val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
+            val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+            val targetFile = File(updatesDir, safeName)
+
+            val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+                requestMethod = "GET"
+                connectTimeout = 12000
+                readTimeout = 20000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Kairo-Android/${currentVersionName()}")
+            }
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                error("Download failed (HTTP $code)")
+            }
+            val totalBytes = conn.contentLengthLong
+            conn.inputStream.use { input ->
+                FileOutputStream(targetFile).use { output ->
+                    val buffer = ByteArray(16 * 1024)
+                    var downloaded = 0L
+                    var read: Int
+                    while (input.read(buffer).also { read = it } != -1) {
+                        output.write(buffer, 0, read)
+                        downloaded += read
+                        onProgress(downloaded, totalBytes)
+                    }
+                }
+            }
+            targetFile
+        }
+    }
+
+    fun launchApkInstaller(targetFile: File): Result<Unit> = runCatching {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(installIntent)
+    }
+
+    suspend fun downloadAndInstallApk(
+        apkUrl: String,
+        fileName: String,
+        onProgress: (Int) -> Unit = {}
+    ): Result<Unit> {
+        val fileRes = downloadApkFile(apkUrl, fileName) { downloaded, total ->
+            if (total > 0) {
+                onProgress(((downloaded * 100L) / total).toInt().coerceIn(0, 100))
+            }
+        }
+        return fileRes.fold(
+            onSuccess = { file ->
+                withContext(Dispatchers.Main) {
+                    launchApkInstaller(file)
+                }
+            },
+            onFailure = { Result.failure(it) }
         )
     }
 

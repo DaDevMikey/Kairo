@@ -190,6 +190,12 @@ class AndroidAgentTools(
         appendLine("""- search_ephemeral_memory: {"query": "string"} (searches your 7-day rolling local clipboard & screen memory)""")
         appendLine("""- save_memory: {"fact": "string"}""")
         appendLine("""- forget_memory: {"query": "string"}""")
+        if (com.kairo.agent.service.KairoAccessibilityService.isEnabled()) {
+            appendLine("""- ui_read_screen: {} (reads visible text and clickable buttons on the current screen)""")
+            appendLine("""- ui_tap: {"text": "button text"} or {"x": int, "y": int} (taps an element or coordinate on screen)""")
+            appendLine("""- ui_swipe: {"direction": "up|down|left|right"} (swipes the current screen)""")
+            appendLine("""- ui_global_action: {"action": "back|home|recents|notifications|quick_settings"}""")
+        }
         val mcpServers = McpClientManager.parseServerUrls(
             com.kairo.agent.data.AgentSettingsStore(context).load().mcpServerUrls
         )
@@ -374,11 +380,11 @@ class AndroidAgentTools(
         return obj
     }
 
-    private suspend fun dispatchTool(
+    internal suspend fun dispatchTool(
         tool: String,
         args: JSONObject,
-        attachedImage: Bitmap?,
-        rootPowerMode: Boolean
+        attachedImage: Bitmap? = null,
+        rootPowerMode: Boolean = false
     ): AgentActionResult {
         val result = when (tool) {
             "get_device_status" -> getDeviceStatus()
@@ -433,6 +439,10 @@ class AndroidAgentTools(
             "search_ephemeral_memory" -> searchEphemeralMemory(args.optString("query", ""))
             "save_memory" -> saveMemory(args.optString("fact"))
             "forget_memory" -> forgetMemory(args.optString("query"))
+            "ui_read_screen" -> uiReadScreen()
+            "ui_tap" -> uiTap(args.optString("text"), args.optDouble("x", -1.0).toFloat(), args.optDouble("y", -1.0).toFloat())
+            "ui_swipe" -> uiSwipe(args.optString("direction"))
+            "ui_global_action" -> uiGlobalAction(args.optString("action"))
             "run_shell_command" -> runShellCommand(args.optString("command"), rootPowerMode)
             else -> AgentActionResult(executed = true, summary = "Unknown tool: $tool", resultData = "Unknown tool: $tool", success = false)
         }
@@ -1292,64 +1302,147 @@ class AndroidAgentTools(
         val clean = query.trim()
         if (clean.isEmpty()) return@withContext AgentActionResult(executed = true, summary = "Empty search query", resultData = "Empty search query", success = false)
 
-        if (!openBrowser) {
-            val snippets = mutableListOf<String>()
+        if (openBrowser) {
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(clean)}")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            return@withContext launchIntentOrFail(browserIntent, "Opened web search for \"$clean\"")
+        }
+
+        val snippets = mutableListOf<String>()
+
+        // 1. Primary: Bing Search RSS (reliable, no API key or CAPTCHA)
+        runCatching {
+            val bingUrl = "https://www.bing.com/search?q=${Uri.encode(clean)}&format=rss"
+            val conn = (URL(bingUrl).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6000
+                readTimeout = 6000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36")
+            }
+            if (conn.responseCode in 200..299) {
+                val parser = android.util.Xml.newPullParser().apply {
+                    setFeature(org.xmlpull.v1.XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
+                    setInput(conn.inputStream, "UTF-8")
+                }
+                var inItem = false
+                var currentTag = ""
+                var title = ""
+                var link = ""
+                var desc = ""
+                var eventType = parser.eventType
+                while (eventType != org.xmlpull.v1.XmlPullParser.END_DOCUMENT && snippets.size < 5) {
+                    when (eventType) {
+                        org.xmlpull.v1.XmlPullParser.START_TAG -> {
+                            currentTag = parser.name ?: ""
+                            if (currentTag == "item") {
+                                inItem = true
+                                title = ""
+                                link = ""
+                                desc = ""
+                            }
+                        }
+                        org.xmlpull.v1.XmlPullParser.TEXT -> {
+                            if (inItem) {
+                                when (currentTag) {
+                                    "title" -> title += parser.text
+                                    "link" -> link += parser.text
+                                    "description" -> desc += parser.text
+                                }
+                            }
+                        }
+                        org.xmlpull.v1.XmlPullParser.END_TAG -> {
+                            if (parser.name == "item" && inItem) {
+                                inItem = false
+                                val t = title.trim()
+                                val d = desc.replace(Regex("<[^>]*>"), "").trim()
+                                val l = link.trim()
+                                if (t.isNotEmpty() || d.isNotEmpty()) {
+                                    val entry = buildString {
+                                        append("• ")
+                                        if (t.isNotEmpty()) append(t)
+                                        if (d.isNotEmpty()) append(if (t.isNotEmpty()) " — $d" else d)
+                                        if (l.isNotEmpty()) append(" ($l)")
+                                    }
+                                    snippets.add(entry)
+                                }
+                            }
+                            currentTag = ""
+                        }
+                    }
+                    eventType = parser.next()
+                }
+            }
+        }
+
+        // 2. Supplement/Fallback: DuckDuckGo Instant Answer API
+        if (snippets.isEmpty()) {
             runCatching {
                 val ddgUrl = "https://api.duckduckgo.com/?q=${Uri.encode(clean)}&format=json&no_html=1&skip_disambig=1"
                 val conn = (URL(ddgUrl).openConnection() as HttpURLConnection).apply {
-                    connectTimeout = 4500
-                    readTimeout = 4500
-                    setRequestProperty("User-Agent", "Kairo-Android/1.1")
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    setRequestProperty("User-Agent", "Kairo-Android/1.4")
                 }
-                val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                val abstractText = json.optString("AbstractText").trim()
-                val abstractUrl = json.optString("AbstractURL").trim()
-                if (abstractText.isNotEmpty()) {
-                    snippets.add(if (abstractUrl.isNotEmpty()) "$abstractText (Source: $abstractUrl)" else abstractText)
-                }
-                val related = json.optJSONArray("RelatedTopics")
-                if (related != null) {
-                    for (i in 0 until minOf(3, related.length())) {
-                        val item = related.optJSONObject(i) ?: continue
-                        val t = item.optString("Text").trim()
-                        if (t.isNotEmpty()) snippets.add("• $t")
+                if (conn.responseCode in 200..299) {
+                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                    val abstractText = json.optString("AbstractText").trim()
+                    val abstractUrl = json.optString("AbstractURL").trim()
+                    if (abstractText.isNotEmpty()) {
+                        snippets.add(if (abstractUrl.isNotEmpty()) "$abstractText (Source: $abstractUrl)" else abstractText)
                     }
-                }
-            }
-
-            if (snippets.isEmpty()) {
-                runCatching {
-                    val wikiUrl = "https://en.wikipedia.org/api/rest_v1/page/summary/${Uri.encode(clean.replace(' ', '_'))}"
-                    val conn = (URL(wikiUrl).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 4500
-                        readTimeout = 4500
-                        setRequestProperty("User-Agent", "Kairo-Android/1.1")
-                    }
-                    if (conn.responseCode in 200..299) {
-                        val wJson = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                        val extract = wJson.optString("extract").trim()
-                        val pageUrl = wJson.optJSONObject("content_urls")?.optJSONObject("desktop")?.optString("page").orEmpty()
-                        if (extract.isNotEmpty()) {
-                            snippets.add(if (pageUrl.isNotEmpty()) "$extract (Source: $pageUrl)" else extract)
+                    val related = json.optJSONArray("RelatedTopics")
+                    if (related != null) {
+                        for (i in 0 until minOf(3, related.length())) {
+                            val item = related.optJSONObject(i) ?: continue
+                            val t = item.optString("Text").trim()
+                            if (t.isNotEmpty()) snippets.add("• $t")
                         }
                     }
                 }
             }
+        }
 
-            if (snippets.isNotEmpty()) {
-                return@withContext AgentActionResult(
-                    executed = true,
-                    summary = "Searched in-app: \"$clean\"",
-                    resultData = "In-app search results for \"$clean\":\n" + snippets.joinToString("\n"),
-                    success = true
-                )
+        // 3. Fallback: Wikipedia Search API (searches articles rather than requiring exact title)
+        if (snippets.isEmpty()) {
+            runCatching {
+                val wikiSearchUrl = "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${Uri.encode(clean)}&format=json&utf8=1&srlimit=3"
+                val conn = (URL(wikiSearchUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    setRequestProperty("User-Agent", "Kairo-Android/1.4")
+                }
+                if (conn.responseCode in 200..299) {
+                    val wJson = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                    val results = wJson.optJSONObject("query")?.optJSONArray("search")
+                    if (results != null) {
+                        for (i in 0 until results.length()) {
+                            val item = results.optJSONObject(i) ?: continue
+                            val title = item.optString("title").trim()
+                            val rawSnippet = item.optString("snippet").replace(Regex("<[^>]*>"), "").trim()
+                            if (title.isNotEmpty()) {
+                                val pageUrl = "https://en.wikipedia.org/wiki/${Uri.encode(title.replace(' ', '_'))}"
+                                snippets.add("• $title — $rawSnippet ($pageUrl)")
+                            }
+                        }
+                    }
+                }
             }
+        }
+
+        if (snippets.isNotEmpty()) {
+            return@withContext AgentActionResult(
+                executed = true,
+                summary = "Searched web: \"$clean\"",
+                resultData = "Web search results for \"$clean\":\n" + snippets.joinToString("\n"),
+                success = true
+            )
         }
 
         AgentActionResult(
             executed = true,
-            summary = "No instant summary for \"$clean\"",
-            resultData = "No instant in-app summary was returned for \"$clean\". Answer using your local knowledge or suggest a more specific query.",
+            summary = "No web results for \"$clean\"",
+            resultData = "No web results were returned for \"$clean\". Check your internet connection or try a different query.",
             success = false
         )
     }
@@ -1394,6 +1487,54 @@ class AndroidAgentTools(
         val saved = memoryStore.addMemory(fact)
         val msg = if (saved) "Remembered: $fact" else "Already in memory: $fact"
         return AgentActionResult(executed = true, summary = msg, resultData = msg, success = true)
+    }
+
+    private fun uiReadScreen(): AgentActionResult {
+        val svc = com.kairo.agent.service.KairoAccessibilityService.instance
+            ?: return AgentActionResult(executed = true, summary = "UI Automation disabled", resultData = "Enable Kairo UI Automation in Android Accessibility settings first.", success = false)
+        val screen = svc.readScreenElements()
+        return AgentActionResult(executed = true, summary = "Read active screen", resultData = screen, success = true)
+    }
+
+    private fun uiTap(text: String, x: Float, y: Float): AgentActionResult {
+        val svc = com.kairo.agent.service.KairoAccessibilityService.instance
+            ?: return AgentActionResult(executed = true, summary = "UI Automation disabled", resultData = "Enable Kairo UI Automation in Android Accessibility settings first.", success = false)
+        val ok = when {
+            text.isNotBlank() -> svc.tapByText(text)
+            x >= 0f && y >= 0f -> svc.tapCoordinates(x, y)
+            else -> false
+        }
+        val targetLabel = if (text.isNotBlank()) "\"$text\"" else "($x, $y)"
+        return AgentActionResult(
+            executed = true,
+            summary = if (ok) "Tapped $targetLabel" else "Could not tap $targetLabel",
+            resultData = if (ok) "Successfully tapped $targetLabel." else "Element $targetLabel was not found or could not be tapped.",
+            success = ok
+        )
+    }
+
+    private fun uiSwipe(direction: String): AgentActionResult {
+        val svc = com.kairo.agent.service.KairoAccessibilityService.instance
+            ?: return AgentActionResult(executed = true, summary = "UI Automation disabled", resultData = "Enable Kairo UI Automation in Android Accessibility settings first.", success = false)
+        val ok = svc.swipeDirection(direction)
+        return AgentActionResult(
+            executed = true,
+            summary = if (ok) "Swiped $direction" else "Invalid swipe direction: $direction",
+            resultData = if (ok) "Swiped $direction." else "Use up, down, left, or right.",
+            success = ok
+        )
+    }
+
+    private fun uiGlobalAction(action: String): AgentActionResult {
+        val svc = com.kairo.agent.service.KairoAccessibilityService.instance
+            ?: return AgentActionResult(executed = true, summary = "UI Automation disabled", resultData = "Enable Kairo UI Automation in Android Accessibility settings first.", success = false)
+        val ok = svc.performGlobal(action)
+        return AgentActionResult(
+            executed = true,
+            summary = if (ok) "Performed $action" else "Unknown global action: $action",
+            resultData = if (ok) "Performed global action: $action." else "Use back, home, recents, notifications, or quick_settings.",
+            success = ok
+        )
     }
 
     private fun forgetMemory(query: String): AgentActionResult {

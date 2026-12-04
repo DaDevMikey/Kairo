@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PluginIconTest {
-    private val icons = listOf("Settings", "Edit", "Close", "Mic", "ArrowUpward", "AutoAwesome",
+    private val icons = listOf("Settings", "Edit", "Close", "Mic", "ArrowUpward",
         "Psychology", "Policy", "Security", "Hearing", "ArrowBack", "Search", "AddPhotoAlternate",
         "CheckCircle", "ContentCopy", "DeleteOutline", "Download", "ErrorOutline", "FavoriteBorder",
         "Hub", "KeyboardArrowDown", "Lock", "Memory", "NewReleases", "OpenInFull", "Compress",

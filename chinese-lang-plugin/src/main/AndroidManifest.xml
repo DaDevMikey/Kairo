@@ -14,6 +14,8 @@
             <meta-data android:name="kairo.plugin.name" android:value="中文语言包 (Chinese)" />
             <meta-data android:name="kairo.plugin.description" android:value="Adds Simplified Chinese (zh) UI and AI response language support to Kairo" />
             <meta-data android:name="kairo.plugin.lang_code" android:value="zh" />
+            <meta-data android:name="kairo.plugin.open_source" android:value="true" />
+            <meta-data android:name="kairo.plugin.source_url" android:value="https://github.com/DaDevMikey/Kairo" />
         </service>
     </application>
 </manifest>

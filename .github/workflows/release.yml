@@ -1,4 +1,4 @@
-name: Build & Attach Release APK
+name: Build & Attach Release APKs
 
 on:
   release:
@@ -16,11 +16,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up JDK 27
+      - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 27
+          java-version: 17
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -28,23 +28,32 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Run unit tests and build release APK
+      - name: Run unit tests and build release APKs
         env:
           GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER }}
           GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN }}
-        run: ./gradlew testDebugUnitTest assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease --no-daemon
 
-      - name: Upload Release APK to Release
+      - name: Upload Release APKs to Release
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "Kairo-${TAG_NAME}-release.apk"
-          gh release upload "${TAG_NAME}" "Kairo-${TAG_NAME}-release.apk" --clobber
+          cp app/build/outputs/apk/release/app-release.apk "Kairo-${TAG_NAME}.apk"
+          cp oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk "Kairo-OneUI-Theme-Plugin.apk"
+          cp chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk "Kairo-Chinese-Lang-Plugin.apk"
+          gh release upload "${TAG_NAME}" \
+            "Kairo-${TAG_NAME}.apk" \
+            "Kairo-OneUI-Theme-Plugin.apk" \
+            "Kairo-Chinese-Lang-Plugin.apk" \
+            --clobber
 
-      - name: Upload Release APK artifact
+      - name: Upload Release APK artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Kairo-release-apk
-          path: app/build/outputs/apk/release/app-release.apk
+          name: Kairo-release-apks
+          path: |
+            app/build/outputs/apk/release/app-release.apk
+            oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk
+            chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk

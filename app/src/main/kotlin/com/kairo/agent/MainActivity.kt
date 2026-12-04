@@ -18,6 +18,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (com.kairo.agent.data.AgentSettingsStore(this).load().remoteControlEnabled) {
+            com.kairo.agent.remote.KairoRemoteService.syncWithSettings(this, true)
+        }
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),

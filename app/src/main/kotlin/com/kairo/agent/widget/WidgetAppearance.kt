@@ -9,8 +9,7 @@ import com.kairo.agent.data.PluginManager
 
 internal fun RemoteViews.applyWidgetIcons(context: Context, cover: Boolean) {
     val oneUi = PluginManager.getActiveThemePlugin(context)?.usesSesl9Controls == true
-    setImageViewResource(if (cover) R.id.cover_widget_icon else R.id.widget_icon,
-        if (oneUi) R.drawable.widget_oneui_assistant else R.mipmap.ic_launcher_round)
+    setImageViewResource(if (cover) R.id.cover_widget_icon else R.id.widget_icon, R.mipmap.ic_launcher_round)
     setImageViewResource(if (cover) R.id.cover_widget_mic else R.id.widget_voice_btn,
         if (oneUi) R.drawable.oneui_ic_foldable_voice else android.R.drawable.ic_btn_speak_now)
 }

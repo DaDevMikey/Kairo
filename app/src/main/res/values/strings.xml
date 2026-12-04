@@ -341,4 +341,42 @@
     <string name="greeting_4">Purely local. Completely yours.</string>
     <string name="greeting_5">Ask anything, command anything.</string>
     <string name="greeting_6">Your silicon, your rules.</string>
+
+    <!-- Message 3-dot Menu & Report -->
+    <string name="message_options_cd">Message options</string>
+    <string name="menu_copy_response">Copy response</string>
+    <string name="response_copied_toast">Response copied</string>
+    <string name="menu_read_aloud">Read aloud</string>
+    <string name="menu_share">Share</string>
+    <string name="menu_regenerate">Regenerate</string>
+    <string name="menu_report">Report response</string>
+    <string name="report_copied_toast">Report copied to clipboard</string>
+
+    <!-- Plugin Categories, Signing & Updates -->
+    <string name="plugin_cat_themes">Themes</string>
+    <string name="plugin_cat_language_packs">Language Packs</string>
+    <string name="plugin_cat_addons">Addons</string>
+    <string name="plugin_badge_official">Official Signed</string>
+    <string name="plugin_badge_open_source">Open Source</string>
+    <string name="plugin_badge_closed_warning">Non-open-source</string>
+    <string name="plugin_warning_title">Enable %1$s?</string>
+    <string name="plugin_warning_body">This %1$s is not open source and is not signed by Kairo. Third-party closed-source themes or addons can alter UI or access Kairo features. Only enable plugins from developers you trust.</string>
+    <string name="plugin_warning_confirm">Enable Anyway</string>
+    <string name="plugin_check_updates">Check plugin updates</string>
+    <string name="plugin_checking_updates">Checking plugin updates…</string>
+    <string name="plugin_update_available">Update available: v%1$s</string>
+    <string name="plugin_update_btn">Update</string>
+    <string name="plugin_up_to_date">All plugins up to date</string>
+
+    <!-- Remote Control & UI Automation -->
+    <string name="remote_section_title">Remote Control &amp; UI Automation</string>
+    <string name="remote_web_title">Web Remote Control (LAN)</string>
+    <string name="remote_web_sub">Control Kairo from a browser on your local Wi-Fi network</string>
+    <string name="remote_url_label">Open on another device:</string>
+    <string name="remote_pin_label">Optional Access PIN</string>
+    <string name="remote_pin_placeholder">Leave blank for no PIN</string>
+    <string name="remote_accessibility_title">UI Automation Service</string>
+    <string name="remote_accessibility_enabled">Enabled — Kairo can tap, swipe, and read screens</string>
+    <string name="remote_accessibility_disabled">Disabled — Enable in Android Accessibility to let Kairo control UI</string>
+    <string name="remote_accessibility_btn">Open Accessibility Settings</string>
 </resources>

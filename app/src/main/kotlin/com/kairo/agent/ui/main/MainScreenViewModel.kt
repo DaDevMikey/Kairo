@@ -103,7 +103,26 @@ class MainScreenViewModel(
         refreshChats()
         refreshMemories()
         if (_state.value.settings.checkUpdatesOnStartup) {
-            checkForUpdates()
+            checkForUpdates(isStartup = true)
+        }
+        com.kairo.agent.remote.KairoRemoteBridge.submitPrompt = { prompt ->
+            viewModelScope.launch { sendPrompt(prompt) }
+        }
+        com.kairo.agent.remote.KairoRemoteBridge.getTurnsSnapshot = {
+            _state.value.activeTurns.map {
+                com.kairo.agent.remote.RemoteTurnDto(
+                    prompt = it.prompt,
+                    response = it.response,
+                    actionSummary = it.actionSummary,
+                    isStreaming = it.isStreaming
+                )
+            }
+        }
+        com.kairo.agent.remote.KairoRemoteBridge.clearChat = {
+            viewModelScope.launch { startNewChat() }
+        }
+        com.kairo.agent.remote.KairoRemoteBridge.isGenerating = {
+            _state.value.isGenerating
         }
     }
 
@@ -139,12 +158,18 @@ class MainScreenViewModel(
         }
     }
 
-    fun checkForUpdates() {
+    fun checkForUpdates(isStartup: Boolean = false) {
         val checker = updateChecker ?: return
         viewModelScope.launch {
             _state.update { it.copy(isCheckingUpdates = true) }
             val result = checker.checkForUpdates()
-            _state.update { it.copy(isCheckingUpdates = false, updateStatus = result) }
+            val ignored = _state.value.settings.ignoredUpdateVersion
+            val finalResult = if (isStartup && result is UpdateCheckResult.UpdateAvailable && result.latestVersion == ignored) {
+                null
+            } else {
+                result
+            }
+            _state.update { it.copy(isCheckingUpdates = false, updateStatus = finalResult) }
         }
     }
 

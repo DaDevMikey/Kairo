@@ -19,6 +19,8 @@
             <meta-data android:name="kairo.plugin.icon_pack" android:value="oneui-icons" />
             <meta-data android:name="kairo.plugin.ui_engine" android:value="sesl9" />
             <meta-data android:name="kairo.plugin.corner_dp" android:value="26" />
+            <meta-data android:name="kairo.plugin.open_source" android:value="true" />
+            <meta-data android:name="kairo.plugin.source_url" android:value="https://github.com/DaDevMikey/Kairo" />
         </service>
     </application>
 </manifest>

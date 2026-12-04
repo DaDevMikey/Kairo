@@ -33,6 +33,10 @@ data class AgentSettings(
     val mcpServerUrls: String = "",
     val multiAgentEnabled: Boolean = false,
     val checkUpdatesOnStartup: Boolean = false,
+    val ignoredUpdateVersion: String = "",
+    val remoteControlEnabled: Boolean = false,
+    val remoteControlPort: Int = 8765,
+    val remoteControlPin: String = "",
     val appLanguage: String = "en",
     val preferredLanguage: String = "en"
 )
@@ -65,6 +69,10 @@ class AgentSettingsStore(context: Context) {
         mcpServerUrls = prefs.getString(KEY_MCP_URLS, "") ?: "",
         multiAgentEnabled = prefs.getBoolean(KEY_MULTI_AGENT, false),
         checkUpdatesOnStartup = prefs.getBoolean(KEY_CHECK_UPDATES_STARTUP, false),
+        ignoredUpdateVersion = prefs.getString(KEY_IGNORED_UPDATE_VER, "") ?: "",
+        remoteControlEnabled = prefs.getBoolean(KEY_REMOTE_ENABLED, false),
+        remoteControlPort = prefs.getInt(KEY_REMOTE_PORT, 8765),
+        remoteControlPin = prefs.getString(KEY_REMOTE_PIN, "") ?: "",
         appLanguage = prefs.getString(KEY_APP_LANG, "en") ?: "en",
         preferredLanguage = prefs.getString(KEY_LANG, "en") ?: "en"
     )
@@ -86,6 +94,10 @@ class AgentSettingsStore(context: Context) {
             .putString(KEY_MCP_URLS, settings.mcpServerUrls)
             .putBoolean(KEY_MULTI_AGENT, settings.multiAgentEnabled)
             .putBoolean(KEY_CHECK_UPDATES_STARTUP, settings.checkUpdatesOnStartup)
+            .putString(KEY_IGNORED_UPDATE_VER, settings.ignoredUpdateVersion)
+            .putBoolean(KEY_REMOTE_ENABLED, settings.remoteControlEnabled)
+            .putInt(KEY_REMOTE_PORT, settings.remoteControlPort)
+            .putString(KEY_REMOTE_PIN, settings.remoteControlPin)
             .putString(KEY_APP_LANG, settings.appLanguage)
             .putString(KEY_LANG, settings.preferredLanguage)
             .apply()
@@ -107,6 +119,10 @@ class AgentSettingsStore(context: Context) {
         const val KEY_MCP_URLS = "mcp_server_urls"
         const val KEY_MULTI_AGENT = "multi_agent_enabled"
         const val KEY_CHECK_UPDATES_STARTUP = "check_updates_on_startup"
+        const val KEY_IGNORED_UPDATE_VER = "ignored_update_version"
+        const val KEY_REMOTE_ENABLED = "remote_control_enabled"
+        const val KEY_REMOTE_PORT = "remote_control_port"
+        const val KEY_REMOTE_PIN = "remote_control_pin"
         const val KEY_APP_LANG = "app_language"
         const val KEY_LANG = "preferred_language"
     }
