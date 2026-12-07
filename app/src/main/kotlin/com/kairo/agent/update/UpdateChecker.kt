@@ -401,37 +401,53 @@ internal fun parseOfficialPluginUpdate(
     releaseJson: JSONObject,
     includeApkUrl: Boolean = true
 ): PluginUpdateInfo? {
-    val spec = OFFICIAL_PLUGIN_SPECS[plugin.packageName] ?: return null
     val assets = releaseJson.optJSONArray("assets")
-    var matchedAssetName: String? = null
-    var matchedApkUrl: String? = null
-    if (assets != null) {
-        for (i in 0 until assets.length()) {
-            val asset = assets.optJSONObject(i) ?: continue
-            val name = asset.optString("name")
-            if (name.startsWith(spec.assetPrefix, ignoreCase = true) && name.endsWith(".apk", ignoreCase = true)) {
-                matchedAssetName = name
-                matchedApkUrl = asset.optString("browser_download_url").takeIf { it.isNotBlank() }
-                break
+    val assetPairs = buildList {
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                val name = asset.optString("name")
+                val url = asset.optString("browser_download_url")
+                if (name.isNotBlank() && url.isNotBlank()) {
+                    add(name to url)
+                }
             }
         }
     }
+    return buildOfficialPluginUpdateInfo(
+        plugin = plugin,
+        body = releaseJson.optString("body").trim(),
+        htmlUrl = releaseJson.optString("html_url").ifBlank { UpdateChecker.RELEASES_PAGE_URL },
+        apkAssets = assetPairs,
+        includeApkUrl = includeApkUrl
+    )
+}
 
-    val body = releaseJson.optString("body").trim()
-    val releaseTag = releaseJson.optString("tag_name").ifBlank { "1.0.0" }
-    val htmlUrl = releaseJson.optString("html_url").ifBlank { UpdateChecker.RELEASES_PAGE_URL }
+internal fun buildOfficialPluginUpdateInfo(
+    plugin: KairoPlugin,
+    body: String,
+    htmlUrl: String,
+    apkAssets: List<Pair<String, String>>,
+    includeApkUrl: Boolean = true
+): PluginUpdateInfo? {
+    val spec = OFFICIAL_PLUGIN_SPECS[plugin.packageName] ?: return null
+    val matchedAsset = apkAssets.firstOrNull { (name, _) ->
+        name.startsWith(spec.assetPrefix, ignoreCase = true) && name.endsWith(".apk", ignoreCase = true)
+    }
+    val matchedAssetName = matchedAsset?.first
+    val matchedApkUrl = matchedAsset?.second
+
     val bodyVersion = spec.versionRegex.find(body)?.groupValues?.getOrNull(1)
     val assetVersion = Regex("""-v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)\.apk$""", RegexOption.IGNORE_CASE)
         .find(matchedAssetName.orEmpty())
         ?.groupValues
         ?.getOrNull(1)
 
-    if (matchedApkUrl == null && bodyVersion == null) return null
-
-    val latestVersion = (bodyVersion ?: assetVersion ?: releaseTag)
-        .trim()
-        .removePrefix("v")
-        .removePrefix("V")
+    val latestVersion = (bodyVersion ?: assetVersion)
+        ?.trim()
+        ?.removePrefix("v")
+        ?.removePrefix("V")
+        ?: return null
 
     return if (isNewerSemver(latest = latestVersion, current = plugin.versionName)) {
         PluginUpdateInfo(
@@ -440,7 +456,7 @@ internal fun parseOfficialPluginUpdate(
             currentVersion = plugin.versionName,
             latestVersion = latestVersion,
             apkUrl = if (includeApkUrl) matchedApkUrl else null,
-            releaseUrl = htmlUrl,
+            releaseUrl = htmlUrl.ifBlank { UpdateChecker.RELEASES_PAGE_URL },
             releaseNotes = body
         )
     } else {

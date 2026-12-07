@@ -33,7 +33,7 @@ jobs:
         env:
           GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER || github.actor }}
           GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
-        run: ./gradlew testDebugUnitTest :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease :power-pack-plugin:assembleRelease --no-daemon
 
       - name: Upload Release APKs to Release
         if: github.event_name == 'release'
@@ -44,8 +44,9 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "Kairo-${TAG_NAME}.apk"
           cp oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk "Kairo-OneUI-Theme-Plugin.apk"
           cp chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk "Kairo-Chinese-Lang-Plugin.apk"
+          cp power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk "Kairo-Power-Pack-Plugin.apk"
           EXISTING=$(gh release view "${TAG_NAME}" --json assets --jq '.assets[].name' 2>/dev/null || true)
-          for f in "Kairo-${TAG_NAME}.apk" "Kairo-OneUI-Theme-Plugin.apk" "Kairo-Chinese-Lang-Plugin.apk"; do
+          for f in "Kairo-${TAG_NAME}.apk" "Kairo-OneUI-Theme-Plugin.apk" "Kairo-Chinese-Lang-Plugin.apk" "Kairo-Power-Pack-Plugin.apk"; do
             if echo "${EXISTING}" | grep -qx "${f}"; then
               echo "Skipping ${f}: already attached to ${TAG_NAME}"
             else
@@ -61,3 +62,4 @@ jobs:
             app/build/outputs/apk/release/app-release.apk
             oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk
             chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk
+            power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk

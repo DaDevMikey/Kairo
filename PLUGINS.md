@@ -80,7 +80,15 @@ Addons can register one tool via legacy keys (`kairo.plugin.tool_name` / `kairo.
 <meta-data android:name="kairo.plugin.open_source" android:value="true" />
 <meta-data android:name="kairo.plugin.source_url" android:value="https://github.com/yourname/your-plugin" />
 <meta-data android:name="kairo.plugin.update_url" android:value="https://api.github.com/repos/yourname/your-plugin/releases/latest" />
+<meta-data android:name="kairo.plugin.config_activity" android:value="com.yourname.yourplugin.SettingsActivity" />
 ```
+
+### 4. Kairo Power Pack Companion Addon ([`power-pack-plugin/`](power-pack-plugin/))
+Package: `com.damanmikey.kairo.powerpack` (distinct from `com.kairo.agent`, `com.kairo.plugin.oneui`, and `com.kairo.plugin.zh`).
+- Designed as an open-source companion addon APK so Google Play Kairo users can still opt in to GitHub-edition power tools without Play policy conflicts inside Kairo itself.
+- Declares `PowerPackPluginService` (`com.kairo.agent.PLUGIN`, `type="addon"`, `open_source="true"`, `permissions="read_device,internet,ui_actions"`, `config_activity="com.damanmikey.kairo.powerpack.PowerPackActivity"`) and verifies `msg.sendingUid` belongs to `com.kairo.agent` or `com.kairo.agent.lite`.
+- Exposes 8 tools via `kairo.plugin.tools_json`: `power_shell`, `power_python`, `power_brightness`, `power_ui_read`, `power_ui_tap`, `power_ui_swipe`, `power_ui_global` (backed by `PowerAccessibilityService`), and `power_release_check`.
+- Includes dark One-UI-matching `PowerPackActivity` (opened directly from Kairo's **Open / Configure** button) for granting `WRITE_SETTINGS` / Accessibility permissions and checking/downloading Power Pack updates.
 
 #### Supported Permission Scopes (`kairo.plugin.permissions`)
 Kairo enforces opt-in per-plugin scopes in **Settings → Plugins & Extensions** before invoking any addon tool:
@@ -91,7 +99,7 @@ Kairo enforces opt-in per-plugin scopes in **Settings → Plugins & Extensions**
 - `ui_actions` — Open External Screens & Intents
 
 #### Bound `Messenger` IPC Protocol (`PluginToolBridge`)
-When an enabled addon declares tools (appearing in the `/` bar and Kairo's tool registry), Kairo binds to the plugin's exported `<service>` (`Context.BIND_AUTO_CREATE`, 10s timeout):
+When an enabled addon declares tools (appearing in the `/` bar and Kairo's tool registry), Kairo binds to the plugin's exported `<service>` (`Context.BIND_AUTO_CREATE`, plus `Context.BIND_ALLOW_ACTIVITY_STARTS` on API 34+, 10s timeout):
 1. Kairo sends `Message.what = 1001` (`MSG_EXECUTE_TOOL`) with `replyTo` set and `Bundle` extras:
    - `"tool"` (`String`): Normalized tool name
    - `"args_json"` (`String`): Serialized JSON arguments from Kairo
@@ -108,7 +116,8 @@ When an enabled addon declares tools (appearing in the `/` bar and Kairo's tool 
 - **Official Signed**: Verified against Kairo's signing certificate digest (`PluginManager.kt`).
 - **Open Source**: Declared via `kairo.plugin.open_source="true"` or a public `kairo.plugin.source_url` (shows **Source Code ↗** in Settings).
 - **Non-open-source warning**: Shown for unsigned/closed-source Themes and Addons before enabling.
-- **Updates**: Third-party plugins can point `kairo.plugin.update_url` to a GitHub `/releases/latest` endpoint or a JSON object `{ "version": "...", "apkUrl": "..." }`. (Remember: Google Play editions exclude self-updating APK downloads.)
+- **Configure / Launch Activity**: Addons and plugins can declare `kairo.plugin.config_activity` (with `PackageManager.getLaunchIntentForPackage` fallback) so Kairo **Settings → Plugins & Extensions** shows an **Open / Configure** button.
+- **Updates**: Plugins can point `kairo.plugin.update_url` to a GitHub `/releases/latest` endpoint or a JSON object `{ "version": "...", "apkUrl": "...", "releaseUrl": "..." }`. Users can trigger manual checks or opt into background update notifications (`autoCheckPluginUpdates`). GitHub builds allow in-app APK downloads (`BuildConfig.ALLOW_IN_APP_APK_DOWNLOAD = true`); Google Play builds disable all internal APK downloads/installers and route updates cleanly to **Update on GitHub ↗** (behind `ExternalAccessWarningDialog`) or **Open Plugin ↗**.
 
 ### Signing a Plugin APK
 
@@ -128,6 +137,6 @@ When an enabled addon declares tools (appearing in the `/` bar and Kairo's tool 
 ## Building the Built-in Plugins
 
 ```bash
-./gradlew :oneui-theme-plugin:assembleDebug :chinese-lang-plugin:assembleDebug --no-daemon
-./gradlew :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease --no-daemon
+./gradlew :oneui-theme-plugin:assembleDebug :chinese-lang-plugin:assembleDebug :power-pack-plugin:assembleDebug --no-daemon
+./gradlew :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease :power-pack-plugin:assembleRelease --no-daemon
 ```

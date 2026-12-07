@@ -3,6 +3,7 @@ package com.kairo.agent.data
 import com.kairo.agent.ui.components.isCompactCoverDimensions
 import com.kairo.agent.ui.main.ConversationTurn
 import com.kairo.agent.update.UpdateChecker
+import com.kairo.agent.update.buildOfficialPluginUpdateInfo
 import com.kairo.agent.update.isNewerSemver
 import com.kairo.agent.update.isOfficialKairoUpdateUrl
 import com.kairo.agent.update.isOfficialPluginPackage
@@ -163,5 +164,54 @@ class FeatureHelpersTest {
         assertTrue(shouldRunBackgroundPluginCheck(autoCheckEnabled = true, hasPlugins = true, lastCheckMs = 0L, nowMs = now, minIntervalMs = 60_000L))
         assertFalse(shouldRunBackgroundPluginCheck(autoCheckEnabled = true, hasPlugins = true, lastCheckMs = now - 10_000L, nowMs = now, minIntervalMs = 60_000L))
         assertTrue(shouldRunBackgroundPluginCheck(autoCheckEnabled = true, hasPlugins = true, lastCheckMs = now - 60_000L, nowMs = now, minIntervalMs = 60_000L))
+    }
+
+    @Test
+    fun `buildOfficialPluginUpdateInfo checks Power Pack version and honors Play includeApkUrl gate`() {
+        val powerPack = KairoPlugin(
+            packageName = "com.damanmikey.kairo.powerpack",
+            name = "Kairo Power Pack",
+            description = "Power tools",
+            type = "addon",
+            versionName = "1.0.0",
+            updateUrl = UpdateChecker.LATEST_RELEASE_API
+        )
+        val assets = listOf(
+            "Kairo-Power-Pack-Plugin.apk" to "https://github.com/DaDevMikey/Kairo/releases/download/v1.6.1/Kairo-Power-Pack-Plugin.apk"
+        )
+        assertEquals(
+            null,
+            buildOfficialPluginUpdateInfo(
+                plugin = powerPack,
+                body = "Kairo v1.6.0 release notes without plugin version line",
+                htmlUrl = "https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.0",
+                apkAssets = assets,
+                includeApkUrl = true
+            )
+        )
+
+        val githubUpdate = buildOfficialPluginUpdateInfo(
+            plugin = powerPack,
+            body = "- Kairo Power Pack (`v1.1.0`) — Kairo-Power-Pack-Plugin.apk",
+            htmlUrl = "https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.1",
+            apkAssets = assets,
+            includeApkUrl = true
+        )
+        assertEquals("1.1.0", githubUpdate?.latestVersion)
+        assertEquals(
+            "https://github.com/DaDevMikey/Kairo/releases/download/v1.6.1/Kairo-Power-Pack-Plugin.apk",
+            githubUpdate?.apkUrl
+        )
+
+        val playUpdate = buildOfficialPluginUpdateInfo(
+            plugin = powerPack,
+            body = "- Kairo Power Pack (`v1.1.0`) — Kairo-Power-Pack-Plugin.apk",
+            htmlUrl = "https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.1",
+            apkAssets = assets,
+            includeApkUrl = false
+        )
+        assertEquals("1.1.0", playUpdate?.latestVersion)
+        assertEquals(null, playUpdate?.apkUrl)
+        assertEquals("https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.1", playUpdate?.releaseUrl)
     }
 }

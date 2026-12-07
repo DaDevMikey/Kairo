@@ -1037,7 +1037,10 @@ internal fun MainScreenContent(
                         state = state,
                         wakeWordEnabled = wakeWordEnabled,
                         initialCategory = settingsInitialCategory,
-                        onBack = { activeRoute = MainRoute.CHAT },
+                        onBack = {
+                            settingsInitialCategory = null
+                            activeRoute = MainRoute.CHAT
+                        },
                         onUpdateSettings = onUpdateSettings,
                         onToggleWakeWord = onToggleWakeWord,
                         onOpenMemory = { showMemorySheet = true },

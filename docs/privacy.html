@@ -26,16 +26,18 @@
     <li><strong>Location (<code>ACCESS_FINE_LOCATION</code> / <code>ACCESS_COARSE_LOCATION</code>):</strong> Used only in the foreground when you ask location-based questions (e.g. local weather or nearby places). Coordinates are never stored or sold.</li>
     <li><strong>Contacts (<code>READ_CONTACTS</code>):</strong> Used locally to match a spoken or typed name to a phone number or email when you ask Kairo to call, text, or email someone.</li>
     <li><strong>Notification Listener:</strong> Used locally in memory only when you ask Kairo to summarize unread notifications.</li>
-    <li><strong>Accessibility UI Automation (Optional):</strong> Used only when explicitly enabled in Android Accessibility settings so Kairo can read screen elements or perform tap/swipe/navigation gestures you request.</li>
-    <li><strong>Web Remote Control (LAN):</strong> Disabled by default. When enabled, runs a local HTTP server on your Wi-Fi network with optional PIN lock; no data is sent to external servers.</li>
-    <li><strong>Install Packages (<code>REQUEST_INSTALL_PACKAGES</code>):</strong> Used only when you download and tap Install on an in-app Kairo or plugin update.</li>
-    <li><strong>Health Connect (GitHub Full Edition only):</strong> Reads fitness, heart rate, sleep, and hydration metrics locally solely for on-device summaries. Not included in the Google Play Lite edition.</li>
+    <li><strong>Accessibility UI Automation (GitHub Edition / Power Pack Addon):</strong> Not included in the Google Play build of Kairo itself. Used only when explicitly enabled in Android Accessibility settings (via GitHub Edition or the optional open-source Power Pack plugin) to inspect visible elements or run requested tap/swipe/navigation actions.</li>
+    <li><strong>Web Remote Control (LAN, GitHub Edition only):</strong> Disabled by default and omitted from Google Play builds. When enabled, runs a local HTTP server on your Wi-Fi network with optional PIN lock; no data is sent to external servers.</li>
+    <li><strong>Install Packages (<code>REQUEST_INSTALL_PACKAGES</code>, GitHub Edition only):</strong> Omitted from Google Play builds. Used only in GitHub builds when you download and tap Install on an in-app Kairo or plugin update.</li>
+    <li><strong>Health Connect (Both GitHub &amp; Google Play Editions):</strong> When explicitly granted by you, reads fitness, heart rate, sleep, and hydration metrics strictly locally in memory solely for on-device summaries.</li>
+    <li><strong>Google ML Kit GenAI (AICore):</strong> Local Gemma 4 inference uses Google's <code>com.google.mlkit:genai-prompt</code> SDK via Android AICore, which may collect standard SDK diagnostics and device/app-interaction telemetry per Google's policies.</li>
   </ul>
 
   <h2>3. Optional External Services (User-Initiated)</h2>
   <ul>
     <li><strong>Cloud AI (Opt-In with Double Confirmation):</strong> Disabled by default. If you explicitly configure an external API key and endpoint, prompts are sent to that provider under their privacy policy. You can disable Cloud AI in one tap at any time.</li>
     <li><strong>In-App Weather &amp; Web Search:</strong> When you invoke <code>get_weather</code> or <code>web_search</code>, the query is sent to Open-Meteo / Bing / DuckDuckGo / Wikipedia to fetch live answers in-app.</li>
+    <li><strong>Plugin &amp; Release Update Checks:</strong> Manual or opt-in automatic plugin update checks (disabled by default) query GitHub or the plugin's declared <code>update_url</code> for version metadata. Google Play builds never download or install APKs internally and instead link out to GitHub in your browser.</li>
     <li><strong>MCP Servers:</strong> Only contacted if you manually add an MCP server URL.</li>
   </ul>
 

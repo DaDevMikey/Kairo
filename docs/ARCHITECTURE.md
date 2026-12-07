@@ -11,6 +11,7 @@ GemmA/                          # Root Gradle project (settings.gradle.kts)
 ├── app/                        # Main Kairo application module (com.kairo.agent)
 ├── oneui-theme-plugin/         # Official One UI 9.5 / SESL9 theme plugin APK (com.kairo.plugin.oneui)
 ├── chinese-lang-plugin/        # Official Simplified Chinese language pack APK (com.kairo.plugin.zh)
+├── power-pack-plugin/          # Standalone Kairo Power Pack companion addon APK (com.damanmikey.kairo.powerpack)
 ├── docs/                       # Architecture docs & GitHub Pages site (kairo.mikeyslabs.xyz)
 ├── branches/                   # Git worktrees (ignored in .git/info/exclude; do not remove)
 │   ├── google-play/            # Google Play release branch worktree
@@ -93,14 +94,14 @@ com.kairo.agent
 │
 ├── ui/
 │   ├── theme/                             # Theme.kt, Color.kt, Type.kt, OneUiSurface.kt, OneUiTypography.kt
-│   ├── components/                        # Gated Kairo* wrappers (SESL9 vs Material3), PrivacyDialogs, FoldablePosture, icons, markdown, sparkle/haptics
+│   ├── components/                        # Gated Kairo* wrappers (SESL9 vs Material3), PrivacyDialogs, FoldablePosture, PluginObserver, icons, markdown, sparkle/haptics
 │   ├── main/                              # MainScreen, MainDrawer, MainSheets, MainDialogs, ConversationTurnItem, MainScreenViewModel, SettingsScreen, SettingsSubmenus, UpdateScreen
 │   ├── onboarding/                        # 6-step scrollable onboarding flow (cover-screen & fold safe)
 │   └── overlay/                           # GemmaAssistantSheet floating bottom sheet (mini-mode, persona chips, RMS rim glow)
 │
-├── update/UpdateChecker.kt                # GitHub Releases API check + `.part`-safe APK download & installer trigger
+├── update/                                # AppEdition Play/GitHub gate, UpdateChecker, PluginUpdateNotifier
 ├── voice/VoiceController.kt               # SpeechRecognizer + TextToSpeech controller
-└── widget/                                # Home (4x1) & Cover Screen (2x1) widgets with One UI blur background
+└── widget/                                # Home (4x1) & Cover Screen (2x1) widgets with Twidget-aligned rounded glass blur tinting
 ```
 
 ---
@@ -127,7 +128,7 @@ Native SESL9 controls (`PluginControls.kt`, `PluginSurfaces.kt`, `PluginIcons.kt
 ./gradlew testDebugUnitTest lintDebug --no-daemon
 
 # Build release APKs (main app + official plugins)
-./gradlew :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease --no-daemon
+./gradlew :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease :power-pack-plugin:assembleRelease --no-daemon
 
 # Instrumentation tests on connected device / emulator
 ./gradlew connectedDebugAndroidTest --no-daemon
