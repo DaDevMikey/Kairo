@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Kairo Power Pack</string>
+    <string name="plugin_service_label">Kairo Power Pack Addon</string>
+    <string name="accessibility_service_label">Kairo Power Pack UI Automation</string>
+    <string name="accessibility_service_description">Allows Kairo Power Pack to inspect visible screen elements and perform tap, swipe, and global navigation gestures requested by Kairo.</string>
+</resources>
