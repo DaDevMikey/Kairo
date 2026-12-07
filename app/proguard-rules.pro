@@ -25,7 +25,12 @@
 -keep class androidx.window.layout.** { *; }
 
 # Preserve ML Kit GenAI & Health Connect runtime reflection
--keep class com.google.mlkit.genai.** { *; }
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_genai_prompt.** { *; }
+-keep class com.google.android.gms.internal.mlkit_common.** { *; }
+-keep class * implements com.google.firebase.components.ComponentRegistrar { *; }
+-keep class com.google.firebase.components.** { *; }
+-keep class com.google.android.datatransport.** { *; }
 -keep class androidx.health.connect.** { *; }
 -keep class com.kairo.agent.service.** { *; }
 -keep class com.kairo.agent.remote.** { *; }
