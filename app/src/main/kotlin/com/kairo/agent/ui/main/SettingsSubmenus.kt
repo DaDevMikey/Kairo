@@ -1,0 +1,855 @@
+package com.kairo.agent.ui.main
+
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Hub
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.NewReleases
+import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.kairo.agent.R
+import com.kairo.agent.agent.McpClientManager
+import com.kairo.agent.agent.isLoopbackServerUrl
+import com.kairo.agent.data.AgentSettings
+import com.kairo.agent.data.EngineBackendMode
+import com.kairo.agent.data.KairoPlugin
+import com.kairo.agent.data.PluginCategory
+import com.kairo.agent.data.PluginManager
+import com.kairo.agent.data.PluginScope
+import com.kairo.agent.ui.components.KairoButton as Button
+import com.kairo.agent.ui.components.KairoCircularProgressIndicator as CircularProgressIndicator
+import com.kairo.agent.ui.components.KairoFilledTonalButton as FilledTonalButton
+import com.kairo.agent.ui.components.KairoFilterChip as FilterChip
+import com.kairo.agent.ui.components.KairoIcon as Icon
+import com.kairo.agent.ui.components.KairoOutlinedButton as OutlinedButton
+import com.kairo.agent.ui.components.KairoSurface as Surface
+import com.kairo.agent.ui.components.KairoSwitch as Switch
+import com.kairo.agent.ui.components.copyTextToClipboard
+import com.kairo.agent.ui.components.kairoCornerShape
+import com.kairo.agent.ui.theme.LocalActiveThemePackage
+import com.kairo.agent.ui.theme.LocalKairoPalette
+import com.kairo.agent.ui.theme.LocalSesl9Enabled
+import com.kairo.agent.ui.theme.oneUiSurfaceRim
+import com.kairo.agent.update.PluginUpdateInfo
+import com.kairo.agent.update.UpdateCheckResult
+import com.kairo.agent.update.UpdateChecker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun EngineSettingsSubmenu(
+    settings: AgentSettings,
+    onUpdateSettings: (AgentSettings) -> Unit,
+    onRequestCloudWarning: () -> Unit,
+    onRequestMcpWarning: (String, () -> Unit) -> Unit,
+    scope: CoroutineScope
+) {
+    val ctx = LocalContext.current
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
+    val warningColor = Color(0xFFFFB74D)
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+
+    val engineSavedMsg = stringResource(R.string.settings_engine_saved)
+    val mcpNoUrlsMsg = stringResource(R.string.settings_mcp_no_urls)
+
+    var localUrlDraft by remember(settings.localEndpointUrl) { mutableStateOf(settings.localEndpointUrl) }
+    var localModelDraft by remember(settings.localModelName) { mutableStateOf(settings.localModelName) }
+    var cloudUrlDraft by remember(settings.cloudEndpointUrl) { mutableStateOf(settings.cloudEndpointUrl) }
+    var cloudModelDraft by remember(settings.cloudModelName) { mutableStateOf(settings.cloudModelName) }
+    var cloudKeyDraft by remember(settings.cloudApiKey) { mutableStateOf(settings.cloudApiKey) }
+    var showCloudKey by remember { mutableStateOf(false) }
+    var mcpUrlsDraft by remember(settings.mcpServerUrls) { mutableStateOf(settings.mcpServerUrls) }
+    var isTestingMcp by remember { mutableStateOf(false) }
+    var mcpTestResult by remember { mutableStateOf<String?>(null) }
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.setup_backend_mode),
+                color = palette.accent,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf(
+                    EngineBackendMode.AUTO to stringResource(R.string.setup_backend_auto),
+                    EngineBackendMode.AICORE to stringResource(R.string.setup_backend_aicore),
+                    EngineBackendMode.LOCAL_HTTP to stringResource(R.string.setup_backend_local),
+                    EngineBackendMode.CLOUD_AI to stringResource(R.string.settings_engine_cloud)
+                ).forEach { (mode, label) ->
+                    FilterChip(
+                        selected = settings.backendMode == mode,
+                        onClick = {
+                            if (mode == EngineBackendMode.CLOUD_AI && settings.backendMode != EngineBackendMode.CLOUD_AI) {
+                                onRequestCloudWarning()
+                            } else {
+                                onUpdateSettings(settings.copy(backendMode = mode))
+                            }
+                        },
+                        label = { Text(label) }
+                    )
+                }
+            }
+
+            if (settings.backendMode == EngineBackendMode.LOCAL_HTTP || settings.backendMode == EngineBackendMode.AUTO) {
+                OutlinedTextField(
+                    value = localUrlDraft,
+                    onValueChange = { localUrlDraft = it },
+                    label = { Text(stringResource(R.string.setup_local_endpoint_hint)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = localModelDraft,
+                    onValueChange = { localModelDraft = it },
+                    label = { Text(stringResource(R.string.settings_local_model_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                FilledTonalButton(
+                    onClick = {
+                        onUpdateSettings(
+                            settings.copy(
+                                localEndpointUrl = localUrlDraft.trim().ifBlank { settings.localEndpointUrl },
+                                localModelName = localModelDraft.trim().ifBlank { settings.localModelName }
+                            )
+                        )
+                        Toast.makeText(ctx, engineSavedMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.btn_save))
+                }
+            }
+
+            if (settings.backendMode == EngineBackendMode.CLOUD_AI) {
+                Text(
+                    text = stringResource(R.string.cloud_ai_privacy_warning),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+                OutlinedTextField(
+                    value = cloudUrlDraft,
+                    onValueChange = { cloudUrlDraft = it },
+                    label = { Text(stringResource(R.string.settings_cloud_endpoint_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = cloudModelDraft,
+                    onValueChange = { cloudModelDraft = it },
+                    label = { Text(stringResource(R.string.settings_cloud_model_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = cloudKeyDraft,
+                    onValueChange = { cloudKeyDraft = it },
+                    label = { Text(stringResource(R.string.settings_cloud_key_label)) },
+                    singleLine = true,
+                    visualTransformation = if (showCloudKey) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showCloudKey = !showCloudKey }) {
+                            Icon(
+                                imageVector = if (showCloudKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                contentDescription = null
+                            )
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            onUpdateSettings(
+                                settings.copy(
+                                    cloudEndpointUrl = cloudUrlDraft.trim().ifBlank { settings.cloudEndpointUrl },
+                                    cloudModelName = cloudModelDraft.trim().ifBlank { settings.cloudModelName },
+                                    cloudApiKey = cloudKeyDraft.trim()
+                                )
+                            )
+                            Toast.makeText(ctx, engineSavedMsg, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.btn_save))
+                    }
+                    OutlinedButton(
+                        onClick = { onUpdateSettings(settings.copy(backendMode = EngineBackendMode.AUTO)) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(stringResource(R.string.btn_disable_cloud))
+                    }
+                }
+            }
+        }
+    }
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.settings_mcp_title),
+                color = palette.accent,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = stringResource(R.string.settings_mcp_hint),
+                color = onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            OutlinedTextField(
+                value = mcpUrlsDraft,
+                onValueChange = { mcpUrlsDraft = it },
+                placeholder = { Text(stringResource(R.string.settings_mcp_placeholder)) },
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(
+                    onClick = {
+                        onUpdateSettings(settings.copy(mcpServerUrls = mcpUrlsDraft.trim()))
+                        Toast.makeText(ctx, engineSavedMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.btn_save))
+                }
+                val foundFmt = stringResource(R.string.settings_mcp_result)
+                val errFmt = stringResource(R.string.settings_mcp_error)
+                OutlinedButton(
+                    enabled = !isTestingMcp,
+                    onClick = {
+                        val urls = McpClientManager.parseServerUrls(mcpUrlsDraft)
+                        if (urls.isEmpty()) {
+                            mcpTestResult = mcpNoUrlsMsg
+                            return@OutlinedButton
+                        }
+                        val executeTest = {
+                            onUpdateSettings(settings.copy(mcpServerUrls = mcpUrlsDraft.trim()))
+                            isTestingMcp = true
+                            mcpTestResult = null
+                            scope.launch {
+                                val discovered = mutableListOf<String>()
+                                var firstError: String? = null
+                                urls.forEach { url ->
+                                    McpClientManager.listTools(url).fold(
+                                        onSuccess = { list -> discovered.addAll(list.map { it.name }) },
+                                        onFailure = { e -> if (firstError == null) firstError = e.localizedMessage ?: e.javaClass.simpleName }
+                                    )
+                                }
+                                isTestingMcp = false
+                                mcpTestResult = if (discovered.isNotEmpty() || firstError == null) {
+                                    String.format(foundFmt, discovered.size, discovered.joinToString(", ").ifBlank { "-" })
+                                } else {
+                                    String.format(errFmt, firstError.orEmpty())
+                                }
+                            }
+                            Unit
+                        }
+                        val remoteUrls = urls.filter { !isLoopbackServerUrl(it) }
+                        if (remoteUrls.isEmpty()) {
+                            executeTest()
+                        } else {
+                            onRequestMcpWarning(remoteUrls.joinToString(", "), executeTest)
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(if (isTestingMcp) R.string.settings_mcp_testing else R.string.settings_mcp_test))
+                }
+            }
+            mcpTestResult?.let { msg ->
+                HorizontalDivider(color = dividerColor)
+                Text(
+                    text = msg,
+                    color = if (msg == mcpNoUrlsMsg) warningColor else onSurface,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun AssistantSettingsSubmenu(
+    settings: AgentSettings,
+    macrosCount: Int,
+    wakeWordEnabled: Boolean,
+    onUpdateSettings: (AgentSettings) -> Unit,
+    onToggleWakeWord: (Boolean) -> Unit,
+    onManageMacros: () -> Unit
+) {
+    val palette = LocalKairoPalette.current
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            AppLanguagePickerRow(
+                selectedAppLang = settings.appLanguage,
+                selectedModelLang = settings.preferredLanguage,
+                onSelectAppAndModelLang = { appLang, modelLang ->
+                    onUpdateSettings(settings.copy(appLanguage = appLang, preferredLanguage = modelLang))
+                },
+                accentColor = palette.accent
+            )
+            OutlinedButton(onClick = onManageMacros, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.macros_settings_btn, macrosCount), color = palette.accent)
+            }
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.settings_section_agent),
+        color = palette.accent,
+        style = MaterialTheme.typography.labelLarge
+    )
+
+    SettingsToggleRow(
+        title = stringResource(R.string.multi_agent_title),
+        subtitle = stringResource(R.string.multi_agent_subtitle),
+        checked = settings.multiAgentEnabled,
+        onCheckedChange = { onUpdateSettings(settings.copy(multiAgentEnabled = it)) }
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.setting_wake_word_title),
+        subtitle = stringResource(R.string.setting_wake_word_sub),
+        checked = wakeWordEnabled,
+        onCheckedChange = onToggleWakeWord
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.setting_nerd_stats_title),
+        subtitle = stringResource(R.string.setting_nerd_stats_sub),
+        checked = settings.showNerdStats,
+        onCheckedChange = { onUpdateSettings(settings.copy(showNerdStats = it)) }
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.setting_typing_haptics_title),
+        subtitle = stringResource(R.string.setting_typing_haptics_sub),
+        checked = settings.typingHapticsEnabled,
+        onCheckedChange = { onUpdateSettings(settings.copy(typingHapticsEnabled = it)) }
+    )
+    SettingsToggleRow(
+        title = stringResource(R.string.setting_mini_mode_title),
+        subtitle = stringResource(R.string.setting_mini_mode_sub),
+        checked = settings.miniModeOverlay,
+        onCheckedChange = { onUpdateSettings(settings.copy(miniModeOverlay = it)) }
+    )
+}
+
+@Composable
+internal fun DataPermissionsSubmenu(
+    memoriesCount: Int,
+    suppressedWarningsCount: Int,
+    onRestoreWarnings: () -> Unit,
+    onOpenMemory: () -> Unit,
+    onOpenConnections: () -> Unit,
+    onOpenAbout: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val successColor = Color(0xFF81C995)
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+    val warningsRestoredMsg = stringResource(R.string.warnings_restored_toast)
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(kairoCornerShape(12.dp))
+                    .background(palette.accent.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(Icons.Default.Policy, contentDescription = null, tint = palette.accent, modifier = Modifier.size(20.dp))
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_privacy_local_card_title),
+                    color = onSurface,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = stringResource(R.string.settings_privacy_local_card_body),
+                    color = onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+        }
+    }
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.settings_section_data),
+                color = palette.accent,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = onOpenMemory, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Memory, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.memory_label, memoriesCount))
+                }
+                FilledTonalButton(onClick = onOpenConnections, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.connections_label))
+                }
+            }
+            OutlinedButton(onClick = onOpenAbout, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.settings_about_privacy), color = palette.accent)
+            }
+        }
+    }
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = stringResource(R.string.settings_warnings_card_title),
+                color = palette.accent,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = if (suppressedWarningsCount == 0) {
+                    stringResource(R.string.settings_warnings_active)
+                } else {
+                    stringResource(R.string.settings_warnings_muted_fmt, suppressedWarningsCount)
+                },
+                color = if (suppressedWarningsCount == 0) successColor else onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            if (suppressedWarningsCount > 0) {
+                FilledTonalButton(
+                    onClick = {
+                        onRestoreWarnings()
+                        Toast.makeText(ctx, warningsRestoredMsg, Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.settings_warnings_restore_btn))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun PluginsSettingsSubmenu(
+    plugins: List<KairoPlugin>,
+    pluginRevision: Int,
+    @Suppress("UNUSED_PARAMETER") pluginUpdates: Map<String, PluginUpdateInfo> = emptyMap(),
+    @Suppress("UNUSED_PARAMETER") isCheckingPluginUpdates: Boolean = false,
+    @Suppress("UNUSED_PARAMETER") pluginUpdateStatusMsg: String? = null,
+    @Suppress("UNUSED_PARAMETER") downloadingPluginPkg: String? = null,
+    @Suppress("UNUSED_PARAMETER") onCheckPluginUpdates: () -> Unit = {},
+    onTogglePlugin: (KairoPlugin, Boolean) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onDownloadPluginUpdate: (KairoPlugin, PluginUpdateInfo) -> Unit = { _, _ -> },
+    onTogglePluginScope: (KairoPlugin, PluginScope, Boolean) -> Unit,
+    onOpenUrl: (String) -> Unit
+) {
+    val ctx = LocalContext.current
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val successColor = Color(0xFF81C995)
+    val warningColor = Color(0xFFFFB74D)
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+    val activeThemePackage = LocalActiveThemePackage.current
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = stringResource(R.string.plugins_section_title),
+                    color = palette.accent,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            if (plugins.isEmpty()) {
+                Text(
+                    stringResource(R.string.plugins_empty),
+                    color = onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            } else {
+                val grouped = listOf(
+                    PluginCategory.THEME to stringResource(R.string.plugin_cat_themes),
+                    PluginCategory.LANGUAGE_PACK to stringResource(R.string.plugin_cat_language_packs),
+                    PluginCategory.ADDON to stringResource(R.string.plugin_cat_addons)
+                )
+                grouped.forEach { (category, categoryTitle) ->
+                    val items = plugins.filter { it.category == category }
+                    if (items.isNotEmpty()) {
+                        Text(
+                            text = "$categoryTitle (${items.size})",
+                            color = onSurfaceVariant,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        items.forEach { plugin ->
+                            val otherPluginEnabled = remember(plugin.packageName, pluginRevision) {
+                                PluginManager.isPluginEnabled(ctx, plugin)
+                            }
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(
+                                            "${plugin.name} (v${plugin.versionName})",
+                                            color = onSurface,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = FontWeight.Medium
+                                        )
+                                        Text(plugin.description, color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier.padding(top = 4.dp)
+                                        ) {
+                                            if (plugin.isOfficialSigned) {
+                                                Text(
+                                                    stringResource(R.string.plugin_badge_official),
+                                                    color = successColor,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            } else if (plugin.isOpenSource) {
+                                                Text(
+                                                    stringResource(R.string.plugin_badge_open_source),
+                                                    color = palette.accent,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            } else if (plugin.requiresNonOpenSourceWarning) {
+                                                Text(
+                                                    stringResource(R.string.plugin_badge_closed_warning),
+                                                    color = warningColor,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
+                                            plugin.sourceUrl?.let { srcUrl ->
+                                                Text(
+                                                    text = stringResource(R.string.plugin_source_code_link),
+                                                    color = palette.accent,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Medium,
+                                                    modifier = Modifier.clickable { onOpenUrl(srcUrl) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                    Switch(
+                                        label = plugin.name,
+                                        checked = if (plugin.category == PluginCategory.THEME) activeThemePackage == plugin.packageName else otherPluginEnabled,
+                                        onCheckedChange = { checked -> onTogglePlugin(plugin, checked) }
+                                    )
+                                }
+                                if (plugin.category == PluginCategory.ADDON && otherPluginEnabled && (plugin.tools.isNotEmpty() || plugin.requestedScopes.isNotEmpty())) {
+                                    Surface(color = palette.bg, shape = kairoCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            if (plugin.tools.isNotEmpty()) {
+                                                Text(
+                                                    text = stringResource(R.string.plugin_tools_fmt, plugin.tools.joinToString(", ") { "/${it.name}" }),
+                                                    color = palette.accent,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
+                                            if (plugin.requestedScopes.isNotEmpty()) {
+                                                Text(
+                                                    text = stringResource(R.string.plugin_permissions_header),
+                                                    color = onSurfaceVariant,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                                plugin.requestedScopes.forEach { scopeItem ->
+                                                    val granted = remember(plugin.packageName, scopeItem, pluginRevision) {
+                                                        PluginManager.isPluginScopeGranted(ctx, plugin.packageName, scopeItem)
+                                                    }
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .clickable { onTogglePluginScope(plugin, scopeItem, !granted) },
+                                                        verticalAlignment = Alignment.CenterVertically
+                                                    ) {
+                                                        Checkbox(
+                                                            checked = granted,
+                                                            onCheckedChange = { next -> onTogglePluginScope(plugin, scopeItem, next) }
+                                                        )
+                                                        Text(
+                                                            text = scopeItem.label,
+                                                            color = onSurface,
+                                                            style = MaterialTheme.typography.bodySmall
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun UpdatesAboutSubmenu(
+    @Suppress("UNUSED_PARAMETER") state: GemmAHomeState,
+    @Suppress("UNUSED_PARAMETER") onUpdateSettings: (AgentSettings) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onRequestStartupUpdatesWarning: (() -> Unit) -> Unit,
+    @Suppress("UNUSED_PARAMETER") onCheckUpdates: () -> Unit,
+    onOpenReleaseNotes: () -> Unit,
+    onReplayTour: () -> Unit,
+    onRerunSetup: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenUrl: (String) -> Unit
+) {
+    val ctx = LocalContext.current
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+    val appVersion = remember(ctx) {
+        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "1.6.0" }
+            .getOrDefault("1.6.0")
+    }
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.updates_card_title), color = palette.accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(R.string.up_to_date_label, appVersion), color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = onOpenReleaseNotes, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.NewReleases, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.release_notes))
+            }
+        }
+    }
+
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = stringResource(R.string.settings_setup_card_title),
+                color = palette.accent,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            OutlinedButton(onClick = onReplayTour, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.replay_tour), color = onSurface)
+            }
+            OutlinedButton(onClick = onRerunSetup, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.rerun_setup), color = palette.accent)
+            }
+            OutlinedButton(onClick = onOpenAbout, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.settings_about_privacy), color = palette.accent)
+            }
+            OutlinedButton(
+                onClick = { onOpenUrl("https://paypal.me/damanmikey") },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.FavoriteBorder, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.support_paypal), color = palette.accent)
+            }
+        }
+    }
+
+    Text(
+        text = stringResource(R.string.credits_twidget),
+        style = MaterialTheme.typography.labelSmall,
+        color = onSurfaceVariant
+    )
+}
+
+@Composable
+internal fun SettingsToggleRow(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    inCard: Boolean = true
+) {
+    val palette = LocalKairoPalette.current
+    val haptics = LocalHapticFeedback.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val toggleChecked: (Boolean) -> Unit = { next ->
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onCheckedChange(next)
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (inCard && LocalSesl9Enabled.current) {
+                    Modifier
+                        .clip(kairoCornerShape(22.dp))
+                        .background(palette.surface, kairoCornerShape(22.dp))
+                        .oneUiSurfaceRim(22.dp)
+                        .clickable { toggleChecked(!checked) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                } else if (inCard) {
+                    Modifier
+                        .clip(kairoCornerShape(18.dp))
+                        .background(palette.surface, kairoCornerShape(18.dp))
+                        .clickable { toggleChecked(!checked) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                } else {
+                    Modifier
+                        .clip(kairoCornerShape(14.dp))
+                        .clickable { toggleChecked(!checked) }
+                        .padding(horizontal = 6.dp, vertical = 6.dp)
+                }
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(title, color = onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(subtitle, color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(checked = checked, onCheckedChange = toggleChecked, label = title)
+    }
+}

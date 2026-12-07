@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import com.kairo.agent.ui.components.kairoCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -61,12 +62,12 @@ import androidx.compose.material.icons.filled.Screenshot
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
-import androidx.compose.material3.FilterChip
+import com.kairo.agent.ui.components.KairoFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
+import com.kairo.agent.ui.components.KairoIcon as Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.kairo.agent.ui.components.KairoSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
@@ -87,16 +88,23 @@ import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kairo.agent.R
 import com.kairo.agent.agent.AgentPersona
 import com.kairo.agent.agent.NerdStats
 import com.kairo.agent.ui.components.GemmASparkleIcon
@@ -104,24 +112,25 @@ import com.kairo.agent.ui.components.ListeningWaveformIndicator
 import com.kairo.agent.ui.components.ResponseShineSweep
 import com.kairo.agent.ui.components.RichResponseText
 import com.kairo.agent.ui.components.StarDustParticles
+import com.kairo.agent.ui.components.StreamingHapticsEffect
 import com.kairo.agent.ui.components.ThinkingDotsIndicator
+import com.kairo.agent.ui.components.copyTextToClipboard
+import com.kairo.agent.ui.theme.LocalKairoPalette
+import com.kairo.agent.ui.theme.LocalSesl9Enabled
+import com.kairo.agent.ui.theme.oneUiSurfaceRim
 
-private val SheetSurface = Color(0xEC131314)
-private val InputPillSurface = Color(0xFF1E1F20)
-private val BadgeSurface = Color(0xFF282A2C)
-private val PrimaryText = Color(0xFFE3E3E3)
-private val SecondaryText = Color(0xFF8E918F)
-private val AccentBlue = Color(0xFFA8C7FA)
 private val ListeningRed = Color(0xFFF28B82)
 private val ActionSuccessGreen = Color(0xFF81C995)
 private val ActionErrorRed = Color(0xFFF28B82)
 
-private val QuickPrompts = listOf(
-    "Ask about screen" to "What is on my screen right now?",
-    "Catch me up" to "Catch me up on my recent notifications",
-    "Device status" to "Check my battery and device status",
-    "Set 7:30 alarm" to "Set an alarm for 7:30 AM"
-)
+internal fun AgentPersona.labelRes(): Int = when (this) {
+    AgentPersona.DEFAULT -> R.string.persona_default
+    AgentPersona.ROAST -> R.string.persona_roast
+    AgentPersona.TLDR -> R.string.persona_tldr
+    AgentPersona.DEV -> R.string.persona_dev
+    AgentPersona.GRAMMAR -> R.string.persona_grammar
+    AgentPersona.CHESS -> R.string.persona_chess
+}
 
 /**
  * Floating frosted-dark bottom-sheet overlay for Kairo with:
@@ -151,6 +160,7 @@ fun GemmaAssistantSheet(
     onSelectPersona: (AgentPersona) -> Unit,
     onToggleMiniMode: () -> Unit,
     onThinkHarder: () -> Unit,
+    onStopGeneration: () -> Unit = {},
     onSend: (String) -> Unit,
     onMicClick: () -> Unit,
     onPickImage: () -> Unit,
@@ -164,8 +174,25 @@ fun GemmaAssistantSheet(
     var sheetVisible by remember { mutableStateOf(false) }
     var totalDrag by remember { mutableFloatStateOf(0f) }
     val scrollState = rememberScrollState()
-    val clipboardManager = LocalClipboardManager.current
     val context = LocalContext.current
+    val palette = LocalKairoPalette.current
+    val primaryText = MaterialTheme.colorScheme.onSurface
+    val secondaryText = MaterialTheme.colorScheme.onSurfaceVariant
+    val accentBlue = palette.accent
+    val inputPillSurface = palette.pill
+    val badgeSurface = MaterialTheme.colorScheme.surfaceContainerHigh
+    val sheetSurface = palette.surface.copy(alpha = 0.94f)
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val isCompactHeight = screenHeightDp < 540 || screenWidthDp < 360
+    val copiedMsg = stringResource(R.string.response_copied_toast)
+    val describeImagePrompt = stringResource(R.string.overlay_describe_image_prompt)
+    val quickPrompts = listOf(
+        Triple(stringResource(R.string.overlay_ask_screen), stringResource(R.string.overlay_ask_screen_prompt), true),
+        Triple(stringResource(R.string.qa_catchup), stringResource(R.string.qa_catchup_prompt), false),
+        Triple(stringResource(R.string.qa_battery), stringResource(R.string.qa_battery_prompt), false),
+        Triple(stringResource(R.string.qa_alarm), stringResource(R.string.qa_alarm_prompt), false)
+    )
 
     LaunchedEffect(Unit) { sheetVisible = true }
     LaunchedEffect(partialTranscript) { if (partialTranscript.isNotEmpty()) draft = partialTranscript }
@@ -266,8 +293,12 @@ fun GemmaAssistantSheet(
                     .fillMaxWidth()
                     .then(if (isFullscreen) Modifier.fillMaxSize() else Modifier)
                     .padding(horizontal = horizPad, vertical = vertPad)
-                    .animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+                    .then(
+                        if (!isGenerating) Modifier.animateContentSize(spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow))
+                        else Modifier
+                    )
                     .clip(sheetShape)
+                    .oneUiSurfaceRim(cornerRadius)
                     .border(width = borderWidth, brush = rimBrush, shape = sheetShape)
                     .pointerInput(isFullscreen) {
                         detectVerticalDragGestures(
@@ -288,12 +319,17 @@ fun GemmaAssistantSheet(
                         onClick = {}
                     ),
                 shape = sheetShape,
-                color = SheetSurface,
+                color = sheetSurface,
                 tonalElevation = 8.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = if (isCompactHeight) 8.dp else 10.dp,
+                        bottom = if (isCompactHeight) 10.dp else 14.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 10.dp)
                 ) {
                     if (!isCompactMini) {
                         Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
@@ -301,7 +337,7 @@ fun GemmaAssistantSheet(
                                 modifier = Modifier
                                     .width(38.dp)
                                     .height(4.dp)
-                                    .background(Color(0xFF444746), RoundedCornerShape(2.dp))
+                                    .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp))
                             )
                         }
 
@@ -316,16 +352,16 @@ fun GemmaAssistantSheet(
                             ) {
                                 GemmASparkleIcon(size = 20.dp, isAnimating = isActive)
                                 Text(
-                                    text = "Kairo",
-                                    color = PrimaryText,
+                                    text = stringResource(R.string.assistant_title),
+                                    color = primaryText,
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 if (showNerdStats && nerdStats != null && nerdStats.tokensPerSec > 0f) {
-                                    Surface(color = BadgeSurface, shape = RoundedCornerShape(50)) {
+                                    Surface(color = badgeSurface, shape = RoundedCornerShape(50)) {
                                         Text(
                                             text = "${"%.1f".format(nerdStats.tokensPerSec)} tok/s • ${nerdStats.ttftMs}ms",
-                                            color = SecondaryText,
+                                            color = secondaryText,
                                             style = MaterialTheme.typography.labelSmall,
                                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                         )
@@ -340,37 +376,36 @@ fun GemmaAssistantSheet(
                                 if (responseText.isNotEmpty() && !isGenerating) {
                                     IconButton(
                                         onClick = {
-                                            clipboardManager.setText(AnnotatedString(responseText))
-                                            android.widget.Toast.makeText(context, "Response copied", android.widget.Toast.LENGTH_SHORT).show()
+                                            copyTextToClipboard(context, "Kairo Response", responseText, copiedMsg)
                                         },
                                         modifier = Modifier.size(30.dp)
                                     ) {
-                                        Icon(Icons.Default.ContentCopy, contentDescription = "Copy", tint = AccentBlue, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.menu_copy_response), tint = accentBlue, modifier = Modifier.size(16.dp))
                                     }
                                 }
                                 IconButton(onClick = onToggleTts, modifier = Modifier.size(30.dp)) {
                                     Icon(
                                         imageVector = if (ttsEnabled) Icons.AutoMirrored.Filled.VolumeUp else Icons.AutoMirrored.Filled.VolumeOff,
-                                        contentDescription = "TTS",
-                                        tint = if (ttsEnabled) AccentBlue else SecondaryText,
+                                        contentDescription = stringResource(R.string.menu_read_aloud),
+                                        tint = if (ttsEnabled) accentBlue else secondaryText,
                                         modifier = Modifier.size(17.dp)
                                     )
                                 }
                                 IconButton(onClick = onToggleMiniMode, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Default.Compress, contentDescription = "Mini mode", tint = SecondaryText, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Compress, contentDescription = stringResource(R.string.overlay_mini_mode_cd), tint = secondaryText, modifier = Modifier.size(16.dp))
                                 }
                                 IconButton(onClick = onOpenFullscreen, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Default.OpenInFull, contentDescription = "Open in full app", tint = AccentBlue, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.OpenInFull, contentDescription = stringResource(R.string.overlay_open_full_cd), tint = accentBlue, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
 
                         if (statusMessage != null) {
-                            Text(text = statusMessage, color = SecondaryText, style = MaterialTheme.typography.bodySmall)
+                            Text(text = statusMessage, color = secondaryText, style = MaterialTheme.typography.bodySmall)
                         }
 
                         if (actionSummary != null) {
-                            Surface(color = BadgeSurface, shape = RoundedCornerShape(12.dp)) {
+                            Surface(color = badgeSurface, shape = kairoCornerShape(12.dp)) {
                                 Row(
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
@@ -382,7 +417,7 @@ fun GemmaAssistantSheet(
                                         tint = if (actionSuccess) ActionSuccessGreen else ActionErrorRed,
                                         modifier = Modifier.size(16.dp)
                                     )
-                                    Text(text = actionSummary, color = PrimaryText, style = MaterialTheme.typography.labelMedium)
+                                    Text(text = actionSummary, color = primaryText, style = MaterialTheme.typography.labelMedium)
                                 }
                             }
                         }
@@ -393,6 +428,11 @@ fun GemmaAssistantSheet(
                                 ThinkingDotsIndicator(modifier = Modifier.padding(vertical = 4.dp))
                             }
                         } else if (responseText.isNotEmpty() || isGenerating) {
+                            StreamingHapticsEffect(
+                                isStreaming = isGenerating,
+                                textLength = responseText.length,
+                                enabled = true
+                            )
                             var wasGen by remember { mutableStateOf(isGenerating) }
                             var shine by remember { mutableStateOf(false) }
                             LaunchedEffect(isGenerating) {
@@ -402,13 +442,18 @@ fun GemmaAssistantSheet(
                                 wasGen = isGenerating
                             }
                             val displayResponse = if (isGenerating) "$responseText ▌" else responseText
+                            val maxResponseHeight = when {
+                                isFullscreen -> (screenHeightDp - 190).coerceAtLeast(180).dp
+                                isCompactHeight -> 136.dp
+                                else -> 240.dp
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1f, fill = false)
-                                    .heightIn(max = if (isFullscreen) 560.dp else 240.dp)
+                                    .heightIn(max = maxResponseHeight)
                             ) {
-                                Box(modifier = Modifier.matchParentSize().clip(RoundedCornerShape(14.dp))) {
+                                Box(modifier = Modifier.matchParentSize().clip(kairoCornerShape(14.dp))) {
                                     if (isGenerating) {
                                         StarDustParticles(modifier = Modifier.matchParentSize())
                                     }
@@ -416,7 +461,8 @@ fun GemmaAssistantSheet(
                                 }
                                 RichResponseText(
                                     text = displayResponse,
-                                    textColor = PrimaryText,
+                                    textColor = primaryText,
+                                    isStreaming = isGenerating,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .verticalScroll(scrollState)
@@ -429,30 +475,30 @@ fun GemmaAssistantSheet(
                                     horizontalArrangement = Arrangement.End
                                 ) {
                                     TextButton(onClick = onThinkHarder) {
-                                        Icon(Icons.Default.Psychology, contentDescription = null, modifier = Modifier.size(16.dp), tint = AccentBlue)
-                                        Text(" Think Harder", color = AccentBlue, style = MaterialTheme.typography.labelMedium)
+                                        Icon(Icons.Default.Psychology, contentDescription = null, modifier = Modifier.size(16.dp), tint = accentBlue)
+                                        Text(" " + stringResource(R.string.think_harder_cd), color = accentBlue, style = MaterialTheme.typography.labelMedium)
                                     }
                                 }
                             }
                         } else {
                             FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                QuickPrompts.forEach { (label, promptText) ->
+                                quickPrompts.forEach { (label, promptText, needsScreen) ->
                                     AssistChip(
                                         onClick = {
-                                            if (label == "Ask about screen") onAttachScreen()
+                                            if (needsScreen) onAttachScreen()
                                             onSend(promptText)
                                         },
-                                        label = { Text(label, color = PrimaryText) },
-                                        colors = AssistChipDefaults.assistChipColors(containerColor = BadgeSurface),
-                                        border = null
+                                        label = { Text(label, color = primaryText, style = MaterialTheme.typography.labelMedium) },
+                                        colors = AssistChipDefaults.assistChipColors(containerColor = badgeSurface),
+                                        border = null,
+                                        modifier = Modifier.heightIn(min = 32.dp)
                                     )
                                 }
                             }
 
-                            // Persona switcher row
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -463,12 +509,12 @@ fun GemmaAssistantSheet(
                                     FilterChip(
                                         selected = selectedPersona == persona,
                                         onClick = { onSelectPersona(persona) },
-                                        label = { Text(persona.label, style = MaterialTheme.typography.labelSmall) },
+                                        label = { Text(stringResource(persona.labelRes()), style = MaterialTheme.typography.labelSmall) },
                                         colors = FilterChipDefaults.filterChipColors(
-                                            containerColor = InputPillSurface,
-                                            selectedContainerColor = AccentBlue.copy(alpha = 0.22f),
-                                            labelColor = SecondaryText,
-                                            selectedLabelColor = AccentBlue
+                                            containerColor = inputPillSurface,
+                                            selectedContainerColor = accentBlue.copy(alpha = 0.22f),
+                                            labelColor = secondaryText,
+                                            selectedLabelColor = accentBlue
                                         ),
                                         border = null
                                     )
@@ -478,7 +524,7 @@ fun GemmaAssistantSheet(
                     }
 
                     if (attachedImage != null || (isScreenAttachment && hasScreenContext)) {
-                        Surface(color = BadgeSurface, shape = RoundedCornerShape(14.dp)) {
+                        Surface(color = badgeSurface, shape = kairoCornerShape(14.dp)) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -487,20 +533,20 @@ fun GemmaAssistantSheet(
                                 if (attachedImage != null) {
                                     Image(
                                         bitmap = attachedImage.asImageBitmap(),
-                                        contentDescription = "Attached image",
+                                        contentDescription = stringResource(R.string.image_attached),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp))
                                     )
                                 } else {
-                                    Icon(Icons.Default.Screenshot, contentDescription = null, tint = AccentBlue, modifier = Modifier.size(20.dp))
+                                    Icon(Icons.Default.Screenshot, contentDescription = null, tint = accentBlue, modifier = Modifier.size(20.dp))
                                 }
                                 Text(
-                                    text = if (isScreenAttachment) "Current screen attached" else "Image attached",
-                                    color = PrimaryText,
+                                    text = stringResource(if (isScreenAttachment) R.string.overlay_screen_attached else R.string.image_attached),
+                                    color = primaryText,
                                     style = MaterialTheme.typography.labelMedium
                                 )
                                 IconButton(onClick = onClearAttachment, modifier = Modifier.size(24.dp)) {
-                                    Icon(Icons.Default.Close, contentDescription = "Remove attachment", tint = SecondaryText, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.Close, contentDescription = stringResource(R.string.overlay_remove_attachment_cd), tint = secondaryText, modifier = Modifier.size(16.dp))
                                 }
                             }
                         }
@@ -509,7 +555,7 @@ fun GemmaAssistantSheet(
                     val submitDraft = {
                         val trimmed = draft.trim()
                         if (trimmed.isNotEmpty() || attachedImage != null) {
-                            onSend(trimmed.ifEmpty { "Describe this image." })
+                            onSend(trimmed.ifEmpty { describeImagePrompt })
                             draft = ""
                         }
                     }
@@ -517,7 +563,7 @@ fun GemmaAssistantSheet(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(InputPillSurface, RoundedCornerShape(50))
+                            .background(inputPillSurface, RoundedCornerShape(50))
                             .padding(start = 6.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -527,26 +573,38 @@ fun GemmaAssistantSheet(
                             }
                         }
                         IconButton(onClick = onPickImage) {
-                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = "Upload image", tint = AccentBlue)
+                            Icon(Icons.Default.AddPhotoAlternate, contentDescription = stringResource(R.string.overlay_upload_image_cd), tint = accentBlue)
                         }
                         BasicTextField(
                             value = draft,
                             onValueChange = { draft = it },
-                            textStyle = TextStyle(color = Color.White, fontSize = 16.sp),
-                            cursorBrush = SolidColor(AccentBlue),
+                            textStyle = if (LocalSesl9Enabled.current) MaterialTheme.typography.bodyLarge.copy(color = primaryText) else TextStyle(color = primaryText, fontSize = 16.sp),
+                            cursorBrush = SolidColor(accentBlue),
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                             keyboardActions = KeyboardActions(onSend = { submitDraft() }),
                             maxLines = 4,
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onPreviewKeyEvent { keyEvent ->
+                                    if (keyEvent.type == KeyEventType.KeyDown &&
+                                        (keyEvent.key == Key.Enter || keyEvent.key == Key.NumPadEnter) &&
+                                        !keyEvent.isShiftPressed
+                                    ) {
+                                        submitDraft()
+                                        true
+                                    } else {
+                                        false
+                                    }
+                                },
                             decorationBox = { innerTextField ->
                                 if (draft.isEmpty()) {
                                     if (isListening) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             ListeningWaveformIndicator()
-                                            Text("Listening...", color = AccentBlue)
+                                            Text(stringResource(R.string.listening), color = accentBlue)
                                         }
                                     } else {
-                                        Text("Ask Kairo anything...", color = SecondaryText)
+                                        Text(stringResource(R.string.overlay_ask_placeholder), color = secondaryText)
                                     }
                                 }
                                 innerTextField()
@@ -555,8 +613,8 @@ fun GemmaAssistantSheet(
                         IconButton(onClick = onMicClick) {
                             Icon(
                                 imageVector = if (isListening) Icons.Default.Stop else Icons.Default.Mic,
-                                contentDescription = "Voice input",
-                                tint = if (isListening) ListeningRed else AccentBlue
+                                contentDescription = stringResource(R.string.overlay_voice_input_cd),
+                                tint = if (isListening) ListeningRed else accentBlue
                             )
                         }
                         val canSend = draft.isNotBlank() || attachedImage != null
@@ -564,19 +622,27 @@ fun GemmaAssistantSheet(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(if (canSend) AccentBlue else BadgeSurface)
+                                .background(
+                                    when {
+                                        isGenerating -> ListeningRed
+                                        canSend -> accentBlue
+                                        else -> badgeSurface
+                                    }
+                                )
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = ripple(color = Color.White),
-                                    enabled = canSend,
-                                    onClick = submitDraft
+                                    enabled = isGenerating || canSend,
+                                    onClick = {
+                                        if (isGenerating) onStopGeneration() else submitDraft()
+                                    }
                                 ),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.ArrowUpward,
-                                contentDescription = "Send",
-                                tint = if (canSend) Color(0xFF0B0C0E) else SecondaryText,
+                                imageVector = if (isGenerating) Icons.Default.Stop else Icons.Default.ArrowUpward,
+                                contentDescription = stringResource(if (isGenerating) R.string.stop_generating_cd else R.string.overlay_send_cd),
+                                tint = if (isGenerating || canSend) palette.bg else secondaryText,
                                 modifier = Modifier.size(18.dp)
                             )
                         }

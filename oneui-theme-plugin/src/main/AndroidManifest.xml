@@ -12,12 +12,15 @@
             </intent-filter>
             <meta-data android:name="kairo.plugin.type" android:value="theme" />
             <meta-data android:name="kairo.plugin.name" android:value="One UI Design Theme" />
-            <meta-data android:name="kairo.plugin.description" android:value="Samsung One UI palette &amp; squircle icons (credits: tribalfs/oneui-design &amp; thatjoshguy67/oneui-icons)" />
-            <meta-data android:name="kairo.plugin.accent_color" android:value="#0381FE" />
-            <meta-data android:name="kairo.plugin.bg_color" android:value="#010101" />
+            <meta-data android:name="kairo.plugin.description" android:value="One UI 9.5 Design with One UI Sans, SESL9 controls, floating surfaces &amp; One UI icons (credits: ThatJoshGuy / Twidget, tribalfs/oneui-design &amp; oneui-icons)" />
+            <meta-data android:name="kairo.plugin.accent_color" android:value="#387AFF" />
+            <meta-data android:name="kairo.plugin.bg_color" android:value="#010102" />
             <meta-data android:name="kairo.plugin.surface_color" android:value="#17171A" />
             <meta-data android:name="kairo.plugin.icon_pack" android:value="oneui-icons" />
-            <meta-data android:name="kairo.plugin.corner_dp" android:value="22" />
+            <meta-data android:name="kairo.plugin.ui_engine" android:value="sesl9" />
+            <meta-data android:name="kairo.plugin.corner_dp" android:value="26" />
+            <meta-data android:name="kairo.plugin.open_source" android:value="true" />
+            <meta-data android:name="kairo.plugin.source_url" android:value="https://github.com/DaDevMikey/Kairo" />
         </service>
     </application>
 </manifest>

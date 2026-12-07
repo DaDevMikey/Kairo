@@ -129,17 +129,15 @@ class WakeWordService : Service() {
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                CHANNEL_ID,
-                "GemmA Wake Word",
-                NotificationManager.IMPORTANCE_LOW
-            ).apply {
-                description = "Listens for \"Hey GemmA\" in the background"
-            }
-            val manager = getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(channel)
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            "Kairo Wake Word",
+            NotificationManager.IMPORTANCE_LOW
+        ).apply {
+            description = "Listens for \"Hey Kairo\" in the background"
         }
+        val manager = getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(channel)
     }
 
     private fun buildNotification(): Notification {
@@ -183,11 +181,7 @@ class WakeWordService : Service() {
 
         fun start(context: Context) {
             val intent = Intent(context, WakeWordService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
-            }
+            context.startForegroundService(intent)
         }
 
         fun stop(context: Context) {

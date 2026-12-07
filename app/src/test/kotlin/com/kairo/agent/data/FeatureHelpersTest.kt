@@ -1,0 +1,131 @@
+package com.kairo.agent.data
+
+import com.kairo.agent.ui.components.isCompactCoverDimensions
+import com.kairo.agent.ui.main.ConversationTurn
+import com.kairo.agent.update.isNewerSemver
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.util.zip.Deflater
+
+class FeatureHelpersTest {
+
+    @Test
+    fun `chat export formatter produces valid markdown and escaped json`() {
+        val turns = listOf(
+            ConversationTurn(
+                prompt = "Summarize \"notes\"\nLine 2",
+                response = "Done!",
+                actionSummary = "Saved note"
+            )
+        )
+
+        val md = ChatExportFormatter.formatConversationAsMarkdown("Daily Brief", turns)
+        assertTrue(md.contains("# Daily Brief"))
+        assertTrue(md.contains("## Turn 1"))
+        assertTrue(md.contains("> Action: Saved note"))
+        assertTrue(md.contains("Done!"))
+
+        val json = ChatExportFormatter.formatConversationAsJson("Quote \"Test\"", turns)
+        assertTrue(json.contains("\"title\": \"Quote \\\"Test\\\"\""))
+        assertTrue(json.contains("\"prompt\": \"Summarize \\\"notes\\\"\\nLine 2\""))
+        assertTrue(json.contains("\"actionSummary\": \"Saved note\""))
+    }
+
+    @Test
+    fun `chat export formatter exports memories and multi-turn saved records`() {
+        val memories = listOf(
+            MemoryItem(id = "m1", fact = "Lives in Amsterdam"),
+            MemoryItem(id = "m2", fact = "Prefers \"concise\" answers")
+        )
+        val md = ChatExportFormatter.formatMemories(memories, ExportFormat.MARKDOWN)
+        assertTrue(md.contains("- Lives in Amsterdam"))
+
+        val json = ChatExportFormatter.formatMemories(memories, ExportFormat.JSON)
+        assertTrue(json.contains("\"id\": \"m1\""))
+        assertTrue(json.contains("\\\"concise\\\""))
+
+        val saved = ChatRecord(
+            id = "c1",
+            prompt = "First",
+            response = "Resp 1",
+            turns = listOf(
+                SavedTurn("First", "Resp 1"),
+                SavedTurn("Second", "Resp 2")
+            )
+        )
+        val savedMd = ChatExportFormatter.formatSavedRecord(saved, ExportFormat.MARKDOWN)
+        assertTrue(savedMd.contains("## Turn 1"))
+        assertTrue(savedMd.contains("## Turn 2"))
+        assertTrue(savedMd.contains("Resp 2"))
+    }
+
+    @Test
+    fun `normalizeMacroTrigger sanitizes slashes punctuation and length`() {
+        assertEquals("morning", normalizeMacroTrigger("/Morning!"))
+        assertEquals("daily_notes", normalizeMacroTrigger("  @Daily Notes!! "))
+        assertEquals("macro", normalizeMacroTrigger("///"))
+        assertTrue(normalizeMacroTrigger("/a_very_long_custom_macro_trigger_name_here").length <= 28)
+    }
+
+    @Test
+    fun `local document extractor reads plain and FlateDecode pdf text streams`() {
+        val streamContent = "BT (Hello Kairo PDF) Tj [(Nested ) 10 (Array)] TJ ET"
+        val deflater = Deflater()
+        deflater.setInput(streamContent.toByteArray(Charsets.ISO_8859_1))
+        deflater.finish()
+        val compressed = ByteArrayOutputStream().use { out ->
+            val buf = ByteArray(256)
+            while (!deflater.finished()) {
+                val n = deflater.deflate(buf)
+                out.write(buf, 0, n)
+            }
+            deflater.end()
+            out.toByteArray()
+        }
+
+        val syntheticPdf = ByteArrayOutputStream().apply {
+            write("%PDF-1.4\n1 0 obj\n<< /Length ${compressed.size} /Filter /FlateDecode >>\nstream\n".toByteArray(Charsets.ISO_8859_1))
+            write(compressed)
+            write("\nendstream\nendobj\n%%EOF".toByteArray(Charsets.ISO_8859_1))
+        }.toByteArray()
+
+        val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
+        assertTrue(text.contains("Hello Kairo PDF"))
+        assertTrue(text.contains("Nested Array"))
+    }
+
+    @Test
+    fun `plugin scope and tool name normalization handle mixed metadata cleanly`() {
+        val scopes = parsePluginScopes("read_device, internet; FILES unknown_scope")
+        assertEquals(
+            setOf(PluginScope.READ_DEVICE, PluginScope.INTERNET, PluginScope.FILES),
+            scopes
+        )
+        assertEquals("calendar_sync_v2", normalizePluginToolName(" Calendar-Sync v2! "))
+
+        val fallback = parsePluginToolsJson(
+            toolsJson = null,
+            legacyToolName = "My Tool!",
+            legacyToolDesc = "Runs custom logic"
+        )
+        assertEquals(1, fallback.size)
+        assertEquals("my_tool", fallback.first().name)
+        assertEquals("Runs custom logic", fallback.first().description)
+    }
+
+    @Test
+    fun `cover display and semver helpers classify dimensions and versions accurately`() {
+        assertTrue(isCompactCoverDimensions(screenWidthDp = 320, screenHeightDp = 420))
+        assertTrue(isCompactCoverDimensions(screenWidthDp = 412, screenHeightDp = 500))
+        assertFalse(isCompactCoverDimensions(screenWidthDp = 412, screenHeightDp = 915))
+
+        assertTrue(isNewerSemver("v1.6.0", "1.5.0"))
+        assertTrue(isNewerSemver("1.5.1", "1.5.0"))
+        assertFalse(isNewerSemver("1.5.0", "1.5.0"))
+        assertFalse(isNewerSemver("1.4.9", "1.5.0"))
+        assertTrue(isNewerSemver("v2.0.0-rc1", "1.9.9"))
+    }
+}

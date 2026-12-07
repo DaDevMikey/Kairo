@@ -3,12 +3,22 @@ package com.kairo.agent.update
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import com.kairo.agent.data.KairoPlugin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+
+data class PluginUpdateInfo(
+    val packageName: String,
+    val pluginName: String,
+    val currentVersion: String,
+    val latestVersion: String,
+    val apkUrl: String,
+    val releaseUrl: String
+)
 
 data class GitHubReleaseNote(
     val tagName: String,
@@ -123,13 +133,22 @@ class UpdateChecker(private val context: Context) {
         var apkUrl: String? = null
         val assets = json.optJSONArray("assets")
         if (assets != null) {
-            for (i in 0 until assets.length()) {
-                val asset = assets.getJSONObject(i)
-                if (asset.optString("name").endsWith(".apk", ignoreCase = true)) {
-                    apkUrl = asset.optString("browser_download_url")
-                    break
+            val apkAssets = buildList {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.getJSONObject(i)
+                    val name = asset.optString("name")
+                    if (name.endsWith(".apk", ignoreCase = true)) {
+                        add(name to asset.optString("browser_download_url"))
+                    }
                 }
             }
+            apkUrl = (
+                apkAssets.firstOrNull { (name, _) ->
+                    name.startsWith("Kairo-v", ignoreCase = true) && !name.contains("plugin", ignoreCase = true)
+                }
+                    ?: apkAssets.firstOrNull { (name, _) -> !name.contains("plugin", ignoreCase = true) }
+                    ?: apkAssets.firstOrNull()
+                )?.second
         }
 
         return GitHubReleaseNote(
@@ -138,27 +157,15 @@ class UpdateChecker(private val context: Context) {
             body = body,
             publishedDate = published,
             htmlUrl = htmlUrl,
-            apkUrl = apkUrl
+            apkUrl = null
         )
     }
 
-    internal fun isNewerVersion(latest: String, current: String): Boolean {
-        val latestParts = parseSemver(latest)
-        val currentParts = parseSemver(current)
-        val maxLen = maxOf(latestParts.size, currentParts.size)
-        for (i in 0 until maxLen) {
-            val l = latestParts.getOrElse(i) { 0 }
-            val c = currentParts.getOrElse(i) { 0 }
-            if (l != c) return l > c
-        }
-        return false
-    }
+    suspend fun checkPluginUpdates(@Suppress("UNUSED_PARAMETER") plugins: List<KairoPlugin>): List<PluginUpdateInfo> =
+        emptyList()
 
-    private fun parseSemver(version: String): List<Int> =
-        version.trim().removePrefix("v").removePrefix("V")
-            .substringBefore('-')
-            .split('.')
-            .map { it.toIntOrNull() ?: 0 }
+    internal fun isNewerVersion(latest: String, current: String): Boolean =
+        isNewerSemver(latest, current)
 
     companion object {
         const val LATEST_RELEASE_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases/latest"
@@ -166,3 +173,21 @@ class UpdateChecker(private val context: Context) {
         const val RELEASES_PAGE_URL = "https://github.com/DaDevMikey/Kairo/releases"
     }
 }
+
+internal fun isNewerSemver(latest: String, current: String): Boolean {
+    val latestParts = parseSemverParts(latest)
+    val currentParts = parseSemverParts(current)
+    val maxLen = maxOf(latestParts.size, currentParts.size)
+    for (i in 0 until maxLen) {
+        val l = latestParts.getOrElse(i) { 0 }
+        val c = currentParts.getOrElse(i) { 0 }
+        if (l != c) return l > c
+    }
+    return false
+}
+
+private fun parseSemverParts(version: String): List<Int> =
+    version.trim().removePrefix("v").removePrefix("V")
+        .substringBefore('-')
+        .split('.')
+        .map { it.toIntOrNull() ?: 0 }

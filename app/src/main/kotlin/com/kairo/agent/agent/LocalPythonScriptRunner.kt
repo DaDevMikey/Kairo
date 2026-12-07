@@ -35,67 +35,16 @@ object LocalPythonScriptRunner {
 
     fun run(
         script: String,
-        cacheDir: File? = null,
-        allowNativePython: Boolean = true
+        @Suppress("UNUSED_PARAMETER") cacheDir: File? = null,
+        @Suppress("UNUSED_PARAMETER") allowNativePython: Boolean = false
     ): PythonScriptResult {
         val clean = script.trim()
         if (clean.isEmpty()) {
             return PythonScriptResult("Empty script.", usedNativePython = false, success = false)
         }
 
-        if (allowNativePython && cacheDir != null) {
-            findNativePython()?.let { pyBin ->
-                val nativeRes = runNativePython(pyBin, clean, cacheDir)
-                if (nativeRes != null) return nativeRes
-            }
-        }
-
+        // Google Play build uses the sandboxed pure-Kotlin evaluator exclusively (no external ProcessBuilder binaries).
         return runSandboxed(clean)
-    }
-
-    private fun findNativePython(): String? {
-        val candidates = listOf(
-            "/data/data/com.termux/files/usr/bin/python3",
-            "/system/bin/python3",
-            "/usr/bin/python3",
-            "python3"
-        )
-        return candidates.firstOrNull { path ->
-            if (path == "python3") {
-                runCatching {
-                    val p = ProcessBuilder("which", "python3").start()
-                    p.waitFor(1, TimeUnit.SECONDS) && p.exitValue() == 0
-                }.getOrDefault(false)
-            } else {
-                File(path).let { it.exists() && it.canExecute() }
-            }
-        }
-    }
-
-    private fun runNativePython(pyBin: String, script: String, cacheDir: File): PythonScriptResult? {
-        return runCatching {
-            val file = File(cacheDir, "kairo_script_${System.currentTimeMillis()}.py")
-            file.writeText(script)
-            try {
-                val proc = ProcessBuilder(pyBin, file.absolutePath)
-                    .redirectErrorStream(true)
-                    .start()
-                val finished = proc.waitFor(4, TimeUnit.SECONDS)
-                if (!finished) {
-                    proc.destroyForcibly()
-                    return PythonScriptResult("Python script timed out after 4s.", usedNativePython = true, success = false)
-                }
-                val out = proc.inputStream.bufferedReader().use { it.readText() }.trim().take(2000)
-                val ok = proc.exitValue() == 0
-                PythonScriptResult(
-                    output = out.ifEmpty { if (ok) "(no output)" else "Script failed (exit ${proc.exitValue()})" },
-                    usedNativePython = true,
-                    success = ok
-                )
-            } finally {
-                runCatching { file.delete() }
-            }
-        }.getOrNull()
     }
 
     internal fun runSandboxed(script: String): PythonScriptResult {

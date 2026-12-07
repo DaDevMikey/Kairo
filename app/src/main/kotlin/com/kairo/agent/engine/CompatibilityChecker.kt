@@ -71,7 +71,7 @@ class CompatibilityChecker(private val context: Context) {
             CompatibilityCheckItem(
                 label = "Android OS & RAM",
                 detail = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}) • ${"%.1f".format(totalRamGb)} GB RAM",
-                passed = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                passed = true
             ),
             CompatibilityCheckItem(
                 label = "AICore (Gemma 4)",

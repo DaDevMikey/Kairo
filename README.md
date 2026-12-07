@@ -1,28 +1,104 @@
-# Kairo (On-Device AI Agent)
+<p align="center">
+  <img src="docs/kairo_logo_512.png" alt="Kairo Logo" width="128" height="128" style="border-radius: 28px;" />
+</p>
 
-An on-device Android AI agent created by **DaManMikey** ([damanmikey.me](https://damanmikey.me/)), powered by **Gemma 4** via **Android AICore** (`com.google.mlkit:genai-prompt`).
+<h1 align="center">Kairo — On-Device AI Agent for Android</h1>
 
-- **Website:** https://damanmikey.me/
-- **Source Code:** https://github.com/DaDevMikey/Kairo
-- **Privacy Policy:** [PRIVACY_POLICY.md](PRIVACY_POLICY.md)
-- **Terms of Service:** [TERMS_OF_SERVICE.md](TERMS_OF_SERVICE.md)
+<p align="center">
+  <b>Fast, Private &amp; Offline Intelligence Powered by Google Gemma 4 via Android AICore</b>
+</p>
 
-## Screenshots
+<p align="center">
+  <a href="https://github.com/DaDevMikey/Kairo/releases/latest"><img src="https://img.shields.io/github/v/release/DaDevMikey/Kairo?style=flat-square&amp;color=4285F4" alt="Release" /></a>
+  <a href="https://t.me/kairoassistant"><img src="https://img.shields.io/badge/Telegram-Group%20%26%20Community-2CA5E0?style=flat-square&amp;logo=telegram" alt="Telegram" /></a>
+  <a href="https://damanmikey.me/"><img src="https://img.shields.io/badge/Creator-DaManMikey-34A853?style=flat-square" alt="Creator" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-FBBC05?style=flat-square" alt="License" /></a>
+</p>
 
-| Home & Quick Prompts | AI Engine & Model Selector | Floating Overlay & Widget | Drawer & Recent Chats |
-| :---: | :---: | :---: | :---: |
-| ![Kairo Home](screenshots/kairo_home.png) | ![AICore Models](screenshots/kairo_models.png) | ![Floating Overlay](screenshots/kairo_overlay.png) | ![Drawer](screenshots/kairo_drawer.png) |
+---
 
-## Features
-- **100% Local On-Device Gemma 4**: Streaming text and multimodal image understanding (`ImagePart`) with zero external AI servers.
-- **System Digital Assistant**: Integrates with `VoiceInteractionService` + `ACTION_ASSIST` and a dedicated **Kairo Overlay** launcher with swipe-to-fullscreen.
-- **Screen Context**: Reads `AssistStructure` and captures the current screen in the overlay (`Ask about screen`).
-- **Multi-Step Tool Calling & App Connections**:
-  - **Health Connect**: Read today's steps and heart rate (`get_health_summary`).
-  - **Contacts & Comms**: Look up contacts (`find_contact`), dial (`dial_phone`), SMS (`send_sms`), Email (`send_email`), Calendar events (`create_calendar_event`).
-  - **Device & Media**: Open apps (`open_app`), find installed apps (`find_installed_apps`), device status (`get_device_status`), alarms/timers, settings, flashlight, volume, Google Maps navigation (`navigate_to`), YouTube search (`search_youtube`), web search (`web_search`), media playback (`play_media`), camera, URLs, share, clipboard.
-- **Persistent Memory & Recent Chats**: Remembers facts across sessions, with per-chat delete and copy/share/speak/regenerate actions.
-- **Voice I/O & Wake Word**: Offline `SpeechRecognizer` + `TextToSpeech` and optional `"Hey Kairo"` wake-word service.
+**Kairo** (`com.kairo.agent`) is an open-source, privacy-first AI agent built natively for Android. Powered by **Gemma 4** via **Android AICore** (`com.google.mlkit:genai-prompt`), Kairo streams reasoning and multimodal vision answers locally on your device without sending your chats to external servers.
 
-## License
-[MIT](LICENSE)
+- 🌐 **Website:** [kairo.mikeyslabs.xyz](https://kairo.mikeyslabs.xyz/) • [damanmikey.me](https://damanmikey.me/)
+- 📥 **Direct APK Download:** [kairo.mikeyslabs.xyz/download](https://kairo.mikeyslabs.xyz/download/)
+- 💬 **Community & Support:** [t.me/kairoassistant](https://t.me/kairoassistant)
+- 🧩 **Documentation:** [Architecture Guide](docs/ARCHITECTURE.md) • [Plugin SDK Guide](PLUGINS.md) • [One UI Integration](docs/oneui-integration.md)
+- 🔒 **Legal:** [Privacy Policy](PRIVACY_POLICY.md) • [Terms of Service](TERMS_OF_SERVICE.md)
+
+---
+
+## 📱 Screenshots
+
+### Themes & Languages
+| English (One UI Theme) | English (Base Theme) | Dutch / Nederlands (Base Theme) |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/kairo_english_oneui.png" width="220" /> | <img src="docs/screenshots/kairo_english_base.png" width="220" /> | <img src="docs/screenshots/kairo_dutch_base.png" width="220" /> |
+
+### System Features
+| Assistant Overlay | Navigation Drawer | Model & Engine Picker |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/kairo_overlay.png" width="220" /> | <img src="docs/screenshots/kairo_drawer.png" width="220" /> | <img src="docs/screenshots/kairo_models.png" width="220" /> |
+
+---
+
+## ✨ Key Features
+
+- **100% Local On-Device Gemma 4**: Real-time streaming answers and vision understanding (`ImagePart`) via Android AICore (`Auto`, `Stable Full/Fast`, `Preview Full/Fast`), plus configurable Local HTTP endpoints (`llama.cpp` / `Ollama`), MCP HTTP tool servers, and strictly opt-in Cloud AI (with double privacy confirmation).
+- **System Digital Assistant, Flex Mode & Cover Screen Support**: Native `VoiceInteractionService` + `ACTION_ASSIST` overlay with swipe-to-fullscreen handoff, `"Ask about screen"`, mini-mode pill collapse, home/cover-screen blur widgets, Jetpack WindowManager horizontal hinge Flex-Mode split (`androidx.window`), and ChatGPT-style typing haptic pulses.
+- **Custom Slash Macros, Local PDF QA & Private Export**: Create reusable local `/macro` command templates, attach local `.pdf` / `.txt` / `.md` / `.csv` / `.json` documents (with on-device `FlateDecode` text extraction + `PdfRenderer` page-1 vision fallback), and export chats or memories cleanly to Markdown (`.md`) or JSON (`.json`) via Android Storage Access Framework without storage permissions.
+- **Modular Android Tool Calling**: Type naturally or force tools with `/` or `@` (e.g., `@weather`, `/run_python_script`, `@get_health_summary`, `@call_person`) across Health Connect, Contacts, Phone/SMS/WhatsApp, Alarms/Timers, Calendar, Flashlight, Split-Screen multitasking, Google Maps, YouTube, media playback, and web search.
+- **Standalone APK Plugin System (`com.kairo.agent.PLUGIN`)**: Categorized Themes, Language Packs, and Addons with signature verification, open-source badges, dynamic per-plugin permission scopes (`PluginScope`), live `kairo.plugin.tools_json` IPC execution (`PluginToolBridge`), and in-app updates. Includes `:oneui-theme-plugin` (SESL9 / One UI Sans / `oneui-icons`) and `:chinese-lang-plugin`.
+- **LAN Web Remote & Accessibility Automation**: Optional local Wi-Fi browser dashboard with optional PIN lock, plus optional `KairoAccessibilityService` for on-device UI automation.
+- **5 Built-in Languages + Runtime Switcher**: English, Nederlands, Deutsch, Русский, and 中文 (bundled or via Language Pack plugin).
+
+---
+
+## 🎨 Logo & Avatar Assets
+
+- **1024×1024 Logo:** [`docs/kairo_logo_1024.png`](docs/kairo_logo_1024.png)
+- **512×512 Icon:** [`docs/kairo_logo_512.png`](docs/kairo_logo_512.png)
+- **Circular Avatars:** [`docs/kairo_avatar_circle.png`](docs/kairo_avatar_circle.png) • [`docs/kairo_avatar_512.png`](docs/kairo_avatar_512.png)
+
+---
+
+## 🛠️ Building & Developing
+
+### Requirements
+- **Android SDK**: `compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`
+- **Gradle / AGP / Kotlin**: Gradle `9.8.0`, AGP `9.4.1`, Kotlin `2.3.20`
+- **JDK**: JDK 25+ for running Gradle (SESL9 bytecode compatibility); Kotlin/Java compilation targets JVM 17
+- **GitHub Packages Access**: Required to resolve `sesl.*` artifacts from `https://maven.pkg.github.com/tribalfs/*`. Provide `GH_PACKAGES_USER` and `GH_PACKAGES_TOKEN` environment variables (or configure `~/.config/kairo/github.properties`).
+- **Device**: Android 8.0+ (AICore on-device inference requires an AICore-supported chipset such as Snapdragon 8 Gen 3+ / 8 Elite, Tensor G3+, or recent Exynos/Dimensity flagships; Local HTTP and Cloud AI modes work on any device).
+
+### Build & Test Commands
+
+```bash
+# Run unit tests & lint
+./gradlew testDebugUnitTest lintDebug --no-daemon
+
+# Debug build
+./gradlew assembleDebug --no-daemon
+
+# Release build (uses keystore.properties if present, else debug key)
+./gradlew :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease --no-daemon
+
+# Connected device instrumentation tests
+./gradlew connectedDebugAndroidTest --no-daemon
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full folder layout, package responsibilities, and Z Flip7 debugging guide.
+
+---
+
+## 👥 Community & Credits
+
+- **Creator & Lead Developer:** [DaManMikey](https://damanmikey.me/)
+- **Theme & Widget Contributions:** [ThatJoshGuy](https://github.com/thatjoshguy67)
+- **One UI SESL Design System:** [tribalfs](https://github.com/tribalfs)
+- **Community Group:** [t.me/kairoassistant](https://t.me/kairoassistant)
+
+---
+
+## 📄 License
+
+Licensed under the [MIT License](LICENSE).

@@ -1,5 +1,8 @@
 package com.kairo.agent.ui.components
 
+import android.os.Build
+import android.os.SystemClock
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -28,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -41,6 +45,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -95,9 +100,23 @@ fun GemmASparkleIcon(
     ) {
         val w = this.size.width
         val h = this.size.height
+
+        val shift = if (isAnimating) (gradientPhase - 0.5f) * w * 0.9f else 0f
+        val gradientColors = listOf(
+            Color(0xFFEA4335),
+            Color(0xFFFBBC05),
+            Color(0xFF34A853),
+            Color(0xFF4285F4),
+            Color(0xFFA8C7FA)
+        )
+        val brush = Brush.linearGradient(
+            colors = gradientColors,
+            start = Offset(shift, 0f),
+            end = Offset(w + shift, h)
+        )
+
         val cx = w / 2f
         val cy = h / 2f
-
         val path = Path().apply {
             moveTo(cx, 0f)
             quadraticTo(cx, cy, w, cy)
@@ -106,20 +125,6 @@ fun GemmASparkleIcon(
             quadraticTo(cx, cy, cx, 0f)
             close()
         }
-
-        val shift = if (isAnimating) (gradientPhase - 0.5f) * w * 0.9f else 0f
-        val brush = Brush.linearGradient(
-            colors = listOf(
-                Color(0xFFEA4335),
-                Color(0xFFFBBC05),
-                Color(0xFF34A853),
-                Color(0xFF4285F4),
-                Color(0xFFA8C7FA)
-            ),
-            start = Offset(shift, 0f),
-            end = Offset(w + shift, h)
-        )
-
         drawPath(path = path, brush = brush)
     }
 }
@@ -129,9 +134,10 @@ fun GemmASparkleIcon(
  */
 @Composable
 fun ThinkingDotsIndicator(
-    label: String = "Thinking locally",
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    label: String = ""
 ) {
+    val resolvedLabel = label.ifBlank { androidx.compose.ui.res.stringResource(com.kairo.agent.R.string.thinking_locally) }
     val transition = rememberInfiniteTransition(label = "thinking_dots")
     val dotColors = listOf(
         Color(0xFF4285F4),
@@ -186,7 +192,7 @@ fun ThinkingDotsIndicator(
             }
         }
         Text(
-            text = label,
+            text = resolvedLabel,
             color = Color(0xFF8E918F),
             style = MaterialTheme.typography.bodyMedium
         )
@@ -332,9 +338,9 @@ fun ResponseShineSweep(
  */
 @Composable
 fun BlurIntoText(
+    modifier: Modifier = Modifier,
     key: Any? = Unit,
     delayMs: Long = 60L,
-    modifier: Modifier = Modifier,
     content: @Composable () -> Unit
 ) {
     var revealed by remember(key) { mutableStateOf(false) }
@@ -418,10 +424,10 @@ fun StaggeredBlurText(
     text: String,
     style: androidx.compose.ui.text.TextStyle,
     color: Color,
+    modifier: Modifier = Modifier,
     key: Any? = text,
     initialDelayMs: Long = 40L,
-    charDelayMs: Long = 22L,
-    modifier: Modifier = Modifier
+    charDelayMs: Long = 22L
 ) {
     androidx.compose.foundation.layout.Row(modifier = modifier) {
         text.forEachIndexed { index, ch ->
@@ -436,5 +442,50 @@ fun StaggeredBlurText(
                 )
             }
         }
+    }
+}
+
+/**
+ * Provides ChatGPT-style subtle tactile pulses while tokens stream and a soft confirmation click
+ * when the response finishes generating.
+ */
+@Composable
+fun StreamingHapticsEffect(
+    isStreaming: Boolean,
+    textLength: Int,
+    enabled: Boolean = true
+) {
+    val view = LocalView.current
+    var lastPulseMs by remember { mutableLongStateOf(0L) }
+    var lastTextLength by remember { mutableStateOf(0) }
+    var wasStreaming by remember { mutableStateOf(isStreaming) }
+
+    LaunchedEffect(isStreaming, textLength, enabled) {
+        if (!enabled) {
+            wasStreaming = isStreaming
+            lastTextLength = textLength
+            return@LaunchedEffect
+        }
+        if (isStreaming && textLength > lastTextLength) {
+            val now = SystemClock.uptimeMillis()
+            if (now - lastPulseMs >= 75L) {
+                lastPulseMs = now
+                val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    HapticFeedbackConstants.TEXT_HANDLE_MOVE
+                } else {
+                    HapticFeedbackConstants.CLOCK_TICK
+                }
+                view.performHapticFeedback(code)
+            }
+        } else if (wasStreaming && !isStreaming && textLength > 0) {
+            val finishCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
+            view.performHapticFeedback(finishCode)
+        }
+        lastTextLength = textLength
+        wasStreaming = isStreaming
     }
 }

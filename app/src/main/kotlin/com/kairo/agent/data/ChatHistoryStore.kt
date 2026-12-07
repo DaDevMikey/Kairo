@@ -9,7 +9,9 @@ import java.util.UUID
 data class SavedTurn(
     val prompt: String,
     val response: String,
-    val actionSummary: String? = null
+    val actionSummary: String? = null,
+    val versions: List<String> = emptyList(),
+    val selectedVersionIndex: Int = 0
 )
 
 data class ChatRecord(
@@ -22,7 +24,8 @@ data class ChatRecord(
 )
 
 /**
- * Persists recent Kairo conversations (multi-turn sessions) to app-private storage as JSON.
+ * Persists recent Kairo conversations (multi-turn sessions + alternative response versions)
+ * to app-private storage as JSON.
  */
 class ChatHistoryStore(context: Context) {
 
@@ -40,11 +43,27 @@ class ChatHistoryStore(context: Context) {
                         buildList {
                             for (j in 0 until turnsArray.length()) {
                                 val t = turnsArray.getJSONObject(j)
+                                val resp = t.optString("response")
+                                val verArr = t.optJSONArray("versions")
+                                val versions = if (verArr != null && verArr.length() > 0) {
+                                    buildList {
+                                        for (v in 0 until verArr.length()) {
+                                            val item = verArr.optString(v)
+                                            if (item.isNotEmpty()) add(item)
+                                        }
+                                    }
+                                } else {
+                                    if (resp.isNotEmpty()) listOf(resp) else emptyList()
+                                }
+                                val selIdx = t.optInt("selectedVersionIndex", 0)
+                                    .coerceIn(0, (versions.size - 1).coerceAtLeast(0))
                                 add(
                                     SavedTurn(
                                         prompt = t.optString("prompt"),
-                                        response = t.optString("response"),
-                                        actionSummary = t.optString("actionSummary").takeIf { it.isNotBlank() }
+                                        response = versions.getOrElse(selIdx) { resp },
+                                        actionSummary = t.optString("actionSummary").takeIf { it.isNotBlank() },
+                                        versions = versions,
+                                        selectedVersionIndex = selIdx
                                     )
                                 )
                             }
@@ -63,13 +82,37 @@ class ChatHistoryStore(context: Context) {
                             actionSummary = a,
                             timestampMs = obj.optLong("timestampMs", 0L),
                             turns = parsedTurns.ifEmpty {
-                                if (p.isNotBlank() || r.isNotBlank()) listOf(SavedTurn(p, r, a)) else emptyList()
+                                if (p.isNotBlank() || r.isNotBlank()) {
+                                    listOf(SavedTurn(p, r, a, versions = if (r.isNotEmpty()) listOf(r) else emptyList()))
+                                } else {
+                                    emptyList()
+                                }
                             }
                         )
                     )
                 }
             }
         }.getOrElse { emptyList() }
+    }
+
+    fun saveSessionTurns(turns: List<SavedTurn>, sessionId: String) {
+        val cleanTurns = turns.filter { it.prompt.isNotBlank() || it.response.isNotBlank() }
+        if (cleanTurns.isEmpty()) return
+        val first = cleanTurns.first()
+        val existingChats = loadChats()
+        val updatedRecord = ChatRecord(
+            id = sessionId,
+            prompt = first.prompt,
+            response = first.response,
+            actionSummary = first.actionSummary,
+            timestampMs = System.currentTimeMillis(),
+            turns = cleanTurns
+        )
+        val updated = buildList {
+            add(updatedRecord)
+            addAll(existingChats.filterNot { it.id == sessionId })
+        }.take(MAX_CHATS)
+        writeChats(updated)
     }
 
     fun saveChat(prompt: String, response: String, actionSummary: String?, sessionId: String? = null) {
@@ -80,7 +123,9 @@ class ChatHistoryStore(context: Context) {
         val newTurn = SavedTurn(
             prompt = trimmedPrompt,
             response = trimmedResponse,
-            actionSummary = actionSummary?.takeIf { it.isNotBlank() }
+            actionSummary = actionSummary?.takeIf { it.isNotBlank() },
+            versions = if (trimmedResponse.isNotEmpty()) listOf(trimmedResponse) else emptyList(),
+            selectedVersionIndex = 0
         )
         val existingChats = loadChats()
         val existingMatch = if (!sessionId.isNullOrBlank()) existingChats.firstOrNull { it.id == sessionId } else null
@@ -137,6 +182,10 @@ class ChatHistoryStore(context: Context) {
                                 put("prompt", t.prompt)
                                 put("response", t.response)
                                 put("actionSummary", t.actionSummary.orEmpty())
+                                val verArr = JSONArray()
+                                t.versions.forEach { v -> verArr.put(v) }
+                                put("versions", verArr)
+                                put("selectedVersionIndex", t.selectedVersionIndex)
                             }
                         )
                     }
