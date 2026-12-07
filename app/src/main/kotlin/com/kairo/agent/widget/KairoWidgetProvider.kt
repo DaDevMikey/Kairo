@@ -31,17 +31,22 @@ internal fun buildWidgetPendingIntent(
     )
 }
 
+internal fun handleWidgetBroadcast(context: Context, intent: Intent) {
+    if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
+        (intent.action == Intent.ACTION_PACKAGE_FULLY_REMOVED &&
+            intent.data?.schemeSpecificPart == "com.kairo.plugin.oneui")
+    ) {
+        refreshKairoWidgets(context)
+    }
+}
+
 /**
  * Standard Home Screen Widget for Kairo: quick-ask overlay, voice ask, and full chat launcher.
  */
 class KairoWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
-        if (intent.action == Intent.ACTION_MY_PACKAGE_REPLACED ||
-            (intent.action == Intent.ACTION_PACKAGE_FULLY_REMOVED &&
-                intent.data?.schemeSpecificPart == "com.kairo.plugin.oneui")) {
-            refreshKairoWidgets(context)
-        }
+        handleWidgetBroadcast(context, intent)
     }
 
     override fun onAppWidgetOptionsChanged(
@@ -62,6 +67,7 @@ class KairoWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_kairo_home).apply {
                 applyWidgetBackground(context)
                 applyWidgetIcons(context, cover = false)
+                setOnClickPendingIntent(R.id.widget_root, overlayIntent)
                 setOnClickPendingIntent(R.id.widget_ask_area, overlayIntent)
                 setOnClickPendingIntent(R.id.widget_icon, overlayIntent)
                 setOnClickPendingIntent(R.id.widget_voice_btn, voiceIntent)
@@ -76,6 +82,11 @@ class KairoWidgetProvider : AppWidgetProvider() {
  * Compact Cover-Screen Widget for foldable cover displays and lock/cover launchers.
  */
 class KairoCoverWidgetProvider : AppWidgetProvider() {
+    override fun onReceive(context: Context, intent: Intent) {
+        super.onReceive(context, intent)
+        handleWidgetBroadcast(context, intent)
+    }
+
     override fun onAppWidgetOptionsChanged(
         context: Context,
         appWidgetManager: AppWidgetManager,

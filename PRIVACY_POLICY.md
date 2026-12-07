@@ -21,13 +21,15 @@
 
 ## 3. Permissions & Optional Features
 - Kairo only uses Android permissions (`RECORD_AUDIO`, `ACCESS_FINE_LOCATION` / `ACCESS_COARSE_LOCATION`, `READ_CONTACTS`, `CALL_PHONE`, `SET_ALARM`, `WRITE_SETTINGS`, `FOREGROUND_SERVICE_MICROPHONE`, `FOREGROUND_SERVICE_DATA_SYNC`, `POST_NOTIFICATIONS`, `REQUEST_INSTALL_PACKAGES`, Health Connect `READ_*`, `BIND_NOTIFICATION_LISTENER_SERVICE`, and optional `BIND_ACCESSIBILITY_SERVICE`) to execute features you explicitly invoke.
-- **Google Play / Lite Edition:** Google Play builds omit restricted GitHub-only permissions such as `REQUEST_INSTALL_PACKAGES`, `BIND_ACCESSIBILITY_SERVICE`, `CALL_PHONE`, `WRITE_SETTINGS`, and Root/Shell execution.
-- **Web Remote Control (LAN):** Disabled by default. When enabled, runs a local HTTP/1.1 server on your Wi-Fi network (`0.0.0.0:8765`) with optional PIN lock; no data leaves your local network.
-- **Zero Trackers:** Kairo contains **no analytics, no ads, and no telemetry SDKs**.
+- **Health Connect:** Available in both GitHub and Google Play editions when explicitly granted by you; reads fitness, heart rate, sleep, and hydration data strictly locally in memory for on-device health summaries and never uploads health records.
+- **Google Play Edition:** Google Play builds omit restricted permissions and services such as `REQUEST_INSTALL_PACKAGES`, `BIND_ACCESSIBILITY_SERVICE`, `CALL_PHONE`, `WRITE_SETTINGS`, `FOREGROUND_SERVICE_DATA_SYNC`, LAN Web Remote, and Root/Shell execution. Instead, users may optionally install the open-source **Kairo Power Pack** companion plugin (`com.damanmikey.kairo.powerpack`) externally and approve per-plugin scopes inside Kairo.
+- **ML Kit GenAI (AICore):** When using Google's `com.google.mlkit:genai-prompt` SDK, Google Play Services / AICore may process standard SDK diagnostics and app-interaction telemetry under Google's terms.
+- **Web Remote Control (LAN):** Disabled by default in GitHub builds. When enabled, runs a local HTTP/1.1 server on your Wi-Fi network (`0.0.0.0:8765`) with optional PIN lock; no data leaves your local network.
+- **Zero Trackers:** Kairo contains **no third-party analytics, no ads, and no tracking SDKs**.
 
 ---
 
 ## 4. Optional User-Initiated Network Requests
 - **Opt-In Cloud AI:** Disabled by default. Enabling `CLOUD_AI` requires explicit **double confirmation** in **Settings → AI Engine & Servers** and shows a persistent red indicator bar while active. When enabled, prompts and attachments are sent only to the endpoint you configure under that provider's privacy terms.
 - **MCP Servers:** Optional HTTP JSON-RPC MCP tool servers are contacted only when you manually add their URLs and trigger discovery or tool calls.
-- **Updates, Web Search & Weather:** Checking for GitHub updates calls `api.github.com` (or a plugin's declared `update_url`). Calling `web_search` or `get_weather` sends only your query/coordinates to Open-Meteo / Bing / DuckDuckGo / Wikipedia to retrieve live results.
+- **Updates, Web Search & Weather:** Checking for app or plugin updates (`autoCheckPluginUpdates` is disabled by default and requires explicit opt-in) calls `api.github.com` (or a plugin's declared `update_url`). On Google Play builds, in-app APK downloading is disabled and plugin updates open GitHub in your browser. Calling `web_search` or `get_weather` sends only your query/coordinates to Open-Meteo / Bing / DuckDuckGo / Wikipedia to retrieve live results.

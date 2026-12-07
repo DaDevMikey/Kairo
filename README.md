@@ -47,7 +47,7 @@
 - **System Digital Assistant, Flex Mode & Cover Screen Support**: Native `VoiceInteractionService` + `ACTION_ASSIST` overlay with swipe-to-fullscreen handoff, `"Ask about screen"`, mini-mode pill collapse, home/cover-screen blur widgets, Jetpack WindowManager horizontal hinge Flex-Mode split (`androidx.window`), and ChatGPT-style typing haptic pulses.
 - **Custom Slash Macros, Local PDF QA & Private Export**: Create reusable local `/macro` command templates, attach local `.pdf` / `.txt` / `.md` / `.csv` / `.json` documents (with on-device `FlateDecode` text extraction + `PdfRenderer` page-1 vision fallback), and export chats or memories cleanly to Markdown (`.md`) or JSON (`.json`) via Android Storage Access Framework without storage permissions.
 - **Modular Android Tool Calling**: Type naturally or force tools with `/` or `@` (e.g., `@weather`, `/run_python_script`, `@get_health_summary`, `@call_person`) across Health Connect, Contacts, Phone/SMS/WhatsApp, Alarms/Timers, Calendar, Flashlight, Split-Screen multitasking, Google Maps, YouTube, media playback, and web search.
-- **Standalone APK Plugin System (`com.kairo.agent.PLUGIN`)**: Categorized Themes, Language Packs, and Addons with signature verification, open-source badges, dynamic per-plugin permission scopes (`PluginScope`), live `kairo.plugin.tools_json` IPC execution (`PluginToolBridge`), and in-app updates. Includes `:oneui-theme-plugin` (SESL9 / One UI Sans / `oneui-icons`) and `:chinese-lang-plugin`.
+- **Standalone APK Plugin System (`com.kairo.agent.PLUGIN`)**: Categorized Themes, Language Packs, and Addons with signature verification, open-source badges, dynamic per-plugin permission scopes (`PluginScope`), live `kairo.plugin.tools_json` IPC execution (`PluginToolBridge`), `kairo.plugin.config_activity` launcher, and opt-in remote/background plugin updates. Includes `:oneui-theme-plugin` (SESL9 / One UI Sans / `oneui-icons`), `:chinese-lang-plugin`, and `:power-pack-plugin` (`com.damanmikey.kairo.powerpack` companion addon unlocking shell/Python/brightness/UI automation for Play & GitHub builds).
 - **LAN Web Remote & Accessibility Automation**: Optional local Wi-Fi browser dashboard with optional PIN lock, plus optional `KairoAccessibilityService` for on-device UI automation.
 - **5 Built-in Languages + Runtime Switcher**: English, Nederlands, Deutsch, Русский, and 中文 (bundled or via Language Pack plugin).
 
@@ -80,7 +80,7 @@
 ./gradlew assembleDebug --no-daemon
 
 # Release build (uses keystore.properties if present, else debug key)
-./gradlew :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease --no-daemon
+./gradlew :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease :power-pack-plugin:assembleRelease --no-daemon
 
 # Connected device instrumentation tests
 ./gradlew connectedDebugAndroidTest --no-daemon

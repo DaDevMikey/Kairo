@@ -1,5 +1,6 @@
 package com.kairo.agent.service
 
+import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -7,6 +8,8 @@ import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -16,6 +19,8 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.app.NotificationCompat
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
 import com.kairo.agent.AssistantOverlayActivity
 import com.kairo.agent.MainActivity
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,20 +42,40 @@ class WakeWordService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        if (!hasMicrophonePermission()) {
+            stopSelf()
+            return
+        }
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification())
+        val fgsStarted = runCatching {
+            val fgsType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
+            } else {
+                0
+            }
+            ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(), fgsType)
+            true
+        }.getOrDefault(false)
+        if (!fgsStarted) {
+            stopSelf()
+            return
+        }
         _isRunning.value = true
         shouldListen = true
         mainHandler.post { startListeningCycle() }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) {
+        if (intent?.action == ACTION_STOP || !hasMicrophonePermission()) {
             stopSelf()
             return START_NOT_STICKY
         }
         return START_STICKY
     }
+
+    private fun hasMicrophonePermission(): Boolean =
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
 
     private fun startListeningCycle() {
         if (!shouldListen || !SpeechRecognizer.isRecognitionAvailable(this)) return

@@ -197,6 +197,7 @@ import com.kairo.agent.ui.components.ToolConfirmationDialog
 import com.kairo.agent.ui.components.animatedAiBorder
 import com.kairo.agent.ui.components.kairoCornerShape
 import com.kairo.agent.ui.components.rememberFoldablePosture
+import com.kairo.agent.ui.components.rememberPluginRevision
 import com.kairo.agent.ui.components.requestExternalAccessOrRun
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -219,7 +220,9 @@ internal enum class MainRoute {
 @Composable
 fun MainScreen(
     onItemClick: (NavKey) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    requestedSettingsCategory: SettingsCategory? = null,
+    onSettingsCategoryConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var pendingExternalAccess by remember { mutableStateOf<ExternalAccessRequest?>(null) }
@@ -407,6 +410,7 @@ fun MainScreen(
         viewModel.refreshChats()
         viewModel.refreshMemories()
         viewModel.runCompatibilityChecks()
+        viewModel.maybeCheckPluginUpdates(isStartup = false)
         onPauseOrDispose {}
     }
 
@@ -531,8 +535,16 @@ fun MainScreen(
                 onUpdateSettings = viewModel::updateSettings,
                 onToggleIncognito = viewModel::toggleIncognitoMode,
                 onRunCompatibilityChecks = viewModel::runCompatibilityChecks,
-                onNewChat = { viewModel.startNewChat(incognito = false) },
-                onNewIncognitoChat = { viewModel.startNewChat(incognito = true) },
+                onNewChat = {
+                    attachedImage = null
+                    attachedDocument = null
+                    viewModel.startNewChat(incognito = false)
+                },
+                onNewIncognitoChat = {
+                    attachedImage = null
+                    attachedDocument = null
+                    viewModel.startNewChat(incognito = true)
+                },
                 onRegenerateTurn = viewModel::regenerateTurn,
                 onSelectTurnVersion = viewModel::selectTurnVersion,
                 onSelectChat = viewModel::loadChatIntoView,
@@ -563,6 +575,7 @@ fun MainScreen(
                 onDownloadModel = viewModel::downloadModel,
                 onWarmupModel = viewModel::warmupModel,
                 onCheckUpdates = viewModel::checkForUpdates,
+                onCheckPluginUpdates = { viewModel.checkPluginUpdates(isBackground = false) },
                 onFetchReleaseNotes = viewModel::fetchReleaseNotes,
                 onOpenUrl = ::requestOpenExternalUrl,
                 onMicClick = {
@@ -609,6 +622,8 @@ fun MainScreen(
                     context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                 },
                 onOpenAssistantSettings = { openDefaultAssistantSettings(context) },
+                requestedSettingsCategory = requestedSettingsCategory,
+                onSettingsCategoryConsumed = onSettingsCategoryConsumed,
                 modifier = modifier
             )
         }
@@ -657,6 +672,7 @@ internal fun MainScreenContent(
     onDownloadModel: () -> Unit,
     onWarmupModel: () -> Unit,
     onCheckUpdates: () -> Unit = {},
+    onCheckPluginUpdates: () -> Unit = {},
     onFetchReleaseNotes: () -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
     onMicClick: () -> Unit,
@@ -667,6 +683,8 @@ internal fun MainScreenContent(
     onGrantHealthConnect: () -> Unit = {},
     onOpenNotificationAccess: () -> Unit = {},
     onOpenAssistantSettings: () -> Unit,
+    requestedSettingsCategory: SettingsCategory? = null,
+    onSettingsCategoryConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -695,6 +713,13 @@ internal fun MainScreenContent(
 
     var activeRoute by rememberSaveable { mutableStateOf(MainRoute.CHAT) }
     var settingsInitialCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
+    LaunchedEffect(requestedSettingsCategory) {
+        if (requestedSettingsCategory != null) {
+            settingsInitialCategory = requestedSettingsCategory
+            activeRoute = MainRoute.SETTINGS
+            onSettingsCategoryConsumed()
+        }
+    }
     var draft by rememberSaveable { mutableStateOf("") }
     var greetingSeed by rememberSaveable { mutableIntStateOf(0) }
 
@@ -999,7 +1024,10 @@ internal fun MainScreenContent(
                         state = state,
                         wakeWordEnabled = wakeWordEnabled,
                         initialCategory = settingsInitialCategory,
-                        onBack = { activeRoute = MainRoute.CHAT },
+                        onBack = {
+                            settingsInitialCategory = null
+                            activeRoute = MainRoute.CHAT
+                        },
                         onUpdateSettings = onUpdateSettings,
                         onToggleWakeWord = onToggleWakeWord,
                         onOpenMemory = { showMemorySheet = true },
@@ -1018,7 +1046,9 @@ internal fun MainScreenContent(
                         onDeleteMacro = onDeleteMacro,
                         onOpenAbout = {
                             context.startActivity(Intent(context, AboutActivity::class.java))
-                        }
+                        },
+                        onCheckPluginUpdates = onCheckPluginUpdates,
+                        onOpenAssistantSettings = onOpenAssistantSettings
                     )
                 }
             }
@@ -1526,7 +1556,8 @@ private fun ChatHomeScaffold(
                                 it.title.contains(prefix, ignoreCase = true)
                         }
                     } else emptyList()
-                    val pluginAddonTools = remember(context) {
+                    val pluginRevision = rememberPluginRevision()
+                    val pluginAddonTools = remember(context, pluginRevision) {
                         PluginManager.getEnabledAddonTools(context).map { (plugin, spec) ->
                             spec.name to "${plugin.name}: ${spec.description}"
                         }
@@ -1540,7 +1571,16 @@ private fun ChatHomeScaffold(
                         "web_search" to stringResource(R.string.tool_hint_web),
                         "get_health_summary" to stringResource(R.string.tool_hint_health),
                         "call_person" to stringResource(R.string.tool_hint_call),
-                        "send_whatsapp" to stringResource(R.string.tool_hint_whatsapp)
+                        "send_whatsapp" to stringResource(R.string.tool_hint_whatsapp),
+                        "get_device_status" to stringResource(R.string.tool_hint_device),
+                        "get_notifications" to stringResource(R.string.tool_hint_notifications),
+                        "set_alarm" to stringResource(R.string.tool_hint_alarm),
+                        "set_timer" to stringResource(R.string.tool_hint_timer),
+                        "toggle_flashlight" to stringResource(R.string.tool_hint_flashlight),
+                        "translate_text" to stringResource(R.string.tool_hint_translate),
+                        "calculate_or_convert" to stringResource(R.string.tool_hint_calculate),
+                        "open_app" to stringResource(R.string.tool_hint_open_app),
+                        "open_split_screen" to stringResource(R.string.tool_hint_split_screen)
                     )).filter { it.first.contains(prefix, ignoreCase = true) }
                     if (matchedMacros.isNotEmpty() || allTools.isNotEmpty() || sigil == "/") {
                         Row(
@@ -1700,21 +1740,31 @@ private fun ChatHomeScaffold(
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = if (posture.isFlexSplit) 14.dp else 10.dp)
+                        .padding(
+                            horizontal = if (posture.isCompactCoverScreen) 8.dp else 14.dp,
+                            vertical = if (posture.isFlexSplit) 14.dp else 10.dp
+                        )
                         .animatedAiBorder(isActive = state.isGenerating, cornerRadius = 28.dp),
                     shape = RoundedCornerShape(28.dp),
                     color = palette.pill
                 ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth().padding(start = 6.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                        modifier = Modifier.fillMaxWidth().padding(
+                            start = if (posture.isCompactCoverScreen) 4.dp else 6.dp,
+                            end = 8.dp,
+                            top = 6.dp,
+                            bottom = 6.dp
+                        ),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        IconButton(onClick = onToggleQuickActions) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = stringResource(R.string.modes_suggestions_cd),
-                                tint = if (showQuickActions || state.selectedPersona != AgentPersona.DEFAULT) palette.accent else onSurface
-                            )
+                        if (!posture.isCompactCoverScreen) {
+                            IconButton(onClick = onToggleQuickActions) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = stringResource(R.string.modes_suggestions_cd),
+                                    tint = if (showQuickActions || state.selectedPersona != AgentPersona.DEFAULT) palette.accent else onSurface
+                                )
+                            }
                         }
                         var showAttachMenu by remember { mutableStateOf(false) }
                         Box {
@@ -1726,6 +1776,16 @@ private fun ChatHomeScaffold(
                                 onDismissRequest = { showAttachMenu = false },
                                 containerColor = palette.surface
                             ) {
+                                if (posture.isCompactCoverScreen) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.modes_suggestions_cd), color = onSurface) },
+                                        leadingIcon = { Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp)) },
+                                        onClick = {
+                                            showAttachMenu = false
+                                            onToggleQuickActions()
+                                        }
+                                    )
+                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.attach_image_menu), color = onSurface) },
                                     leadingIcon = { Icon(Icons.Default.AddPhotoAlternate, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp)) },

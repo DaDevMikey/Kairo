@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import com.kairo.agent.data.KairoPlugin
+import com.kairo.agent.data.PluginManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -16,8 +17,9 @@ data class PluginUpdateInfo(
     val pluginName: String,
     val currentVersion: String,
     val latestVersion: String,
-    val apkUrl: String,
-    val releaseUrl: String
+    val apkUrl: String? = null,
+    val releaseUrl: String,
+    val releaseNotes: String = ""
 )
 
 data class GitHubReleaseNote(
@@ -130,27 +132,6 @@ class UpdateChecker(private val context: Context) {
         val body = json.optString("body").trim()
         val published = json.optString("published_at").take(10)
 
-        var apkUrl: String? = null
-        val assets = json.optJSONArray("assets")
-        if (assets != null) {
-            val apkAssets = buildList {
-                for (i in 0 until assets.length()) {
-                    val asset = assets.getJSONObject(i)
-                    val name = asset.optString("name")
-                    if (name.endsWith(".apk", ignoreCase = true)) {
-                        add(name to asset.optString("browser_download_url"))
-                    }
-                }
-            }
-            apkUrl = (
-                apkAssets.firstOrNull { (name, _) ->
-                    name.startsWith("Kairo-v", ignoreCase = true) && !name.contains("plugin", ignoreCase = true)
-                }
-                    ?: apkAssets.firstOrNull { (name, _) -> !name.contains("plugin", ignoreCase = true) }
-                    ?: apkAssets.firstOrNull()
-                )?.second
-        }
-
         return GitHubReleaseNote(
             tagName = tagName,
             title = title,
@@ -161,16 +142,267 @@ class UpdateChecker(private val context: Context) {
         )
     }
 
-    suspend fun checkPluginUpdates(@Suppress("UNUSED_PARAMETER") plugins: List<KairoPlugin>): List<PluginUpdateInfo> =
-        emptyList()
+    fun hasInstalledPlugins(): Boolean = PluginManager.discoverPlugins(context).isNotEmpty()
 
+    fun notifyPluginUpdates(updates: List<PluginUpdateInfo>) {
+        PluginUpdateNotifier.notifyIfPermitted(context, updates)
+    }
+
+    suspend fun checkInstalledPluginUpdates(): List<PluginUpdateInfo> {
+        val installed = PluginManager.discoverPlugins(context)
+        return checkPluginUpdates(installed)
+    }
+
+    suspend fun checkPluginUpdates(plugins: List<KairoPlugin>): List<PluginUpdateInfo> = withContext(Dispatchers.IO) {
+        if (plugins.isEmpty()) return@withContext emptyList()
+        val current = currentVersionName()
+        val needsOfficialRelease = plugins.any {
+            isOfficialPluginPackage(it.packageName) &&
+                (it.updateUrl.isNullOrBlank() || isOfficialKairoUpdateUrl(it.updateUrl))
+        }
+        val officialReleaseJson = if (needsOfficialRelease) {
+            runCatching {
+                val conn = openGet(LATEST_RELEASE_API, current)
+                if (conn.responseCode in 200..299) {
+                    JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                } else null
+            }.getOrNull()
+        } else null
+
+        plugins.mapNotNull { plugin ->
+            if (isOfficialPluginPackage(plugin.packageName) &&
+                (plugin.updateUrl.isNullOrBlank() || isOfficialKairoUpdateUrl(plugin.updateUrl))
+            ) {
+                officialReleaseJson?.let {
+                    parseOfficialPluginUpdate(
+                        plugin = plugin,
+                        releaseJson = it,
+                        includeApkUrl = AppEdition.allowInAppApkDownload
+                    )
+                }
+            } else if (!plugin.updateUrl.isNullOrBlank()) {
+                checkCustomPluginUpdate(plugin, current)
+            } else null
+        }
+    }
+
+    private fun checkCustomPluginUpdate(plugin: KairoPlugin, appVersion: String): PluginUpdateInfo? = runCatching {
+        val rawUrl = plugin.updateUrl ?: return@runCatching null
+        val endpoint = resolvePluginUpdateEndpoint(rawUrl)
+        val conn = openGet(endpoint, appVersion)
+        if (conn.responseCode !in 200..299) return@runCatching null
+        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        parseCustomPluginUpdate(
+            plugin = plugin,
+            json = json,
+            fallbackReleaseUrl = rawUrl,
+            includeApkUrl = AppEdition.allowInAppApkDownload
+        )
+    }.getOrNull()
     internal fun isNewerVersion(latest: String, current: String): Boolean =
         isNewerSemver(latest, current)
 
     companion object {
+        /**
+         * Single Play-compliance toggle backed by `BuildConfig.ALLOW_IN_APP_APK_DOWNLOAD`.
+         * Flipping `ALLOW_IN_APP_APK_DOWNLOAD` to `false` in `app/build.gradle.kts` disables
+         * internal APK downloads and routes plugin updates to GitHub release links or plugin activities.
+         */
+        val ALLOW_IN_APP_APK_DOWNLOAD: Boolean
+            get() = AppEdition.allowInAppApkDownload
+
         const val LATEST_RELEASE_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases/latest"
         const val RELEASES_LIST_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases?per_page=8"
         const val RELEASES_PAGE_URL = "https://github.com/DaDevMikey/Kairo/releases"
+        const val PLUGIN_AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L
+        const val PLUGIN_STARTUP_DEDUPE_MS = 60_000L
+    }
+}
+
+private data class OfficialPluginReleaseSpec(
+    val assetPrefix: String,
+    val versionRegex: Regex
+)
+
+private val OFFICIAL_PLUGIN_SPECS = mapOf(
+    "com.kairo.plugin.oneui" to OfficialPluginReleaseSpec(
+        assetPrefix = "Kairo-OneUI-Theme-Plugin",
+        versionRegex = Regex("""One\s*UI[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+    ),
+    "com.kairo.plugin.zh" to OfficialPluginReleaseSpec(
+        assetPrefix = "Kairo-Chinese-Lang-Plugin",
+        versionRegex = Regex("""Chinese[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+    ),
+    "com.kairo.plugin.lang.zh" to OfficialPluginReleaseSpec(
+        assetPrefix = "Kairo-Chinese-Lang-Plugin",
+        versionRegex = Regex("""Chinese[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+    ),
+    "com.damanmikey.kairo.powerpack" to OfficialPluginReleaseSpec(
+        assetPrefix = "Kairo-Power-Pack-Plugin",
+        versionRegex = Regex("""Power\s*Pack[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+    )
+)
+
+internal fun isOfficialPluginPackage(packageName: String): Boolean =
+    packageName in OFFICIAL_PLUGIN_SPECS
+
+internal fun isOfficialKairoUpdateUrl(rawUrl: String?): Boolean {
+    val clean = rawUrl?.trim()?.lowercase() ?: return false
+    return clean.startsWith("https://api.github.com/repos/dadevmikey/kairo/") ||
+        clean.startsWith("https://github.com/dadevmikey/kairo/releases")
+}
+
+internal fun resolvePluginUpdateEndpoint(rawUrl: String): String {
+    val trimmed = rawUrl.trim()
+    val ghMatch = Regex("""^https?://github\.com/([^/]+)/([^/]+)/releases(?:/latest|/tag/[^/?#]+)?/?$""", RegexOption.IGNORE_CASE)
+        .find(trimmed)
+    return if (ghMatch != null) {
+        val owner = ghMatch.groupValues[1]
+        val repo = ghMatch.groupValues[2]
+        "https://api.github.com/repos/$owner/$repo/releases/latest"
+    } else {
+        trimmed
+    }
+}
+
+internal fun shouldRunBackgroundPluginCheck(
+    autoCheckEnabled: Boolean,
+    hasPlugins: Boolean,
+    lastCheckMs: Long,
+    nowMs: Long,
+    minIntervalMs: Long
+): Boolean {
+    if (!autoCheckEnabled || !hasPlugins) return false
+    if (lastCheckMs <= 0L) return true
+    return (nowMs - lastCheckMs) >= minIntervalMs
+}
+
+internal fun parseOfficialPluginUpdate(
+    plugin: KairoPlugin,
+    releaseJson: JSONObject,
+    includeApkUrl: Boolean = true
+): PluginUpdateInfo? {
+    val assets = releaseJson.optJSONArray("assets")
+    val assetPairs = buildList {
+        if (assets != null) {
+            for (i in 0 until assets.length()) {
+                val asset = assets.optJSONObject(i) ?: continue
+                val name = asset.optString("name")
+                val url = asset.optString("browser_download_url")
+                if (name.isNotBlank() && url.isNotBlank()) {
+                    add(name to url)
+                }
+            }
+        }
+    }
+    return buildOfficialPluginUpdateInfo(
+        plugin = plugin,
+        body = releaseJson.optString("body").trim(),
+        htmlUrl = releaseJson.optString("html_url").ifBlank { UpdateChecker.RELEASES_PAGE_URL },
+        apkAssets = assetPairs,
+        includeApkUrl = includeApkUrl
+    )
+}
+
+internal fun buildOfficialPluginUpdateInfo(
+    plugin: KairoPlugin,
+    body: String,
+    htmlUrl: String,
+    apkAssets: List<Pair<String, String>>,
+    includeApkUrl: Boolean = true
+): PluginUpdateInfo? {
+    val spec = OFFICIAL_PLUGIN_SPECS[plugin.packageName] ?: return null
+    val matchedAsset = apkAssets.firstOrNull { (name, _) ->
+        name.startsWith(spec.assetPrefix, ignoreCase = true) && name.endsWith(".apk", ignoreCase = true)
+    }
+    val matchedAssetName = matchedAsset?.first
+    val matchedApkUrl = matchedAsset?.second
+
+    val bodyVersion = spec.versionRegex.find(body)?.groupValues?.getOrNull(1)
+    val assetVersion = Regex("""-v?([0-9]+\.[0-9]+(?:\.[0-9]+)?)\.apk$""", RegexOption.IGNORE_CASE)
+        .find(matchedAssetName.orEmpty())
+        ?.groupValues
+        ?.getOrNull(1)
+
+    val latestVersion = (bodyVersion ?: assetVersion)
+        ?.trim()
+        ?.removePrefix("v")
+        ?.removePrefix("V")
+        ?: return null
+
+    return if (isNewerSemver(latest = latestVersion, current = plugin.versionName)) {
+        PluginUpdateInfo(
+            packageName = plugin.packageName,
+            pluginName = plugin.name,
+            currentVersion = plugin.versionName,
+            latestVersion = latestVersion,
+            apkUrl = if (includeApkUrl) matchedApkUrl else null,
+            releaseUrl = htmlUrl.ifBlank { UpdateChecker.RELEASES_PAGE_URL },
+            releaseNotes = body
+        )
+    } else {
+        null
+    }
+}
+
+internal fun parseCustomPluginUpdate(
+    plugin: KairoPlugin,
+    json: JSONObject,
+    fallbackReleaseUrl: String,
+    includeApkUrl: Boolean = true
+): PluginUpdateInfo? {
+    val latest = json.optString("tag_name")
+        .ifBlank { json.optString("version") }
+        .ifBlank { json.optString("latestVersion") }
+        .trim()
+    if (latest.isBlank()) return null
+
+    var foundApkUrl = json.optString("apkUrl").ifBlank { json.optString("apk_url") }.trim()
+    if (foundApkUrl.isBlank()) {
+        val assets = json.optJSONArray("assets")
+        if (assets != null) {
+            val apkAssets = buildList {
+                for (i in 0 until assets.length()) {
+                    val asset = assets.optJSONObject(i) ?: continue
+                    val name = asset.optString("name")
+                    val url = asset.optString("browser_download_url")
+                    if (name.endsWith(".apk", ignoreCase = true) && url.isNotBlank()) {
+                        add(name to url)
+                    }
+                }
+            }
+            val pkgHint = plugin.packageName.substringAfterLast('.').lowercase()
+            val nameHint = plugin.name.lowercase().replace(" ", "")
+            foundApkUrl = (
+                apkAssets.firstOrNull { (name, _) ->
+                    val norm = name.lowercase().replace("-", "").replace("_", "")
+                    (pkgHint.length >= 3 && norm.contains(pkgHint)) || (nameHint.length >= 3 && norm.contains(nameHint))
+                } ?: apkAssets.firstOrNull()
+                )?.second.orEmpty()
+        }
+    }
+
+    val releaseUrl = json.optString("releaseUrl")
+        .ifBlank { json.optString("release_url") }
+        .ifBlank { json.optString("html_url") }
+        .ifBlank { plugin.sourceUrl.orEmpty() }
+        .ifBlank { fallbackReleaseUrl }
+        .trim()
+    if (releaseUrl.isBlank() && foundApkUrl.isBlank()) return null
+
+    val cleanLatest = latest.removePrefix("v").removePrefix("V")
+    return if (isNewerSemver(latest = cleanLatest, current = plugin.versionName)) {
+        PluginUpdateInfo(
+            packageName = plugin.packageName,
+            pluginName = plugin.name,
+            currentVersion = plugin.versionName,
+            latestVersion = cleanLatest,
+            apkUrl = if (includeApkUrl && foundApkUrl.isNotBlank()) foundApkUrl else null,
+            releaseUrl = releaseUrl.ifBlank { foundApkUrl },
+            releaseNotes = json.optString("releaseNotes").ifBlank { json.optString("body") }.trim()
+        )
+    } else {
+        null
     }
 }
 

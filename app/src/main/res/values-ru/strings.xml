@@ -89,7 +89,7 @@
     <string name="check_updates_startup_sub">Автоматически проверять GitHub на наличие новых версий при открытии Kairo</string>
     <string name="rerun_setup">Перезапустить мастер настройки</string>
     <string name="plugins_section_title">Плагины и расширения</string>
-    <string name="plugins_empty">Нет установленных APK-плагинов Kairo. Установите тему, языковой или инструментальный плагин для расширения возможностей.</string>
+    <string name="plugins_empty">Нет установленных плагинов Kairo. Установите тему, языковой пакет или дополнение для расширения возможностей.</string>
     <string name="plugin_use_lang_title">Использовать %1$s сейчас?</string>
     <string name="plugin_use_lang_body">Переключить язык интерфейса и ответов Kairo на %1$s прямо сейчас?</string>
     <string name="plugin_use_now">Использовать сейчас</string>
@@ -217,13 +217,15 @@
     <string name="about_title">О приложении Kairo</string>
     <string name="about_app_name">Kairo</string>
     <string name="about_version">v%1$s • 100%% На устройстве • Открытый код (MIT)</string>
-    <string name="about_summary">Kairo — приватный локальный ИИ-агент для Android, работающий на Gemma 4 через Android AICore. Полностью на устройстве без облачного вывода, с плавающим оверлеем, контекстом экрана, голосовой активацией, реальными Android-инструментами и отдельными APK-плагинами.</string>
+    <string name="about_summary">Kairo — приватный локальный ИИ-агент для Android, работающий на Gemma 4 через Android AICore. По умолчанию работает на устройстве (с опциональным Cloud AI по согласию), предлагая плавающий оверлей, контекст экрана, голосовую активацию, реальные Android-инструменты и отдельные плагины и расширения.</string>
     <string name="about_credits_title">Авторы</string>
     <string name="about_links_title">Ссылки</string>
     <string name="about_credit_damanmikey">DaManMikey</string>
     <string name="about_credit_damanmikey_role">Создатель и ведущий разработчик (damanmikey.me)</string>
-    <string name="about_credit_joshguy">ThatJoshGuy (thatjoshguy67)</string>
-    <string name="about_credit_joshguy_role">Анимации настройки Twidget, ядро виджетов One UI и oneui-icons</string>
+    <string name="about_credit_twidget">Twidget (thatjoshguy67)</string>
+    <string name="about_credit_twidget_role">Анимации размытия при настройке и контракт поверхности виджетов One UI Home</string>
+    <string name="about_credit_joshguy">ThatJoshGuy (oneui-icons)</string>
+    <string name="about_credit_joshguy_role">Иконки One UI и векторная библиотека (thatjoshguy67/oneui-icons)</string>
     <string name="about_credit_tribalfs">tribalfs</string>
     <string name="about_credit_tribalfs_role">Эталонная дизайн-система One UI (oneui-design)</string>
     <string name="about_link_website">Сайт и прямые загрузки</string>
@@ -484,7 +486,7 @@
     <string name="doc_terms_title">Условия использования</string>
     <string name="doc_view_online">Открыть в сети</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. Локальная обработка по умолчанию\n- **On-Device ИИ:** Текст, голос, фото и контекст экрана обрабатываются локально через Android AICore (Gemma 4) или ваш локальный сервер.\n- **Без трекеров:** В Kairo нет аналитики и рекламы.\n- **Звук и экран:** Распознавание речи не сохраняет аудиофайлы; снимки экрана хранятся только в оперативной памяти.\n\n## 2. Локальное хранилище\n- **Приватное хранилище:** Чаты, память и настройки остаются внутри приложения.\n- **Без облачных копий:** Резервное копирование в облако отключено для чатов, памяти и ключей.\n\n## 3. Сеть и разрешения\n- Разрешения используются только по вашему запросу.\n- Любой выход в сеть (обновления, поиск, погода, внешний MCP, ссылки и Cloud AI) требует вашего подтверждения.</string>
-    <string name="doc_terms_markdown" formatted="false">## Условия использования Kairo\n\nИспользуя **Kairo** от **DaManMikey**, вы соглашаетесь с правилами:\n\n1. **Ответы локального ИИ:** Локальные модели могут ошибаться — проверяйте важные команды и данные.\n2. **Действия на устройстве:** Звонки, сообщения, Power Mode, спецвозможности и LAN Web Remote выполняются под вашим контролем и ответственностью.\n3. **Сторонние плагины APK:** Проверяйте сторонние плагины перед включением.\n4. **Лицензия MIT:** ПО предоставляется как есть, без гарантий.\n5. **Без сбора данных:** Kairo не собирает и не продаёт личные данные.</string>
+    <string name="doc_terms_markdown" formatted="false">## Условия использования Kairo\n\nИспользуя **Kairo** от **DaManMikey**, вы соглашаетесь с правилами:\n\n1. **Ответы локального ИИ:** Локальные модели могут ошибаться — проверяйте важные команды и данные.\n2. **Действия на устройстве:** Звонки, сообщения и дополнительные расширения выполняются под вашим контролем и ответственностью.\n3. **Сторонние плагины:** Проверяйте сторонние плагины перед включением.\n4. **Лицензия MIT:** ПО предоставляется как есть, без гарантий.\n5. **Без сбора данных:** Kairo не собирает и не продаёт личные данные.</string>
     <string name="start_chatting">Начать общение</string>
     <string name="update_manual_privacy_title">Ручная проверка для приватности</string>
     <string name="update_manual_privacy_body">Kairo не выходит в сеть автоматически. Нажмите ниже, чтобы проверить обновления на GitHub (api.github.com).</string>
@@ -516,7 +518,7 @@
     <string name="reuse_prompt_cd">Изменить и повторить запрос</string>
     <string name="about_link_inapp_sub">Доступно офлайн • Нажмите для чтения в Kairo</string>
     <string name="about_link_licenses">Лицензии с открытым кодом</string>
-    <string name="about_link_licenses_sub">Упоминания Twidget и One UI Icons</string>
+    <string name="about_link_licenses_sub">Twidget, One UI Icons, One UI Design и Apache 2.0</string>
     <string name="about_licenses_title">Лицензии с открытым кодом</string>
     <string name="settings_warnings_card_title">Предупреждения о выходе в сеть</string>
     <string name="settings_warnings_active">Все предупреждения перед внешними подключениями включены.</string>
@@ -550,4 +552,37 @@
     <string name="attach_media_cd">Прикрепить фото или документ</string>
     <string name="attach_image_menu">Фото / Изображение</string>
     <string name="attach_document_menu">PDF / Документ</string>
+
+    <!-- Plugin Updates, Config Launch, Widgets & QoL -->
+    <string name="plugin_auto_check_title">Автопроверка обновлений плагинов</string>
+    <string name="plugin_auto_check_sub">Периодически проверять адреса обновлений плагинов в фоне</string>
+    <string name="ext_warn_plugin_auto_title">Включить фоновую проверку плагинов?</string>
+    <string name="ext_warn_plugin_auto_body">Когда включено, Kairo при запуске или каждые 12 часов проверяет адреса обновлений плагинов (например api.github.com). Чаты и личные данные никогда не отправляются.</string>
+    <string name="plugin_updates_banner_fmt">Доступно обновлений плагинов: %1$d</string>
+    <string name="plugin_open_configure_btn">Открыть / Настроить</string>
+    <string name="plugin_open_plugin_btn">Открыть плагин ↗</string>
+    <string name="plugin_update_github_btn">Обновить на GitHub ↗</string>
+    <string name="plugin_update_github_short_btn">GitHub ↗</string>
+    <string name="plugin_open_failed_toast">Не удалось открыть экран настроек плагина</string>
+    <string name="plugin_missing_scopes_hint">Выдайте нужные разрешения ниже перед запуском инструментов</string>
+    <string name="settings_cat_plugins_updates_sub">Установлено: %1$d • Доступно обновлений: %2$d</string>
+    <string name="plugin_update_notif_channel">Обновления плагинов</string>
+    <string name="plugin_update_notif_single_title">Доступно обновление для %1$s</string>
+    <string name="plugin_update_notif_single_body">Доступна версия v%1$s → v%2$s. Нажмите, чтобы открыть в настройках.</string>
+    <string name="plugin_update_notif_multi_title">Доступно обновлений плагинов Kairo: %1$d</string>
+    <string name="settings_unsaved_hint">Есть несохранённые изменения</string>
+    <string name="btn_save_changes">Сохранить изменения</string>
+    <string name="drawer_clear_search_cd">Очистить поиск</string>
+    <string name="sparkle_menu_cd">Открыть действия ответа</string>
+    <string name="widget_home_desc">Быстрый запрос, голосовой ввод и переход в чат для Kairo</string>
+    <string name="widget_cover_desc">Компактный виджет внешнего экрана для быстрого и голосового запроса</string>
+    <string name="tool_hint_device">Батарея, сеть и состояние устройства</string>
+    <string name="tool_hint_notifications">Сводка непрочитанных уведомлений</string>
+    <string name="tool_hint_alarm">Поставить будильник</string>
+    <string name="tool_hint_timer">Запустить таймер</string>
+    <string name="tool_hint_flashlight">Включить или выключить фонарик</string>
+    <string name="tool_hint_translate">Перевести текст локально</string>
+    <string name="tool_hint_calculate">Вычисления и конвертация единиц</string>
+    <string name="tool_hint_open_app">Открыть установленное приложение</string>
+    <string name="tool_hint_split_screen">Открыть два приложения рядом</string>
 </resources>

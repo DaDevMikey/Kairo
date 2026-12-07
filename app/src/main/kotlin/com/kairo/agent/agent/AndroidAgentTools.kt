@@ -6,9 +6,11 @@ import com.kairo.agent.agent.tools.CommunicationTools
 import com.kairo.agent.agent.tools.ContextAndWebTools
 import com.kairo.agent.agent.tools.DeviceControlTools
 import com.kairo.agent.data.AgentSettingsStore
+import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.MemoryStore
 import com.kairo.agent.data.PluginManager
 import com.kairo.agent.data.PluginScope
+import com.kairo.agent.data.PluginToolSpec
 import org.json.JSONObject
 import java.net.URI
 
@@ -53,7 +55,7 @@ class AndroidAgentTools(
         screenText: String? = null,
         conversationHistory: List<Pair<String, String>> = emptyList(),
         persona: AgentPersona = AgentPersona.DEFAULT,
-        rootPowerMode: Boolean = false,
+        @Suppress("UNUSED_PARAMETER") rootPowerMode: Boolean = false,
         preferredLanguage: String = "en",
         incognito: Boolean = false
     ): String = buildString {
@@ -205,12 +207,8 @@ class AndroidAgentTools(
     fun classifyConfirmation(toolName: String, rawOutput: String = ""): ToolConfirmationKind? {
         classifyToolConfirmation(toolName, extractArgs(rawOutput)?.optString("server"))?.let { return it }
         val pluginMatch = PluginToolBridge.resolveRegisteredPluginTool(context, toolName) ?: return null
-        val (plugin, _) = pluginMatch
-        return if (PluginScope.INTERNET in plugin.requestedScopes) {
-            ToolConfirmationKind.INTERNET_CONNECTION
-        } else {
-            ToolConfirmationKind.DEVICE_ACTION
-        }
+        val (plugin, spec) = pluginMatch
+        return classifyPluginToolConfirmation(plugin, spec)
     }
 
     fun formatFriendlyToolDescription(toolName: String, rawOutput: String): String {
@@ -280,7 +278,15 @@ class AndroidAgentTools(
                 val pluginMatch = PluginToolBridge.resolveRegisteredPluginTool(context, toolName)
                 if (pluginMatch != null) {
                     val (plugin, spec) = pluginMatch
-                    "Run addon plugin tool `${spec.name}` provided by ${plugin.name}."
+                    val argsPreview = formatPluginArgsPreview(args)
+                    when (classifyPluginToolConfirmation(plugin, spec)) {
+                        ToolConfirmationKind.INTERNET_CONNECTION ->
+                            "Connect online via ${plugin.name} to run `${spec.name}`$argsPreview."
+                        ToolConfirmationKind.EXTERNAL_APP ->
+                            "Leave Kairo via ${plugin.name} (`${spec.name}`)$argsPreview."
+                        ToolConfirmationKind.DEVICE_ACTION ->
+                            "Run device action `${spec.name}` via ${plugin.name}$argsPreview."
+                    }
                 } else {
                     "Perform action: ${toolName.replace('_', ' ')}"
                 }
@@ -503,3 +509,84 @@ internal fun classifyToolConfirmation(toolName: String, serverUrl: String? = nul
 
         else -> null
     }
+
+private val DEVICE_PLUGIN_KEYWORDS = listOf(
+    "shell", "su", "root", "python", "script", "brightness", "volume",
+    "flashlight", "torch", "ringer", "alarm", "timer", "battery", "storage",
+    "ram", "device", "ui_", "tap", "swipe", "scroll", "global_action",
+    "ui_global", "accessibility", "screen", "clipboard", "file", "contact",
+    "call", "sms", "whatsapp", "notification", "hardware", "setting"
+)
+
+private val INTERNET_PLUGIN_KEYWORDS = listOf(
+    "release", "github", "http", "https", "web", "search", "fetch",
+    "weather", "news", "download", "api", "remote", "sync", "url",
+    "online", "internet", "lookup"
+)
+
+private val EXTERNAL_APP_PLUGIN_KEYWORDS = listOf(
+    "open_url", "open_browser", "launch_app", "open_external"
+)
+
+internal fun classifyPluginToolConfirmation(
+    plugin: KairoPlugin,
+    spec: PluginToolSpec
+): ToolConfirmationKind {
+    when (spec.confirmationKind?.trim()?.lowercase()) {
+        "internet", "network", "web" -> return ToolConfirmationKind.INTERNET_CONNECTION
+        "external_app", "external", "browser" -> return ToolConfirmationKind.EXTERNAL_APP
+        "device", "device_action", "local" -> return ToolConfirmationKind.DEVICE_ACTION
+    }
+
+    if (spec.scopes.isNotEmpty()) {
+        return when {
+            PluginScope.INTERNET in spec.scopes -> ToolConfirmationKind.INTERNET_CONNECTION
+            else -> ToolConfirmationKind.DEVICE_ACTION
+        }
+    }
+
+    if (PluginScope.INTERNET !in plugin.requestedScopes) {
+        return ToolConfirmationKind.DEVICE_ACTION
+    }
+    if (plugin.requestedScopes == setOf(PluginScope.INTERNET)) {
+        return ToolConfirmationKind.INTERNET_CONNECTION
+    }
+
+    val nameLower = spec.name.lowercase()
+    val descLower = spec.description.lowercase()
+    val combined = "$nameLower $descLower"
+
+    if (DEVICE_PLUGIN_KEYWORDS.any { nameLower.contains(it) } ||
+        DEVICE_PLUGIN_KEYWORDS.any { combined.contains(it) }
+    ) {
+        return ToolConfirmationKind.DEVICE_ACTION
+    }
+    if (PluginScope.UI_ACTIONS in plugin.requestedScopes &&
+        EXTERNAL_APP_PLUGIN_KEYWORDS.any { nameLower.contains(it) }
+    ) {
+        return ToolConfirmationKind.EXTERNAL_APP
+    }
+    if (INTERNET_PLUGIN_KEYWORDS.any { combined.contains(it) }) {
+        return ToolConfirmationKind.INTERNET_CONNECTION
+    }
+    return ToolConfirmationKind.DEVICE_ACTION
+}
+
+private fun formatPluginArgsPreview(args: JSONObject?): String {
+    if (args == null || args.length() == 0) return ""
+    val pairs = buildList {
+        val keys = args.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = args.opt(k)?.toString()?.trim().orEmpty()
+            if (v.isNotEmpty()) {
+                val clipped = if (v.length > 48) "${v.take(45)}..." else v
+                add("$k: \"$clipped\"")
+            }
+        }
+    }
+    if (pairs.isEmpty()) return ""
+    val joined = pairs.joinToString(", ")
+    val summary = if (joined.length > 96) "${joined.take(93)}..." else joined
+    return " ($summary)"
+}

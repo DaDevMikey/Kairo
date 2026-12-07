@@ -1,5 +1,6 @@
 package com.kairo.agent
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -7,17 +8,24 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.kairo.agent.ui.main.SettingsCategory
 import com.kairo.agent.ui.theme.GemmATheme
 
 class MainActivity : ComponentActivity() {
+    private var requestedSettingsCategory by mutableStateOf<SettingsCategory?>(null)
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.kairo.agent.data.LocaleHelper.wrapContext(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        consumeNavigationExtras(intent)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -29,9 +37,28 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = Color(0xFF0B0C0E)
                 ) {
-                    MainNavigation()
+                    MainNavigation(
+                        requestedSettingsCategory = requestedSettingsCategory,
+                        onSettingsCategoryConsumed = { requestedSettingsCategory = null }
+                    )
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        consumeNavigationExtras(intent)
+    }
+
+    private fun consumeNavigationExtras(intent: Intent?) {
+        val rawCat = intent?.getStringExtra(EXTRA_OPEN_SETTINGS_CATEGORY) ?: return
+        intent.removeExtra(EXTRA_OPEN_SETTINGS_CATEGORY)
+        requestedSettingsCategory = runCatching { SettingsCategory.valueOf(rawCat) }.getOrNull()
+    }
+
+    companion object {
+        const val EXTRA_OPEN_SETTINGS_CATEGORY = "open_settings_category"
     }
 }

@@ -35,7 +35,7 @@ data class CompatibilityReport(
 
 /**
  * Checks device readiness (Android version, RAM, AICore, Local HTTP model endpoint,
- * permissions, and root availability) for the Setup & Compatibility sheet.
+ * and permissions) for the Setup & Compatibility sheet.
  */
 class CompatibilityChecker(private val context: Context) {
 
@@ -57,7 +57,6 @@ class CompatibilityChecker(private val context: Context) {
             ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val contactsOk = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
         val notifOk = NotificationCatchUpStore.isAccessGranted(context)
-        val rootOk = isRootAvailable()
         val healthOk = checkHealthConnectGranted()
         val socInfo = detectSocInfo()
         val socOk = isSocAllowlisted(socInfo)
@@ -107,11 +106,6 @@ class CompatibilityChecker(private val context: Context) {
                 label = "Notification Catch-Up",
                 detail = if (notifOk) "Enabled" else "Not enabled",
                 passed = notifOk
-            ),
-            CompatibilityCheckItem(
-                label = "Root / Shell Power Mode",
-                detail = if (rootOk) "su binary detected" else "Standard non-root shell",
-                passed = rootOk
             )
         )
 
@@ -181,10 +175,5 @@ class CompatibilityChecker(private val context: Context) {
             conn.disconnect()
             code in 200..499
         }.getOrDefault(false)
-    }
-
-    private fun isRootAvailable(): Boolean {
-        val paths = arrayOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su")
-        return paths.any { java.io.File(it).exists() }
     }
 }

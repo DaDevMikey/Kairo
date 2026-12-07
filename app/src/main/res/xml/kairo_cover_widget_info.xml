@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     app:widgetStyle="colorful"
     app:widgetSize="small"
+    app:featuredWidget="true"
+    android:description="@string/widget_cover_desc"
     android:initialLayout="@layout/widget_kairo_cover"
+    android:previewLayout="@layout/widget_kairo_cover"
     android:minHeight="44dp"
     android:minWidth="110dp"
+    android:minResizeHeight="44dp"
+    android:minResizeWidth="110dp"
     android:resizeMode="horizontal|vertical"
     android:targetCellHeight="1"
     android:targetCellWidth="2"
     android:updatePeriodMillis="0"
-    android:widgetCategory="home_screen|keyguard" />
+    android:widgetCategory="home_screen|keyguard"
+    tools:targetApi="s" />

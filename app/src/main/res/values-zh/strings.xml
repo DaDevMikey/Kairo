@@ -89,7 +89,7 @@
     <string name="check_updates_startup_sub">Kairo 打开时自动检查 GitHub 是否有新版本</string>
     <string name="rerun_setup">重新运行设置向导</string>
     <string name="plugins_section_title">插件与扩展</string>
-    <string name="plugins_empty">未安装独立的 Kairo 插件 APK。安装主题、语言或工具插件 APK 来扩展 Kairo。</string>
+    <string name="plugins_empty">未安装独立的 Kairo 插件。安装主题、语言包或扩展组件来增强 Kairo。</string>
     <string name="plugin_use_lang_title">立即使用 %1$s？</string>
     <string name="plugin_use_lang_body">是否立即将 Kairo 的界面和 AI 回复语言切换为 %1$s？</string>
     <string name="plugin_use_now">立即使用</string>
@@ -217,13 +217,15 @@
     <string name="about_title">关于 Kairo</string>
     <string name="about_app_name">Kairo</string>
     <string name="about_version">v%1$s • 100%% 本地 • 开源 (MIT)</string>
-    <string name="about_summary">Kairo 是通过 Android AICore 由 Gemma 4 驱动的私密本地 Android AI 助手。完全在设备上运行，无云端推理，提供浮动助手覆盖层、屏幕内容、语音唤醒、真实 Android 工具调用和独立 APK 插件。</string>
+    <string name="about_summary">Kairo 是通过 Android AICore 由 Gemma 4 驱动的私密本地优先 Android AI 助手。默认完全在设备上运行（可选开启云端 AI），提供浮动助手覆盖层、屏幕内容、语音唤醒、真实 Android 工具调用以及独立插件与扩展。</string>
     <string name="about_credits_title">致谢</string>
     <string name="about_links_title">链接</string>
     <string name="about_credit_damanmikey">DaManMikey</string>
     <string name="about_credit_damanmikey_role">创作者和首席开发者 (damanmikey.me)</string>
-    <string name="about_credit_joshguy">ThatJoshGuy (thatjoshguy67)</string>
-    <string name="about_credit_joshguy_role">Twidget 设置动画、One UI 小组件核心和 oneui-icons</string>
+    <string name="about_credit_twidget">Twidget (thatjoshguy67)</string>
+    <string name="about_credit_twidget_role">引导页模糊渐变动画与 One UI Home 小组件表面契约</string>
+    <string name="about_credit_joshguy">ThatJoshGuy (oneui-icons)</string>
+    <string name="about_credit_joshguy_role">One UI 图标资源与矢量图标库 (thatjoshguy67/oneui-icons)</string>
     <string name="about_credit_tribalfs">tribalfs</string>
     <string name="about_credit_tribalfs_role">One UI 设计系统参考 (oneui-design)</string>
     <string name="about_link_website">官网与直接下载</string>
@@ -457,7 +459,7 @@
     <string name="settings_state_on">开启</string>
     <string name="settings_state_off">关闭</string>
     <string name="settings_cat_plugins_sub">已安装 %1$d 个（已启用 %2$d 个）</string>
-    <string name="settings_cat_plugins_none">主题、语言包与扩展 APK</string>
+    <string name="settings_cat_plugins_none">主题、语言包与扩展插件</string>
     <string name="settings_cat_updates_sub">v%1$s • 检查更新、引导与设置向导</string>
     <string name="settings_privacy_local_card_title">本地私密存储</string>
     <string name="settings_privacy_local_card_body">聊天记录、长期记忆与密钥仅保留在本机，并已排除在云备份之外。</string>
@@ -484,7 +486,7 @@
     <string name="doc_terms_title">服务条款</string>
     <string name="doc_view_online">在线查看网页版</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. 默认完全本地运行\n- **端侧 AI：** 文本、语音、照片和屏幕上下文均通过 Android AICore (Gemma 4) 或您配置的本地服务在设备端处理。\n- **零追踪：** 无分析 SDK、无广告、不向开发者服务器上传任何信息。\n- **语音与屏幕：** 语音识别仅调用系统接口而不保存音频；截图仅暂存于内存。\n\n## 2. 本地私密存储\n- **应用私有目录：** 对话、长期记忆、7 天剪贴板片段和设置仅存于私有存储。\n- **排除云备份：** 系统配置明确禁止聊天记录、记忆与密钥上传云备份。\n\n## 3. 可选网络与权限\n- 仅在您主动触发或授权时调用相关权限。\n- 任何联网操作（检查更新、网页搜索、天气、远程 MCP、外部链接或云端 AI）均需您明确确认。</string>
-    <string name="doc_terms_markdown" formatted="false">## Kairo 服务条款\n\n使用由 **DaManMikey** 开发的 **Kairo** 即表示您同意：\n\n1. **端侧 AI 输出：** 本地模型可能存在误差，执行重要操作前请自行核实。\n2. **设备控制与自动化：** 通话、短信、高级电源模式、无障碍自动化与局域网控制均由您本人确认并负责。\n3. **插件扩展：** 请仅启用信任开发者提供的插件 APK。\n4. **开源协议：** 本软件基于 **MIT 协议**按原样提供。\n5. **零数据收集：** Kairo 不收集亦不出售您的个人数据。</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo 服务条款\n\n使用由 **DaManMikey** 开发的 **Kairo** 即表示您同意：\n\n1. **端侧 AI 输出：** 本地模型可能存在误差，执行重要操作前请自行核实。\n2. **设备操作与扩展：** 通话、短信、闹钟及可选扩展操作均由您本人确认并负责。\n3. **伴侣插件：** 请仅启用信任开发者提供的插件扩展。\n4. **开源协议：** 本软件基于 **MIT 协议**按原样提供。\n5. **零数据收集：** Kairo 不收集亦不出售您的个人数据。</string>
     <string name="start_chatting">开始使用</string>
     <string name="update_manual_privacy_title">隐私优先手动检查</string>
     <string name="update_manual_privacy_body">Kairo 默认不发起后台联网请求。点击下方连接 GitHub (api.github.com) 检查更新。</string>
@@ -516,7 +518,7 @@
     <string name="reuse_prompt_cd">编辑并复用提示词</string>
     <string name="about_link_inapp_sub">已内置离线文本 • 点击在应用内阅读</string>
     <string name="about_link_licenses">开源许可协议</string>
-    <string name="about_link_licenses_sub">Twidget 与 One UI Icons 致谢</string>
+    <string name="about_link_licenses_sub">Twidget、One UI Icons、One UI Design 与 Apache 2.0 声明</string>
     <string name="about_licenses_title">开源许可协议</string>
     <string name="settings_warnings_card_title">出站网络连接警告</string>
     <string name="settings_warnings_active">所有外网连接确认警告均已开启。</string>
@@ -550,4 +552,37 @@
     <string name="attach_media_cd">附加图片或文档</string>
     <string name="attach_image_menu">照片 / 图片</string>
     <string name="attach_document_menu">PDF / 文档</string>
+
+    <!-- Plugin Updates, Config Launch, Widgets & QoL -->
+    <string name="plugin_auto_check_title">自动检查插件更新</string>
+    <string name="plugin_auto_check_sub">在后台定期检查已配置的插件更新地址</string>
+    <string name="ext_warn_plugin_auto_title">启用后台插件更新检查？</string>
+    <string name="ext_warn_plugin_auto_body">启用后，Kairo 会在启动时或每 12 小时轻量检查插件更新端点（如 api.github.com）。绝不会发送任何对话或个人数据。</string>
+    <string name="plugin_updates_banner_fmt">有 %1$d 个插件可更新</string>
+    <string name="plugin_open_configure_btn">打开 / 配置</string>
+    <string name="plugin_open_plugin_btn">打开插件 ↗</string>
+    <string name="plugin_update_github_btn">前往 GitHub 更新 ↗</string>
+    <string name="plugin_update_github_short_btn">GitHub ↗</string>
+    <string name="plugin_open_failed_toast">无法打开插件配置页面</string>
+    <string name="plugin_missing_scopes_hint">运行插件工具前请在下方授予所需权限</string>
+    <string name="settings_cat_plugins_updates_sub">已安装 %1$d 个 • %2$d 个可更新</string>
+    <string name="plugin_update_notif_channel">插件更新</string>
+    <string name="plugin_update_notif_single_title">%1$s 有新版本可用</string>
+    <string name="plugin_update_notif_single_body">v%1$s → v%2$s 已发布，点击在设置中查看。</string>
+    <string name="plugin_update_notif_multi_title">%1$d 个 Kairo 插件有可用更新</string>
+    <string name="settings_unsaved_hint">有未保存的更改</string>
+    <string name="btn_save_changes">保存更改</string>
+    <string name="drawer_clear_search_cd">清除搜索</string>
+    <string name="sparkle_menu_cd">打开回复操作菜单</string>
+    <string name="widget_home_desc">Kairo 本地 AI 快速提问、语音与聊天桌面快捷方式</string>
+    <string name="widget_cover_desc">外屏紧凑型 Kairo 快速提问与语音快捷小组件</string>
+    <string name="tool_hint_device">电量、网络与设备状态</string>
+    <string name="tool_hint_notifications">总结未读通知</string>
+    <string name="tool_hint_alarm">设置闹钟</string>
+    <string name="tool_hint_timer">启动倒计时</string>
+    <string name="tool_hint_flashlight">开关手电筒</string>
+    <string name="tool_hint_translate">本机离线翻译文本</string>
+    <string name="tool_hint_calculate">数学计算与单位换算</string>
+    <string name="tool_hint_open_app">打开已安装的应用</string>
+    <string name="tool_hint_split_screen">分屏并排打开两个应用</string>
 </resources>

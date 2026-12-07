@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Required on Android 11+ (targetSdk 36) so getPackagesForUid() resolves Kairo caller UIDs. -->
+    <queries>
+        <package android:name="com.kairo.agent" />
+        <package android:name="com.kairo.agent.lite" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.PowerPack">
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+        <activity
+            android:name=".PowerPackActivity"
+            android:exported="true"
+            android:theme="@style/Theme.PowerPack" />
+
+        <!-- Caller identity is verified via msg.sendingUid in PowerPackPluginService (Play & GitHub Kairo keys differ). -->
+        <service
+            android:name=".PowerPackPluginService"
+            android:exported="true"
+            android:label="@string/plugin_service_label"
+            tools:ignore="ExportedService">
+            <intent-filter>
+                <action android:name="com.kairo.agent.PLUGIN" />
+            </intent-filter>
+            <meta-data
+                android:name="kairo.plugin.type"
+                android:value="addon" />
+            <meta-data
+                android:name="kairo.plugin.name"
+                android:value="Kairo Power Pack" />
+            <meta-data
+                android:name="kairo.plugin.description"
+                android:value="Open-source companion addon unlocking shell/su, native Python 3, brightness control, UI automation, and GitHub release checks." />
+            <meta-data
+                android:name="kairo.plugin.open_source"
+                android:value="true" />
+            <meta-data
+                android:name="kairo.plugin.source_url"
+                android:value="https://github.com/DaDevMikey/Kairo/tree/main/power-pack-plugin" />
+            <meta-data
+                android:name="kairo.plugin.update_url"
+                android:value="https://api.github.com/repos/DaDevMikey/Kairo/releases/latest" />
+            <meta-data
+                android:name="kairo.plugin.permissions"
+                android:value="read_device,internet,ui_actions" />
+            <meta-data
+                android:name="kairo.plugin.config_activity"
+                android:value="com.damanmikey.kairo.powerpack.PowerPackActivity" />
+            <meta-data
+                android:name="kairo.plugin.tools_json"
+                android:value='[{"name":"power_shell","desc":"Run sh or su shell command (4s timeout)","args":"{\\"command\\":\\"string\\"}"},{"name":"power_python","desc":"Run native Termux/system python3 script (4s timeout)","args":"{\\"script\\":\\"python code\\"}"},{"name":"power_brightness","desc":"Adjust screen brightness 5-100% via WRITE_SETTINGS","args":"{\\"percent\\":50}"},{"name":"power_ui_read","desc":"Read visible text and clickable elements on screen","args":"{}"},{"name":"power_ui_tap","desc":"Tap UI element by text or coordinates","args":"{\\"text\\":\\"button text\\",\\"x\\":0,\\"y\\":0}"},{"name":"power_ui_swipe","desc":"Swipe current screen (up|down|left|right)","args":"{\\"direction\\":\\"up|down|left|right\\"}"},{"name":"power_ui_global","desc":"Perform global navigation action (back|home|recents|notifications|quick_settings)","args":"{\\"action\\":\\"back|home|recents|notifications|quick_settings\\"}"},{"name":"power_release_check","desc":"Fetch latest GitHub release and direct APK/release links","args":"{}"}]' />
+        </service>
+
+        <service
+            android:name=".PowerAccessibilityService"
+            android:exported="true"
+            android:label="@string/accessibility_service_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/power_accessibility_config" />
+        </service>
+    </application>
+
+</manifest>

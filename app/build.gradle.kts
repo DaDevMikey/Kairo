@@ -16,6 +16,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     versionCode = 33
     versionName = "1.6.0"
+    buildConfigField("boolean", "ALLOW_IN_APP_APK_DOWNLOAD", "false")
   }
 
   signingConfigs {
@@ -61,7 +62,7 @@ android {
   buildFeatures {
     compose = true
     aidl = false
-    buildConfig = false
+    buildConfig = true
     shaders = false
   }
 

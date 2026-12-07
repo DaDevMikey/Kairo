@@ -4,7 +4,10 @@
         <item>2x1</item>
         <item>3x1</item>
         <item>4x1</item>
+        <item>5x1</item>
         <item>2x2</item>
+        <item>3x2</item>
         <item>4x2</item>
+        <item>5x2</item>
     </string-array>
 </resources>

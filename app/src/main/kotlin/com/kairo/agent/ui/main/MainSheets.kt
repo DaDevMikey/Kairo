@@ -596,12 +596,8 @@ internal fun ReleaseNotesSheet(
                                 if (bodyToRender.isNotBlank()) {
                                     RichResponseText(text = bodyToRender, textColor = onSurface)
                                 }
-                                if (rel.apkUrl != null) {
-                                    TextButton(onClick = { onOpenUrl(rel.apkUrl) }) {
-                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(stringResource(R.string.btn_download_apk), color = palette.accent)
-                                    }
+                                TextButton(onClick = { onOpenUrl(rel.htmlUrl) }) {
+                                    Text(stringResource(R.string.btn_open_github_releases), color = palette.accent)
                                 }
                             }
                         }

@@ -94,7 +94,7 @@
 
     <!-- Plugins section -->
     <string name="plugins_section_title">Plugins &amp; Extensions</string>
-    <string name="plugins_empty">No standalone Kairo plugin APKs installed. Install a theme, language, or tool plugin APK to extend Kairo.</string>
+    <string name="plugins_empty">No standalone Kairo companion plugins installed. Install a theme, language, or addon extension to extend Kairo.</string>
     <string name="plugin_use_lang_title">Use %1$s Now?</string>
     <string name="plugin_use_lang_body">Would you like to switch Kairo\'s UI and AI response language to %1$s right now?</string>
     <string name="plugin_use_now">Use Now</string>
@@ -256,13 +256,15 @@
     <string name="about_title">About Kairo</string>
     <string name="about_app_name">Kairo</string>
     <string name="about_version">v%1$s • 100%% On-Device • Open Source (MIT)</string>
-    <string name="about_summary">Kairo is a private, local Android AI agent powered by Gemma 4 via Android AICore. It runs on-device with zero cloud inference, offering a floating assistant overlay, screen context, voice wake-up, real Android tool calling, and standalone APK plugins.</string>
+    <string name="about_summary">Kairo is a private, local-first Android AI agent powered by Gemma 4 via Android AICore. It runs on-device by default (with optional opt-in Cloud AI), offering a floating assistant overlay, screen context, voice wake-up, real Android tool calling, and standalone plugins &amp; extensions.</string>
     <string name="about_credits_title">Credits</string>
     <string name="about_links_title">Links</string>
     <string name="about_credit_damanmikey">DaManMikey</string>
     <string name="about_credit_damanmikey_role">Creator &amp; Lead Developer (damanmikey.me)</string>
-    <string name="about_credit_joshguy">ThatJoshGuy (thatjoshguy67)</string>
-    <string name="about_credit_joshguy_role">Twidget setup animations, One UI widget core &amp; oneui-icons</string>
+    <string name="about_credit_twidget">Twidget (thatjoshguy67)</string>
+    <string name="about_credit_twidget_role">Setup blur reveal animations &amp; One UI Home widget surface contract</string>
+    <string name="about_credit_joshguy">ThatJoshGuy (oneui-icons)</string>
+    <string name="about_credit_joshguy_role">One UI icon assets &amp; vector library (thatjoshguy67/oneui-icons)</string>
     <string name="about_credit_tribalfs">tribalfs</string>
     <string name="about_credit_tribalfs_role">One UI design system reference (oneui-design)</string>
     <string name="about_link_website">Website &amp; Direct Downloads</string>
@@ -496,7 +498,7 @@
     <string name="settings_state_on">On</string>
     <string name="settings_state_off">Off</string>
     <string name="settings_cat_plugins_sub">%1$d installed (%2$d active)</string>
-    <string name="settings_cat_plugins_none">Themes, language packs &amp; add-on APKs</string>
+    <string name="settings_cat_plugins_none">Themes, language packs &amp; companion addons</string>
     <string name="settings_cat_updates_sub">v%1$s • Updates, tour &amp; setup wizard</string>
     <string name="settings_privacy_local_card_title">Private On-Device Storage</string>
     <string name="settings_privacy_local_card_body">Saved chats, long-term memories, and engine keys stay on your device and are excluded from cloud backups.</string>
@@ -523,7 +525,7 @@
     <string name="doc_terms_title">Terms of Service</string>
     <string name="doc_view_online">Open Web Version</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. Local Processing by Default\n- **On-Device AI:** Text prompts, voice input, photos, and screen context stay locally on your device via Android AICore (Gemma 4) or your configured local server.\n- **No Trackers or Servers:** Kairo contains zero analytics, zero ads, and uploads nothing to developer servers.\n- **Audio &amp; Screen Context:** Speech recognition runs via Android system APIs without saving audio files; screen captures remain ephemeral in RAM.\n\n## 2. Private Local Storage\n- **App-Private Files:** Chats, saved memories, 7-day rolling screen snippets, and settings live solely inside private app storage.\n- **Cloud Backup Excluded:** Android backup rules explicitly block cloud backup and device-to-device restore of chats, memories, and API keys.\n\n## 3. Optional Network &amp; Permissions\n- Permissions (Mic, Location, Contacts, Calls, Notifications, Health Connect) run only when you ask or grant them.\n- Outbound connections (App Updates, Online Release Notes, Plugin Updates, Web Search, Weather, remote MCP, external links, or Opt-In Cloud AI) always require your explicit confirmation.</string>
-    <string name="doc_terms_markdown" formatted="false">## Kairo Terms of Service\n\nBy using **Kairo** by **DaManMikey**, you agree to the following:\n\n1. **On-Device AI Outputs:** Local models can occasionally make mistakes; verify critical facts, commands, and code before acting.\n2. **Device Actions &amp; Automation:** Actions triggered on your phone (calls, texts, alarms, Power Mode, Accessibility automation, or LAN Web Remote) remain under your responsibility and explicit confirmation.\n3. **Standalone APK Plugins:** Review and trust any third-party plugin APKs before enabling them. Official signed plugins are marked cleanly in Settings.\n4. **Open-Source License:** Provided under the **MIT License**, as-is, without warranty. Includes One UI design adaptations inspired by ThatJoshGuy (Twidget / oneui-icons) and tribalfs (oneui-design).\n5. **Zero Data Collection:** Kairo collects or sells zero personal data.</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo Terms of Service\n\nBy using **Kairo** by **DaManMikey**, you agree to the following:\n\n1. **On-Device AI Outputs:** Local models can occasionally make mistakes; verify critical facts, commands, and code before acting.\n2. **Device Actions &amp; Extensions:** Actions triggered on your phone (calls, texts, alarms, or optional companion extensions) remain under your responsibility and explicit confirmation.\n3. **Companion Plugins:** Review and trust any third-party companion plugins before enabling them. Official signed plugins are marked cleanly in Settings.\n4. **Open-Source License:** Provided under the **MIT License**, as-is, without warranty. Includes One UI design adaptations inspired by ThatJoshGuy (Twidget / oneui-icons) and tribalfs (oneui-design).\n5. **Zero Data Collection:** Kairo collects or sells zero personal data.</string>
     <string name="start_chatting">Start Chatting</string>
     <string name="update_manual_privacy_title">Privacy-First Manual Check</string>
     <string name="update_manual_privacy_body">Kairo keeps network connections off until you ask. Tap below to check GitHub (api.github.com) for updates or read offline notes below.</string>
@@ -555,7 +557,7 @@
     <string name="reuse_prompt_cd">Edit &amp; reuse prompt</string>
     <string name="about_link_inapp_sub">Included offline • Tap to read in Kairo</string>
     <string name="about_link_licenses">Open-Source Licenses</string>
-    <string name="about_link_licenses_sub">Twidget &amp; One UI Icons attributions</string>
+    <string name="about_link_licenses_sub">Twidget, One UI Icons, One UI Design &amp; Apache 2.0 notices</string>
     <string name="about_licenses_title">Open-Source Licenses</string>
     <string name="settings_warnings_card_title">Outbound Connection Warnings</string>
     <string name="settings_warnings_active">All confirmation warnings are active before any external connection.</string>
@@ -589,4 +591,37 @@
     <string name="attach_media_cd">Attach photo or document</string>
     <string name="attach_image_menu">Photo / Image</string>
     <string name="attach_document_menu">PDF / Document</string>
+
+    <!-- Plugin Updates, Config Launch, Widgets & QoL -->
+    <string name="plugin_auto_check_title">Auto-check plugin updates</string>
+    <string name="plugin_auto_check_sub">Periodically check configured plugin endpoints in the background</string>
+    <string name="ext_warn_plugin_auto_title">Enable Background Plugin Checks?</string>
+    <string name="ext_warn_plugin_auto_body">When enabled, Kairo periodically checks plugin update endpoints (such as api.github.com) on startup or every 12 hours to notify you of updates. No chat or personal data is ever sent.</string>
+    <string name="plugin_updates_banner_fmt">%1$d plugin update(s) available</string>
+    <string name="plugin_open_configure_btn">Open / Configure</string>
+    <string name="plugin_open_plugin_btn">Open Plugin ↗</string>
+    <string name="plugin_update_github_btn">Update on GitHub ↗</string>
+    <string name="plugin_update_github_short_btn">GitHub ↗</string>
+    <string name="plugin_open_failed_toast">Could not open plugin settings screen</string>
+    <string name="plugin_missing_scopes_hint">Grant required permissions below before running tools</string>
+    <string name="settings_cat_plugins_updates_sub">%1$d installed • %2$d update(s) available</string>
+    <string name="plugin_update_notif_channel">Plugin Updates</string>
+    <string name="plugin_update_notif_single_title">Update available for %1$s</string>
+    <string name="plugin_update_notif_single_body">v%1$s → v%2$s is available. Tap to view in Settings.</string>
+    <string name="plugin_update_notif_multi_title">%1$d Kairo plugin updates available</string>
+    <string name="settings_unsaved_hint">Unsaved changes</string>
+    <string name="btn_save_changes">Save Changes</string>
+    <string name="drawer_clear_search_cd">Clear search</string>
+    <string name="sparkle_menu_cd">Open response actions</string>
+    <string name="widget_home_desc">Quick Ask, Voice Input, and Chat shortcuts for Kairo on-device AI</string>
+    <string name="widget_cover_desc">Compact cover-screen quick ask and voice shortcut for Kairo</string>
+    <string name="tool_hint_device">Battery, network &amp; device info</string>
+    <string name="tool_hint_notifications">Summarize unread notifications</string>
+    <string name="tool_hint_alarm">Set an alarm</string>
+    <string name="tool_hint_timer">Start a countdown timer</string>
+    <string name="tool_hint_flashlight">Toggle device flashlight</string>
+    <string name="tool_hint_translate">Translate text on-device</string>
+    <string name="tool_hint_calculate">Math &amp; unit conversions</string>
+    <string name="tool_hint_open_app">Open an installed app</string>
+    <string name="tool_hint_split_screen">Open two apps side-by-side</string>
 </resources>

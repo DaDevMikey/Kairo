@@ -1,7 +1,6 @@
 package com.kairo.agent.ui.main
 
-import android.content.Context
-import android.content.SharedPreferences
+import android.widget.Toast
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,7 +29,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Psychology
@@ -44,7 +43,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -68,7 +66,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kairo.agent.R
 import com.kairo.agent.agent.McpClientManager
 import com.kairo.agent.data.AgentSettings
@@ -87,6 +84,7 @@ import com.kairo.agent.ui.components.KairoButton as Button
 import com.kairo.agent.ui.components.KairoIcon as Icon
 import com.kairo.agent.ui.components.KairoSurface as Surface
 import com.kairo.agent.ui.components.kairoCornerShape
+import com.kairo.agent.ui.components.rememberPluginRevision
 import com.kairo.agent.ui.components.requestExternalAccessOrRun
 import com.kairo.agent.ui.components.resetSuppressedExternalWarnings
 import com.kairo.agent.ui.theme.LocalActiveThemePackage
@@ -94,9 +92,7 @@ import com.kairo.agent.ui.theme.LocalKairoPalette
 import com.kairo.agent.ui.theme.LocalSesl9Enabled
 import com.kairo.agent.ui.theme.oneUiSurfaceRim
 import com.kairo.agent.update.PluginUpdateInfo
-import com.kairo.agent.update.UpdateCheckResult
 import com.kairo.agent.update.UpdateChecker
-import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 enum class SettingsCategory {
@@ -112,7 +108,8 @@ private data class SettingsCategoryItem(
     val icon: ImageVector,
     val title: String,
     val subtitle: String,
-    val accentSubtitle: Color? = null
+    val accentSubtitle: Color? = null,
+    val badgeText: String? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -126,12 +123,14 @@ fun SettingsScreen(
     onOpenMemory: () -> Unit,
     onOpenConnections: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
-    onCheckUpdates: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onCheckUpdates: () -> Unit,
     onReplayTour: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onSaveMacro: (CustomMacro) -> Unit = {},
     onDeleteMacro: (String) -> Unit = {},
     onOpenAbout: () -> Unit = {},
+    onCheckPluginUpdates: () -> Unit = {},
+    onOpenAssistantSettings: () -> Unit = {},
     initialCategory: SettingsCategory? = null
 ) {
     var currentCategory by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
@@ -174,29 +173,16 @@ fun SettingsScreen(
     }
 
     // Reactive plugin discovery & update state shared cleanly between the Hub badges and Plugins submenu.
-    var pluginRevision by remember { mutableIntStateOf(0) }
-    LifecycleResumeEffect(Unit) {
-        pluginRevision++
-        onPauseOrDispose { }
-    }
-    DisposableEffect(ctx) {
-        val prefs = ctx.getSharedPreferences(PluginManager.PREFS, Context.MODE_PRIVATE)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            pluginRevision++
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
+    var localPluginBump by remember { mutableIntStateOf(0) }
+    val observedRevision = rememberPluginRevision()
+    val pluginRevision = observedRevision + localPluginBump
     val plugins = remember(ctx, pluginRevision) { PluginManager.discoverPlugins(ctx) }
     var pendingLangInstant by remember { mutableStateOf<KairoPlugin?>(null) }
     var pendingWarningPlugin by remember { mutableStateOf<KairoPlugin?>(null) }
     var pendingExternalAccess by remember { mutableStateOf<ExternalAccessRequest?>(null) }
-    var pluginUpdates by remember { mutableStateOf<Map<String, PluginUpdateInfo>>(emptyMap()) }
-    var isCheckingPluginUpdates by remember { mutableStateOf(false) }
-    var pluginUpdateStatusMsg by remember { mutableStateOf<String?>(null) }
-    var downloadingPluginPkg by remember { mutableStateOf<String?>(null) }
     var showManageMacros by remember { mutableStateOf(false) }
     val pluginsUpToDateMsg = stringResource(R.string.plugin_up_to_date)
+    val pluginOpenFailedMsg = stringResource(R.string.plugin_open_failed_toast)
 
     var showCloudWarningStep by remember { mutableIntStateOf(0) }
     if (showCloudWarningStep == 1) {
@@ -282,7 +268,7 @@ fun SettingsScreen(
             confirmButton = {
                 Button(onClick = {
                     PluginManager.setPluginEnabled(ctx, warnPlugin, true)
-                    pluginRevision++
+                    localPluginBump++
                     pendingWarningPlugin = null
                 }) { Text(stringResource(R.string.plugin_warning_confirm)) }
             },
@@ -325,17 +311,20 @@ fun SettingsScreen(
         SettingsCategory.UPDATES_ABOUT -> stringResource(R.string.settings_cat_updates_about)
     }
 
+    val predictiveBackModifier = Modifier
+        .graphicsLayer {
+            val scale = 1f - (backProgress * 0.08f)
+            scaleX = scale
+            scaleY = scale
+            translationX = if (backSwipeEdge == 0) backProgress * 48f else -backProgress * 48f
+            alpha = 1f - (backProgress * 0.15f)
+        }
+        .clip(RoundedCornerShape((backProgress * 28f).dp))
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer {
-                val scale = 1f - (backProgress * 0.08f)
-                scaleX = scale
-                scaleY = scale
-                translationX = if (backSwipeEdge == 0) backProgress * 48f else -backProgress * 48f
-                alpha = 1f - (backProgress * 0.15f)
-            }
-            .clip(RoundedCornerShape((backProgress * 28f).dp))
+            .then(if (currentCategory == null) predictiveBackModifier else Modifier)
             .background(palette.bg)
             .systemBarsPadding()
             .then(if (oneUi) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier)
@@ -383,7 +372,10 @@ fun SettingsScreen(
 
         AnimatedContent(
             targetState = currentCategory,
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .then(if (currentCategory != null) predictiveBackModifier else Modifier),
             transitionSpec = {
                 val enteringSubmenu = targetState != null && initialState == null
                 val dxSign = if (enteringSubmenu) 1 else -1
@@ -432,7 +424,8 @@ fun SettingsScreen(
                         wakeWordEnabled = wakeWordEnabled,
                         onUpdateSettings = onUpdateSettings,
                         onToggleWakeWord = onToggleWakeWord,
-                        onManageMacros = { showManageMacros = true }
+                        onManageMacros = { showManageMacros = true },
+                        onOpenAssistantSettings = onOpenAssistantSettings
                     )
 
                     SettingsCategory.DATA_PERMISSIONS -> DataPermissionsSubmenu(
@@ -450,20 +443,68 @@ fun SettingsScreen(
                     SettingsCategory.PLUGINS -> PluginsSettingsSubmenu(
                         plugins = plugins,
                         pluginRevision = pluginRevision,
+                        pluginUpdates = state.pluginUpdates,
+                        autoCheckPluginUpdates = state.settings.autoCheckPluginUpdates,
+                        isCheckingPluginUpdates = state.isCheckingPluginUpdates,
+                        pluginUpdateStatusMsg = if (state.lastPluginCheckWasUpToDate && state.pluginUpdates.isEmpty()) pluginsUpToDateMsg else null,
+                        downloadingPluginPkg = null,
+                        onToggleAutoCheckPluginUpdates = { enable ->
+                            if (enable) {
+                                val hosts = plugins.mapNotNull { it.updateUrl?.takeIf { u -> u.isNotBlank() } }
+                                    .ifEmpty { listOf(UpdateChecker.LATEST_RELEASE_API) }
+                                    .distinct()
+                                    .joinToString(", ")
+                                pendingExternalAccess = ExternalAccessRequest(
+                                    kind = ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE,
+                                    urlOrHost = hosts,
+                                    onConfirm = {
+                                        onUpdateSettings(state.settings.copy(autoCheckPluginUpdates = true))
+                                        onCheckPluginUpdates()
+                                    }
+                                )
+                            } else {
+                                onUpdateSettings(state.settings.copy(autoCheckPluginUpdates = false))
+                            }
+                        },
+                        onCheckPluginUpdates = {
+                            val hosts = plugins.mapNotNull { it.updateUrl?.takeIf { u -> u.isNotBlank() } }
+                                .distinct()
+                                .joinToString(", ")
+                                .ifBlank { UpdateChecker.RELEASES_PAGE_URL }
+                            requestExternalAccessOrRun(
+                                ctx,
+                                ExternalAccessRequest(
+                                    kind = ExternalAccessKind.PLUGIN_UPDATES,
+                                    urlOrHost = hosts,
+                                    onConfirm = onCheckPluginUpdates
+                                )
+                            ) { pendingExternalAccess = it }
+                        },
                         onTogglePlugin = { plugin, checked ->
                             if (checked && plugin.requiresNonOpenSourceWarning) {
                                 pendingWarningPlugin = plugin
                             } else {
                                 PluginManager.setPluginEnabled(ctx, plugin, checked)
-                                pluginRevision++
+                                localPluginBump++
                                 if (plugin.category == PluginCategory.LANGUAGE_PACK && checked) {
                                     pendingLangInstant = plugin
                                 }
                             }
                         },
+                        onOpenPluginConfigure = { plugin ->
+                            if (!PluginManager.launchPluginConfigureActivity(ctx, plugin)) {
+                                Toast.makeText(ctx, pluginOpenFailedMsg, Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        onOpenPluginRelease = { updateInfo ->
+                            onOpenUrl(updateInfo.releaseUrl)
+                        },
+                        onDownloadPluginUpdate = { _, updateInfo ->
+                            onOpenUrl(updateInfo.releaseUrl)
+                        },
                         onTogglePluginScope = { plugin, scopeItem, granted ->
                             PluginManager.setPluginScopeGranted(ctx, plugin.packageName, scopeItem, granted)
-                            pluginRevision++
+                            localPluginBump++
                         },
                         onOpenUrl = onOpenUrl
                     )
@@ -471,14 +512,8 @@ fun SettingsScreen(
                     SettingsCategory.UPDATES_ABOUT -> UpdatesAboutSubmenu(
                         state = state,
                         onUpdateSettings = onUpdateSettings,
-                        onRequestStartupUpdatesWarning = { onEnable ->
-                            pendingExternalAccess = ExternalAccessRequest(
-                                kind = ExternalAccessKind.STARTUP_UPDATE_TOGGLE,
-                                urlOrHost = UpdateChecker.LATEST_RELEASE_API,
-                                onConfirm = onEnable
-                            )
-                        },
-                        onCheckUpdates = onCheckUpdates,
+                        onRequestStartupUpdatesWarning = {},
+                        onCheckUpdates = {},
                         onOpenReleaseNotes = onOpenReleaseNotes,
                         onReplayTour = onReplayTour,
                         onRerunSetup = {
@@ -539,22 +574,18 @@ private fun SettingsHubContent(
             else PluginManager.isPluginEnabled(ctx, plugin)
         }
     }
-    val pluginsSummary = if (plugins.isEmpty()) {
-        stringResource(R.string.settings_cat_plugins_none)
-    } else {
-        stringResource(R.string.settings_cat_plugins_sub, plugins.size, activePluginsCount)
+    val pluginUpdateCount = state.pluginUpdates.size
+    val pluginsSummary = when {
+        plugins.isEmpty() -> stringResource(R.string.settings_cat_plugins_none)
+        pluginUpdateCount > 0 -> stringResource(R.string.settings_cat_plugins_updates_sub, plugins.size, pluginUpdateCount)
+        else -> stringResource(R.string.settings_cat_plugins_sub, plugins.size, activePluginsCount)
     }
 
     val appVersion = remember(ctx) {
         runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "1.6.0" }
             .getOrDefault("1.6.0")
     }
-    val updateAvailable = state.updateStatus as? UpdateCheckResult.UpdateAvailable
-    val updatesSummary = if (updateAvailable != null) {
-        stringResource(R.string.update_available_label, updateAvailable.latestVersion)
-    } else {
-        stringResource(R.string.settings_cat_updates_sub, appVersion)
-    }
+    val updatesSummary = stringResource(R.string.settings_cat_updates_sub, appVersion)
 
     SettingsCategoryGroup(
         title = stringResource(R.string.settings_group_ai),
@@ -589,7 +620,9 @@ private fun SettingsHubContent(
                 category = SettingsCategory.PLUGINS,
                 icon = Icons.Default.Extension,
                 title = stringResource(R.string.plugins_section_title),
-                subtitle = pluginsSummary
+                subtitle = pluginsSummary,
+                accentSubtitle = if (pluginUpdateCount > 0) successColor else null,
+                badgeText = if (pluginUpdateCount > 0) pluginUpdateCount.toString() else null
             )
         ),
         onSelectCategory = onSelectCategory
@@ -602,8 +635,7 @@ private fun SettingsHubContent(
                 category = SettingsCategory.UPDATES_ABOUT,
                 icon = Icons.Default.SystemUpdate,
                 title = stringResource(R.string.settings_cat_updates_about),
-                subtitle = updatesSummary,
-                accentSubtitle = if (updateAvailable != null) successColor else null
+                subtitle = updatesSummary
             )
         ),
         onSelectCategory = onSelectCategory
@@ -685,6 +717,20 @@ private fun SettingsCategoryGroup(
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
+                        }
+                        item.badgeText?.let { badge ->
+                            Surface(
+                                color = palette.accent.copy(alpha = 0.18f),
+                                shape = RoundedCornerShape(50)
+                            ) {
+                                Text(
+                                    text = badge,
+                                    color = palette.accent,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                )
+                            }
                         }
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,

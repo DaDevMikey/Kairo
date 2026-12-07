@@ -17,9 +17,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -45,6 +47,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,6 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -96,6 +101,12 @@ internal fun MainDrawerContent(
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     var showDrawerSearch by remember { mutableStateOf(false) }
     var drawerSearchQuery by remember { mutableStateOf("") }
+    val searchFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(showDrawerSearch) {
+        if (showDrawerSearch) {
+            runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
 
     ModalDrawerSheet(
         drawerShape = if (oneUi) RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp) else DrawerDefaults.shape,
@@ -145,15 +156,32 @@ internal fun MainDrawerContent(
                             value = drawerSearchQuery,
                             onValueChange = { drawerSearchQuery = it },
                             hint = stringResource(R.string.drawer_search_placeholder),
-                            modifier = Modifier.padding(bottom = 10.dp)
+                            modifier = Modifier
+                                .padding(bottom = 10.dp)
+                                .focusRequester(searchFocusRequester)
                         )
                     } else {
                         OutlinedTextField(
                             value = drawerSearchQuery,
                             onValueChange = { drawerSearchQuery = it },
                             placeholder = { Text(stringResource(R.string.drawer_search_placeholder), color = onSurfaceVariant) },
+                            trailingIcon = if (drawerSearchQuery.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { drawerSearchQuery = "" }) {
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = stringResource(R.string.drawer_clear_search_cd),
+                                            tint = onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                    }
+                                }
+                            } else null,
                             singleLine = true,
-                            modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 10.dp)
+                                .focusRequester(searchFocusRequester),
                             shape = kairoCornerShape(16.dp)
                         )
                     }
@@ -357,12 +385,15 @@ internal fun MainDrawerContent(
                                         onCloseDrawer()
                                         onExportSavedChat(chat, ExportFormat.MARKDOWN)
                                     },
-                                    modifier = Modifier.size(30.dp)
+                                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                                 ) {
-                                    Icon(Icons.Default.FileDownload, contentDescription = stringResource(R.string.export_chat_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.FileDownload, contentDescription = stringResource(R.string.export_chat_cd), tint = onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 }
-                                IconButton(onClick = { onRequestDeleteChat(chat) }, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.delete_chat_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
+                                IconButton(
+                                    onClick = { onRequestDeleteChat(chat) },
+                                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                                ) {
+                                    Icon(Icons.Default.DeleteOutline, contentDescription = stringResource(R.string.delete_chat_cd), tint = onSurfaceVariant, modifier = Modifier.size(18.dp))
                                 }
                             }
                         }
@@ -384,7 +415,18 @@ internal fun MainDrawerContent(
                     onCloseDrawer()
                     onOpenSettings()
                 }) {
-                    Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_cd), tint = onSurface)
+                    Box {
+                        Icon(Icons.Default.Settings, contentDescription = stringResource(R.string.settings_cd), tint = onSurface)
+                        if (state.pluginUpdates.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFF81C995))
+                            )
+                        }
+                    }
                 }
             }
         }

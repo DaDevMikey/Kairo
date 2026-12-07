@@ -1,0 +1,3 @@
+-keep class com.damanmikey.kairo.powerpack.PowerPackPluginService { *; }
+-keep class com.damanmikey.kairo.powerpack.PowerAccessibilityService { *; }
+-keep class com.damanmikey.kairo.powerpack.PowerPackActivity { *; }
