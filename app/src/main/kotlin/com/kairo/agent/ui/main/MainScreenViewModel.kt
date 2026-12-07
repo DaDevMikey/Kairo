@@ -27,8 +27,10 @@ import com.kairo.agent.engine.ModelAvailability
 import com.kairo.agent.ui.components.isWarningKeySuppressed
 import com.kairo.agent.ui.components.toolConfirmationWarningKey
 import com.kairo.agent.update.GitHubReleaseNote
+import com.kairo.agent.update.PluginUpdateInfo
 import com.kairo.agent.update.UpdateCheckResult
 import com.kairo.agent.update.UpdateChecker
+import com.kairo.agent.update.shouldRunBackgroundPluginCheck
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,6 +80,9 @@ data class GemmAHomeState(
     val healthConnectGranted: Boolean = false,
     val updateStatus: UpdateCheckResult? = null,
     val isCheckingUpdates: Boolean = false,
+    val pluginUpdates: Map<String, PluginUpdateInfo> = emptyMap(),
+    val isCheckingPluginUpdates: Boolean = false,
+    val lastPluginCheckWasUpToDate: Boolean = false,
     val releaseNotes: List<GitHubReleaseNote> = emptyList(),
     val isLoadingReleaseNotes: Boolean = false,
     val releaseNotesError: String? = null,
@@ -106,6 +111,7 @@ class MainScreenViewModel(
 
     private var activeJob: Job? = null
     private var activeSessionId: String = java.util.UUID.randomUUID().toString()
+    private var hasCheckedPluginsThisSession: Boolean = false
 
     init {
         refreshStatus()
@@ -115,6 +121,7 @@ class MainScreenViewModel(
         if (_state.value.settings.checkUpdatesOnStartup) {
             checkForUpdates(isStartup = true)
         }
+        maybeCheckPluginUpdates(isStartup = true)
         com.kairo.agent.remote.KairoRemoteBridge.submitPrompt = { prompt ->
             viewModelScope.launch { sendPrompt(prompt) }
         }
@@ -212,6 +219,57 @@ class MainScreenViewModel(
                 result
             }
             _state.update { it.copy(isCheckingUpdates = false, updateStatus = finalResult) }
+        }
+    }
+
+    fun maybeCheckPluginUpdates(isStartup: Boolean = false) {
+        val checker = updateChecker ?: return
+        val currentSettings = _state.value.settings
+        if (isStartup && hasCheckedPluginsThisSession) return
+        val minInterval = if (isStartup) {
+            UpdateChecker.PLUGIN_STARTUP_DEDUPE_MS
+        } else {
+            UpdateChecker.PLUGIN_AUTO_CHECK_INTERVAL_MS
+        }
+        if (!shouldRunBackgroundPluginCheck(
+                autoCheckEnabled = currentSettings.autoCheckPluginUpdates,
+                hasPlugins = checker.hasInstalledPlugins(),
+                lastCheckMs = currentSettings.lastPluginUpdateCheckMs,
+                nowMs = System.currentTimeMillis(),
+                minIntervalMs = minInterval
+            )
+        ) {
+            return
+        }
+        hasCheckedPluginsThisSession = true
+        checkPluginUpdates(isBackground = true)
+    }
+
+    fun checkPluginUpdates(isBackground: Boolean = false) {
+        val checker = updateChecker ?: return
+        if (_state.value.isCheckingPluginUpdates) return
+        viewModelScope.launch {
+            _state.update {
+                it.copy(
+                    isCheckingPluginUpdates = true,
+                    lastPluginCheckWasUpToDate = if (isBackground) it.lastPluginCheckWasUpToDate else false
+                )
+            }
+            val found = checker.checkInstalledPluginUpdates()
+            val nowMs = System.currentTimeMillis()
+            val updatedSettings = _state.value.settings.copy(lastPluginUpdateCheckMs = nowMs)
+            settingsStore?.save(updatedSettings)
+            if (isBackground && found.isNotEmpty()) {
+                checker.notifyPluginUpdates(found)
+            }
+            _state.update {
+                it.copy(
+                    settings = updatedSettings,
+                    pluginUpdates = found.associateBy { upd -> upd.packageName },
+                    isCheckingPluginUpdates = false,
+                    lastPluginCheckWasUpToDate = !isBackground && found.isEmpty()
+                )
+            }
         }
     }
 
@@ -358,7 +416,8 @@ class MainScreenViewModel(
                     )
                 },
                 isGenerating = false,
-                statusDetail = null
+                statusDetail = null,
+                incognitoMode = false
             )
         }
     }
@@ -398,7 +457,8 @@ class MainScreenViewModel(
             it.copy(
                 activeTurns = loadedTurns,
                 isGenerating = false,
-                statusDetail = null
+                statusDetail = null,
+                incognitoMode = false
             )
         }
     }

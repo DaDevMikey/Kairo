@@ -67,6 +67,7 @@ enum class ExternalAccessKind {
     UPDATE_CHECK,
     ONLINE_RELEASE_NOTES,
     PLUGIN_UPDATES,
+    PLUGIN_AUTO_UPDATE_TOGGLE,
     APK_DOWNLOAD,
     STARTUP_UPDATE_TOGGLE,
     MCP_CONNECTION,
@@ -114,7 +115,8 @@ fun requestExternalAccessOrRun(
     request: ExternalAccessRequest,
     onShowDialog: (ExternalAccessRequest) -> Unit
 ) {
-    val canSuppress = request.kind != ExternalAccessKind.STARTUP_UPDATE_TOGGLE
+    val canSuppress = request.kind != ExternalAccessKind.STARTUP_UPDATE_TOGGLE &&
+        request.kind != ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE
     if (canSuppress && isExternalWarningSuppressed(context, request.kind.name)) {
         request.onConfirm()
     } else {
@@ -138,7 +140,8 @@ fun ExternalAccessWarningDialog(
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val linkCopiedMsg = stringResource(R.string.link_copied_toast)
-    val allowSuppress = request.kind != ExternalAccessKind.STARTUP_UPDATE_TOGGLE
+    val allowSuppress = request.kind != ExternalAccessKind.STARTUP_UPDATE_TOGGLE &&
+        request.kind != ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE
     var dontShowAgain by remember(request) { mutableStateOf(false) }
 
     LaunchedEffect(request) {
@@ -152,6 +155,7 @@ fun ExternalAccessWarningDialog(
         ExternalAccessKind.UPDATE_CHECK -> R.string.ext_warn_update_title to R.string.ext_warn_update_body
         ExternalAccessKind.ONLINE_RELEASE_NOTES -> R.string.ext_warn_release_notes_title to R.string.ext_warn_release_notes_body
         ExternalAccessKind.PLUGIN_UPDATES -> R.string.ext_warn_plugin_updates_title to R.string.ext_warn_plugin_updates_body
+        ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE -> R.string.ext_warn_plugin_auto_title to R.string.ext_warn_plugin_auto_body
         ExternalAccessKind.APK_DOWNLOAD -> R.string.ext_warn_apk_download_title to R.string.ext_warn_apk_download_body
         ExternalAccessKind.STARTUP_UPDATE_TOGGLE -> R.string.ext_warn_startup_title to R.string.ext_warn_startup_body
         ExternalAccessKind.MCP_CONNECTION -> R.string.ext_warn_mcp_title to R.string.ext_warn_mcp_body

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -64,6 +65,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kairo.agent.R
@@ -127,23 +129,23 @@ internal fun ConversationTurnItem(
                     modifier = Modifier.size(140.dp).clip(kairoCornerShape(16.dp))
                 )
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
                 IconButton(
                     onClick = {
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onReusePrompt()
                     },
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                 ) {
-                    Icon(Icons.Default.Replay, contentDescription = stringResource(R.string.reuse_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.Replay, contentDescription = stringResource(R.string.reuse_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
                 IconButton(
                     onClick = {
                         copyTextToClipboard(context, "Kairo Prompt", turn.prompt, promptCopiedMsg)
                     },
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                 ) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.copy_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(14.dp))
+                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.copy_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
                 }
                 Surface(color = palette.pill, shape = kairoCornerShape(20.dp), modifier = Modifier.widthIn(max = 280.dp)) {
                     SelectionContainer {
@@ -230,10 +232,13 @@ internal fun ConversationTurnItem(
             Box {
                 Box(
                     modifier = sparkleModifier
+                        .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
                         .clip(CircleShape)
                         .then(
                             if (!turn.isStreaming && turn.response.isNotEmpty()) {
                                 Modifier.combinedClickable(
+                                    role = Role.Button,
+                                    onClickLabel = stringResource(R.string.sparkle_menu_cd),
                                     onClick = { dismissTipAndOpenMenu() },
                                     onLongClick = {
                                         Toast.makeText(context, sparkleTipToast, Toast.LENGTH_SHORT).show()
@@ -243,7 +248,8 @@ internal fun ConversationTurnItem(
                                 Modifier
                             }
                         )
-                        .padding(2.dp)
+                        .padding(6.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     GemmASparkleIcon(size = 22.dp, isAnimating = turn.isStreaming)
                 }

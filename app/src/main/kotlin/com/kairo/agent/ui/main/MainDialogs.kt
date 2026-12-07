@@ -1,7 +1,5 @@
 package com.kairo.agent.ui.main
 
-import android.content.Context
-import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -31,9 +29,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -43,7 +39,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kairo.agent.R
 import com.kairo.agent.data.CustomMacro
 import com.kairo.agent.data.LocaleHelper
@@ -51,6 +46,7 @@ import com.kairo.agent.data.PluginCategory
 import com.kairo.agent.data.PluginManager
 import com.kairo.agent.data.normalizeMacroTrigger
 import com.kairo.agent.ui.components.RichResponseText
+import com.kairo.agent.ui.components.rememberPluginRevision
 import com.kairo.agent.ui.theme.LocalKairoPalette
 
 val KairoLanguages = listOf(
@@ -71,23 +67,10 @@ fun AppLanguagePickerRow(
     val palette = LocalKairoPalette.current
     val resolvedAccent = if (accentColor == Color.Unspecified) palette.accent else accentColor
     var pendingChoice by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var pluginRevision by remember { mutableIntStateOf(0) }
-
-    LifecycleResumeEffect(Unit) {
-        pluginRevision++
-        onPauseOrDispose { }
-    }
-
-    DisposableEffect(context) {
-        val prefs = context.getSharedPreferences(PluginManager.PREFS, Context.MODE_PRIVATE)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            pluginRevision++
-        }
-        prefs.registerOnSharedPreferenceChangeListener(listener)
-        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
-    }
+    val pluginRevision = rememberPluginRevision()
 
     pendingChoice?.let { (code, label) ->
+        val needsRecreate = code != selectedAppLang
         AlertDialog(
             onDismissRequest = { pendingChoice = null },
             containerColor = palette.surface,
@@ -99,14 +82,18 @@ fun AppLanguagePickerRow(
                 Button(onClick = {
                     pendingChoice = null
                     onSelectAppAndModelLang(code, code)
-                    LocaleHelper.applyAppLanguage(context, code, recreateActivity = true)
+                    if (needsRecreate) {
+                        LocaleHelper.applyAppLanguage(context, code, recreateActivity = true)
+                    }
                 }) { Text(stringResource(R.string.model_lang_yes, label)) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     pendingChoice = null
                     onSelectAppAndModelLang(code, selectedModelLang)
-                    LocaleHelper.applyAppLanguage(context, code, recreateActivity = true)
+                    if (needsRecreate) {
+                        LocaleHelper.applyAppLanguage(context, code, recreateActivity = true)
+                    }
                 }) {
                     Text(stringResource(R.string.model_lang_keep), color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -140,7 +127,11 @@ fun AppLanguagePickerRow(
             languages.forEach { (code, label) ->
                 FilterChip(
                     selected = selectedAppLang == code,
-                    onClick = { pendingChoice = code to label },
+                    onClick = {
+                        if (code != selectedAppLang || code != selectedModelLang) {
+                            pendingChoice = code to label
+                        }
+                    },
                     label = { Text(label) }
                 )
             }

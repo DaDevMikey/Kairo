@@ -40,7 +40,9 @@ enum class PluginScope(val key: String, val label: String) {
 data class PluginToolSpec(
     val name: String,
     val description: String,
-    val argsSchemaHint: String = "{}"
+    val argsSchemaHint: String = "{}",
+    val scopes: Set<PluginScope> = emptySet(),
+    val confirmationKind: String? = null
 )
 
 data class KairoPlugin(
@@ -66,7 +68,8 @@ data class KairoPlugin(
     val tools: List<PluginToolSpec> = emptyList(),
     val requestedScopes: Set<PluginScope> = emptySet(),
     val serviceClassName: String? = null,
-    val uiEngine: String? = null
+    val uiEngine: String? = null,
+    val configActivityClassName: String? = null
 ) {
     val category: PluginCategory
         get() = PluginCategory.fromType(type)
@@ -107,12 +110,22 @@ internal fun parsePluginToolsJson(
                     val obj = arr.optJSONObject(i) ?: continue
                     val n = normalizePluginToolName(obj.optString("name"))
                     if (n.isBlank()) continue
+                    val kindHint = obj.optString("kind")
+                        .ifBlank { obj.optString("confirmation") }
+                        .trim()
+                        .lowercase()
+                        .takeIf { it.isNotBlank() }
+                    val toolScopes = parsePluginScopes(
+                        obj.optString("scopes").ifBlank { obj.optString("scope") }
+                    )
                     add(
                         PluginToolSpec(
                             name = n,
                             description = obj.optString("desc").ifBlank { obj.optString("description") }
                                 .ifBlank { "Plugin tool `$n`" },
-                            argsSchemaHint = obj.optString("args").ifBlank { "{}" }
+                            argsSchemaHint = obj.optString("args").ifBlank { "{}" },
+                            scopes = toolScopes,
+                            confirmationKind = kindHint
                         )
                     )
                 }
@@ -138,6 +151,15 @@ internal fun normalizePluginToolName(raw: String): String =
         .lowercase()
         .replace(Regex("""[^a-z0-9_]+"""), "_")
         .trim('_')
+
+internal fun resolvePluginActivityClassName(packageName: String, rawActivity: String?): String? {
+    val trimmed = rawActivity?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return when {
+        trimmed.startsWith(".") -> "$packageName$trimmed"
+        trimmed.contains('.') -> trimmed
+        else -> "$packageName.$trimmed"
+    }
+}
 
 /**
  * Discovers standalone Kairo plugin APKs via PackageManager intent queries
@@ -197,7 +219,8 @@ object PluginManager {
                 fallbackLabel = act.loadLabel(pm).toString(),
                 meta = meta,
                 hostSha256 = hostSha256,
-                serviceClassName = null
+                serviceClassName = null,
+                fallbackConfigActivityClassName = if (act.exported) act.name else null
             )
         }
         return (fromServices + fromActivities).distinctBy { it.packageName }
@@ -209,7 +232,8 @@ object PluginManager {
         fallbackLabel: String,
         meta: Bundle,
         hostSha256: String?,
-        serviceClassName: String?
+        serviceClassName: String?,
+        fallbackConfigActivityClassName: String? = null
     ): KairoPlugin? {
         val type = meta.getString("kairo.plugin.type") ?: return null
         val category = PluginCategory.fromType(type)
@@ -266,7 +290,11 @@ object PluginManager {
             tools = parsedTools,
             requestedScopes = requestedScopes,
             serviceClassName = serviceClassName,
-            uiEngine = meta.getString("kairo.plugin.ui_engine")
+            uiEngine = meta.getString("kairo.plugin.ui_engine"),
+            configActivityClassName = resolvePluginActivityClassName(
+                packageName = packageName,
+                rawActivity = meta.getString("kairo.plugin.config_activity")
+            ) ?: fallbackConfigActivityClassName
         )
     }
 
@@ -344,5 +372,40 @@ object PluginManager {
     fun getActiveThemePlugin(context: Context): KairoPlugin? {
         val pkg = getEnabledThemePackage(context) ?: return null
         return discoverPlugins(context).firstOrNull { it.packageName == pkg && it.category == PluginCategory.THEME }
+    }
+
+    /**
+     * Resolves an exported configure/settings Activity for [plugin] using `kairo.plugin.config_activity`
+     * metadata first and falling back to [PackageManager.getLaunchIntentForPackage].
+     */
+    fun resolveConfigureIntent(context: Context, plugin: KairoPlugin): Intent? {
+        val pm = context.packageManager
+        val explicitClass = plugin.configActivityClassName
+        if (!explicitClass.isNullOrBlank()) {
+            val explicitIntent = Intent().apply {
+                setClassName(plugin.packageName, explicitClass)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            val resolved = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.resolveActivity(explicitIntent, PackageManager.ResolveInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.resolveActivity(explicitIntent, 0)
+            }
+            if (resolved?.activityInfo?.exported == true) {
+                return explicitIntent
+            }
+        }
+        return pm.getLaunchIntentForPackage(plugin.packageName)?.apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    fun launchPluginConfigureActivity(context: Context, plugin: KairoPlugin): Boolean {
+        val intent = resolveConfigureIntent(context, plugin) ?: return false
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrDefault(false)
     }
 }

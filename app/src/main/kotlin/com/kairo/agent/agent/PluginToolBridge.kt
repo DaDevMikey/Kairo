@@ -1,9 +1,11 @@
 package com.kairo.agent.agent
 
+import android.annotation.SuppressLint
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
@@ -152,6 +154,28 @@ object PluginToolBridge {
                             )
                         )
                     }
+
+                    override fun onBindingDied(name: ComponentName?) {
+                        finishOnce(
+                            AgentActionResult(
+                                executed = true,
+                                summary = "${plugin.name} binding died",
+                                resultData = "Plugin service connection died unexpectedly.",
+                                success = false
+                            )
+                        )
+                    }
+
+                    override fun onNullBinding(name: ComponentName?) {
+                        finishOnce(
+                            AgentActionResult(
+                                executed = true,
+                                summary = "${plugin.name} returned null binder",
+                                resultData = "${plugin.name} refused IPC binding.",
+                                success = false
+                            )
+                        )
+                    }
                 }
                 connection = conn
                 cont.invokeOnCancellation {
@@ -159,7 +183,7 @@ object PluginToolBridge {
                 }
 
                 val bound = runCatching {
-                    appContext.bindService(bindIntent, conn, Context.BIND_AUTO_CREATE)
+                    appContext.bindService(bindIntent, conn, buildPluginBindFlags())
                 }.getOrDefault(false)
                 if (!bound) {
                     finishOnce(
@@ -182,3 +206,11 @@ object PluginToolBridge {
         )
     }
 }
+
+@SuppressLint("InlinedApi")
+internal fun buildPluginBindFlags(sdkInt: Int = Build.VERSION.SDK_INT): Int =
+    if (sdkInt >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        Context.BIND_AUTO_CREATE or Context.BIND_ALLOW_ACTIVITY_STARTS
+    } else {
+        Context.BIND_AUTO_CREATE
+    }

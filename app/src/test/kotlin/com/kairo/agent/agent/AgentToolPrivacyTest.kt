@@ -1,5 +1,10 @@
 package com.kairo.agent.agent
 
+import android.content.Context
+import android.os.Build
+import com.kairo.agent.data.KairoPlugin
+import com.kairo.agent.data.PluginScope
+import com.kairo.agent.data.PluginToolSpec
 import com.kairo.agent.ui.components.ExternalAccessKind
 import com.kairo.agent.ui.components.addSuppressedWarningKey
 import com.kairo.agent.ui.components.extractDisplayHost
@@ -63,5 +68,65 @@ class AgentToolPrivacyTest {
         assertTrue(isWarningKeySuppressed(withTools, internetKey))
         assertFalse(isWarningKeySuppressed(withTools, ExternalAccessKind.EXTERNAL_LINK.name))
         assertFalse(isWarningKeySuppressed(withTools, appKey))
+    }
+
+    @Test
+    fun `plugin tool confirmation distinguishes device actions from internet actions accurately`() {
+        val powerPack = KairoPlugin(
+            packageName = "com.damanmikey.kairo.powerpack",
+            name = "Kairo Power Pack",
+            description = "Power tools",
+            type = "addon",
+            requestedScopes = setOf(PluginScope.READ_DEVICE, PluginScope.INTERNET, PluginScope.UI_ACTIONS)
+        )
+
+        assertEquals(
+            ToolConfirmationKind.DEVICE_ACTION,
+            classifyPluginToolConfirmation(powerPack, PluginToolSpec("power_shell", "Run sh/su command"))
+        )
+        assertEquals(
+            ToolConfirmationKind.DEVICE_ACTION,
+            classifyPluginToolConfirmation(powerPack, PluginToolSpec("power_python", "Run local python3"))
+        )
+        assertEquals(
+            ToolConfirmationKind.DEVICE_ACTION,
+            classifyPluginToolConfirmation(powerPack, PluginToolSpec("power_brightness", "Adjust screen brightness"))
+        )
+        assertEquals(
+            ToolConfirmationKind.DEVICE_ACTION,
+            classifyPluginToolConfirmation(powerPack, PluginToolSpec("power_ui_tap", "Tap UI element"))
+        )
+        assertEquals(
+            ToolConfirmationKind.DEVICE_ACTION,
+            classifyPluginToolConfirmation(powerPack, PluginToolSpec("power_ui_global", "Trigger global action"))
+        )
+        assertEquals(
+            ToolConfirmationKind.INTERNET_CONNECTION,
+            classifyPluginToolConfirmation(powerPack, PluginToolSpec("power_release_check", "Fetch latest GitHub releases"))
+        )
+        assertEquals(
+            ToolConfirmationKind.INTERNET_CONNECTION,
+            classifyPluginToolConfirmation(
+                powerPack,
+                PluginToolSpec("custom_tool", "Any description", scopes = setOf(PluginScope.INTERNET))
+            )
+        )
+        assertEquals(
+            ToolConfirmationKind.EXTERNAL_APP,
+            classifyPluginToolConfirmation(
+                powerPack,
+                PluginToolSpec("launch_docs", "Opens docs", confirmationKind = "external_app")
+            )
+        )
+    }
+
+    @Test
+    fun `plugin bind flags include BIND_ALLOW_ACTIVITY_STARTS on API 34 plus`() {
+        val flags33 = buildPluginBindFlags(Build.VERSION_CODES.TIRAMISU)
+        val flags34 = buildPluginBindFlags(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+
+        assertEquals(Context.BIND_AUTO_CREATE, flags33)
+        assertTrue((flags34 and Context.BIND_AUTO_CREATE) != 0)
+        assertTrue((flags34 and Context.BIND_ALLOW_ACTIVITY_STARTS) != 0)
     }
 }

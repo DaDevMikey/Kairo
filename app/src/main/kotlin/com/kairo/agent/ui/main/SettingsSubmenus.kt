@@ -1,6 +1,5 @@
 package com.kairo.agent.ui.main
 
-import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.widget.Toast
@@ -19,6 +18,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Policy
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Checkbox
@@ -79,6 +81,7 @@ import com.kairo.agent.ui.theme.LocalActiveThemePackage
 import com.kairo.agent.ui.theme.LocalKairoPalette
 import com.kairo.agent.ui.theme.LocalSesl9Enabled
 import com.kairo.agent.ui.theme.oneUiSurfaceRim
+import com.kairo.agent.update.AppEdition
 import com.kairo.agent.update.PluginUpdateInfo
 import com.kairo.agent.update.UpdateCheckResult
 import com.kairo.agent.update.UpdateChecker
@@ -113,6 +116,12 @@ internal fun EngineSettingsSubmenu(
     var mcpUrlsDraft by remember(settings.mcpServerUrls) { mutableStateOf(settings.mcpServerUrls) }
     var isTestingMcp by remember { mutableStateOf(false) }
     var mcpTestResult by remember { mutableStateOf<String?>(null) }
+    val localDirty = localUrlDraft.trim() != settings.localEndpointUrl ||
+        localModelDraft.trim() != settings.localModelName
+    val cloudDirty = cloudUrlDraft.trim() != settings.cloudEndpointUrl ||
+        cloudModelDraft.trim() != settings.cloudModelName ||
+        cloudKeyDraft.trim() != settings.cloudApiKey
+    val mcpDirty = mcpUrlsDraft.trim() != settings.mcpServerUrls
 
     Surface(
         color = palette.surface,
@@ -170,6 +179,13 @@ internal fun EngineSettingsSubmenu(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (localDirty) {
+                    Text(
+                        text = stringResource(R.string.settings_unsaved_hint),
+                        color = warningColor,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
                 FilledTonalButton(
                     onClick = {
                         onUpdateSettings(
@@ -182,7 +198,10 @@ internal fun EngineSettingsSubmenu(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(stringResource(R.string.btn_save))
+                    Text(
+                        if (localDirty) stringResource(R.string.btn_save_changes)
+                        else stringResource(R.string.btn_save)
+                    )
                 }
             }
 
@@ -222,6 +241,13 @@ internal fun EngineSettingsSubmenu(
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (cloudDirty) {
+                    Text(
+                        text = stringResource(R.string.settings_unsaved_hint),
+                        color = warningColor,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
@@ -236,7 +262,10 @@ internal fun EngineSettingsSubmenu(
                         },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text(stringResource(R.string.btn_save))
+                        Text(
+                            if (cloudDirty) stringResource(R.string.btn_save_changes)
+                            else stringResource(R.string.btn_save)
+                        )
                     }
                     OutlinedButton(
                         onClick = { onUpdateSettings(settings.copy(backendMode = EngineBackendMode.AUTO)) },
@@ -278,6 +307,13 @@ internal fun EngineSettingsSubmenu(
                 maxLines = 4,
                 modifier = Modifier.fillMaxWidth()
             )
+            if (mcpDirty) {
+                Text(
+                    text = stringResource(R.string.settings_unsaved_hint),
+                    color = warningColor,
+                    style = MaterialTheme.typography.labelSmall
+                )
+            }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilledTonalButton(
                     onClick = {
@@ -286,7 +322,10 @@ internal fun EngineSettingsSubmenu(
                     },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(stringResource(R.string.btn_save))
+                    Text(
+                        if (mcpDirty) stringResource(R.string.btn_save_changes)
+                        else stringResource(R.string.btn_save)
+                    )
                 }
                 val foundFmt = stringResource(R.string.settings_mcp_result)
                 val errFmt = stringResource(R.string.settings_mcp_error)
@@ -351,7 +390,8 @@ internal fun AssistantSettingsSubmenu(
     wakeWordEnabled: Boolean,
     onUpdateSettings: (AgentSettings) -> Unit,
     onToggleWakeWord: (Boolean) -> Unit,
-    onManageMacros: () -> Unit
+    onManageMacros: () -> Unit,
+    onOpenAssistantSettings: () -> Unit = {}
 ) {
     val palette = LocalKairoPalette.current
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
@@ -376,6 +416,11 @@ internal fun AssistantSettingsSubmenu(
                 Icon(Icons.Default.Bolt, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.macros_settings_btn, macrosCount), color = palette.accent)
+            }
+            OutlinedButton(onClick = onOpenAssistantSettings, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.btn_set_digital_assistant), color = palette.accent)
             }
         }
     }
@@ -660,11 +705,15 @@ internal fun PluginsSettingsSubmenu(
     plugins: List<KairoPlugin>,
     pluginRevision: Int,
     pluginUpdates: Map<String, PluginUpdateInfo>,
+    autoCheckPluginUpdates: Boolean,
     isCheckingPluginUpdates: Boolean,
     pluginUpdateStatusMsg: String?,
     downloadingPluginPkg: String?,
+    onToggleAutoCheckPluginUpdates: (Boolean) -> Unit,
     onCheckPluginUpdates: () -> Unit,
     onTogglePlugin: (KairoPlugin, Boolean) -> Unit,
+    onOpenPluginConfigure: (KairoPlugin) -> Unit,
+    onOpenPluginRelease: (PluginUpdateInfo) -> Unit,
     onDownloadPluginUpdate: (KairoPlugin, PluginUpdateInfo) -> Unit,
     onTogglePluginScope: (KairoPlugin, PluginScope, Boolean) -> Unit,
     onOpenUrl: (String) -> Unit
@@ -673,6 +722,7 @@ internal fun PluginsSettingsSubmenu(
     val palette = LocalKairoPalette.current
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val dividerColor = MaterialTheme.colorScheme.outlineVariant
     val successColor = Color(0xFF81C995)
     val warningColor = Color(0xFFFFB74D)
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
@@ -702,6 +752,10 @@ internal fun PluginsSettingsSubmenu(
                         enabled = !isCheckingPluginUpdates,
                         onClick = onCheckPluginUpdates
                     ) {
+                        if (isCheckingPluginUpdates) {
+                            CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(6.dp))
+                        }
                         Text(
                             if (isCheckingPluginUpdates) stringResource(R.string.plugin_checking_updates)
                             else stringResource(R.string.plugin_check_updates),
@@ -710,8 +764,42 @@ internal fun PluginsSettingsSubmenu(
                     }
                 }
             }
-            pluginUpdateStatusMsg?.let { msg ->
-                Text(msg, color = successColor, style = MaterialTheme.typography.bodySmall)
+            SettingsToggleRow(
+                title = stringResource(R.string.plugin_auto_check_title),
+                subtitle = stringResource(R.string.plugin_auto_check_sub),
+                checked = autoCheckPluginUpdates,
+                onCheckedChange = onToggleAutoCheckPluginUpdates,
+                inCard = false
+            )
+            if (pluginUpdates.isNotEmpty()) {
+                Surface(
+                    color = successColor.copy(alpha = 0.14f),
+                    shape = kairoCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.NewReleases,
+                            contentDescription = null,
+                            tint = successColor,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Text(
+                            text = stringResource(R.string.plugin_updates_banner_fmt, pluginUpdates.size),
+                            color = successColor,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            } else {
+                pluginUpdateStatusMsg?.let { msg ->
+                    Text(msg, color = successColor, style = MaterialTheme.typography.bodySmall)
+                }
             }
             if (plugins.isEmpty()) {
                 Text(
@@ -728,20 +816,32 @@ internal fun PluginsSettingsSubmenu(
                 grouped.forEach { (category, categoryTitle) ->
                     val items = plugins.filter { it.category == category }
                     if (items.isNotEmpty()) {
+                        HorizontalDivider(color = dividerColor)
                         Text(
                             text = "$categoryTitle (${items.size})",
                             color = onSurfaceVariant,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
-                        items.forEach { plugin ->
+                        items.forEachIndexed { idx, plugin ->
                             val otherPluginEnabled = remember(plugin.packageName, pluginRevision) {
                                 PluginManager.isPluginEnabled(ctx, plugin)
+                            }
+                            val isEnabled = if (plugin.category == PluginCategory.THEME) {
+                                activeThemePackage == plugin.packageName
+                            } else {
+                                otherPluginEnabled
+                            }
+                            val missingScopes = remember(plugin.packageName, pluginRevision) {
+                                PluginManager.getMissingScopes(ctx, plugin)
+                            }
+                            val canConfigure = remember(plugin.packageName, pluginRevision) {
+                                PluginManager.resolveConfigureIntent(ctx, plugin) != null
                             }
                             val updateInfo = pluginUpdates[plugin.packageName]
                             Column(
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -793,11 +893,21 @@ internal fun PluginsSettingsSubmenu(
                                     }
                                     Switch(
                                         label = plugin.name,
-                                        checked = if (plugin.category == PluginCategory.THEME) activeThemePackage == plugin.packageName else otherPluginEnabled,
+                                        checked = isEnabled,
                                         onCheckedChange = { checked -> onTogglePlugin(plugin, checked) }
                                     )
                                 }
-                                if (plugin.category == PluginCategory.ADDON && otherPluginEnabled && (plugin.tools.isNotEmpty() || plugin.requestedScopes.isNotEmpty())) {
+                                if (canConfigure) {
+                                    OutlinedButton(
+                                        onClick = { onOpenPluginConfigure(plugin) },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.accent)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.plugin_open_configure_btn), color = palette.accent)
+                                    }
+                                }
+                                if (plugin.category == PluginCategory.ADDON && isEnabled && (plugin.tools.isNotEmpty() || plugin.requestedScopes.isNotEmpty())) {
                                     Surface(color = palette.bg, shape = kairoCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
                                         Column(
                                             modifier = Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
@@ -807,6 +917,13 @@ internal fun PluginsSettingsSubmenu(
                                                 Text(
                                                     text = stringResource(R.string.plugin_tools_fmt, plugin.tools.joinToString(", ") { "/${it.name}" }),
                                                     color = palette.accent,
+                                                    style = MaterialTheme.typography.labelSmall
+                                                )
+                                            }
+                                            if (missingScopes.isNotEmpty()) {
+                                                Text(
+                                                    text = stringResource(R.string.plugin_missing_scopes_hint),
+                                                    color = warningColor,
                                                     style = MaterialTheme.typography.labelSmall
                                                 )
                                             }
@@ -842,27 +959,72 @@ internal fun PluginsSettingsSubmenu(
                                     }
                                 }
                                 if (updateInfo != null) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    Surface(
+                                        color = palette.bg,
+                                        shape = kairoCornerShape(12.dp),
+                                        modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(
-                                            stringResource(R.string.plugin_update_available, updateInfo.latestVersion),
-                                            color = successColor,
-                                            style = MaterialTheme.typography.bodySmall
-                                        )
-                                        FilledTonalButton(
-                                            enabled = downloadingPluginPkg != plugin.packageName,
-                                            onClick = { onDownloadPluginUpdate(plugin, updateInfo) }
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Text(
-                                                if (downloadingPluginPkg == plugin.packageName) "..."
-                                                else stringResource(R.string.plugin_update_btn)
+                                                stringResource(R.string.plugin_update_available, updateInfo.latestVersion),
+                                                color = successColor,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = FontWeight.SemiBold
                                             )
+                                            val canDirectDownload = AppEdition.allowInAppApkDownload && !updateInfo.apkUrl.isNullOrBlank()
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                if (canDirectDownload) {
+                                                    FilledTonalButton(
+                                                        enabled = downloadingPluginPkg != plugin.packageName,
+                                                        onClick = { onDownloadPluginUpdate(plugin, updateInfo) },
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(
+                                                            if (downloadingPluginPkg == plugin.packageName) "..."
+                                                            else stringResource(R.string.plugin_update_btn)
+                                                        )
+                                                    }
+                                                    OutlinedButton(
+                                                        onClick = { onOpenPluginRelease(updateInfo) },
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.accent)
+                                                        Spacer(Modifier.width(4.dp))
+                                                        Text(stringResource(R.string.plugin_update_github_short_btn), color = palette.accent)
+                                                    }
+                                                } else {
+                                                    FilledTonalButton(
+                                                        onClick = { onOpenPluginRelease(updateInfo) },
+                                                        modifier = Modifier.weight(1f)
+                                                    ) {
+                                                        Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
+                                                        Spacer(Modifier.width(6.dp))
+                                                        Text(stringResource(R.string.plugin_update_github_btn))
+                                                    }
+                                                    if (canConfigure) {
+                                                        OutlinedButton(
+                                                            onClick = { onOpenPluginConfigure(plugin) },
+                                                            modifier = Modifier.weight(1f)
+                                                        ) {
+                                                            Text(stringResource(R.string.plugin_open_plugin_btn), color = palette.accent)
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
                                     }
                                 }
+                            }
+                            if (idx < items.lastIndex) {
+                                HorizontalDivider(color = dividerColor.copy(alpha = 0.5f))
                             }
                         }
                     }

@@ -16,20 +16,11 @@
 
 package com.kairo.agent.ui.theme
 
-import android.os.Build
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.content.SharedPreferences
-import androidx.core.content.ContextCompat
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import android.os.Build
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginManager
+import com.kairo.agent.ui.components.rememberPluginRevision
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -38,6 +29,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -58,32 +50,10 @@ val LocalActiveThemePackage = staticCompositionLocalOf<String?> { null }
 @Composable
 private fun rememberActiveThemePlugin(): KairoPlugin? {
     val context = LocalContext.current.applicationContext
-    var plugin by remember(context) { mutableStateOf(PluginManager.getActiveThemePlugin(context)) }
-    DisposableEffect(context) {
-        val preferences = context.getSharedPreferences(PluginManager.PREFS, Context.MODE_PRIVATE)
-        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
-            plugin = PluginManager.getActiveThemePlugin(context)
-        }
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                plugin = PluginManager.getActiveThemePlugin(context)
-            }
-        }
-        preferences.registerOnSharedPreferenceChangeListener(listener)
-        ContextCompat.registerReceiver(context, receiver, IntentFilter().apply {
-            addAction(Intent.ACTION_PACKAGE_ADDED)
-            addAction(Intent.ACTION_PACKAGE_REMOVED)
-            addAction(Intent.ACTION_PACKAGE_CHANGED)
-            addDataScheme("package")
-        }, ContextCompat.RECEIVER_NOT_EXPORTED)
-        // Close the gap between initial discovery and observer registration.
-        plugin = PluginManager.getActiveThemePlugin(context)
-        onDispose {
-            preferences.unregisterOnSharedPreferenceChangeListener(listener)
-            context.unregisterReceiver(receiver)
-        }
+    val revision = rememberPluginRevision()
+    return remember(context, revision) {
+        PluginManager.getActiveThemePlugin(context)
     }
-    return plugin
 }
 
 val LocalKairoPalette = staticCompositionLocalOf { KairoPalette() }

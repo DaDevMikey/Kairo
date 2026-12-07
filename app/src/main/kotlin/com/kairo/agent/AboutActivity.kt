@@ -136,7 +136,12 @@ private fun AboutScreen(
 
     if (showLicensesDialog) {
         val bundledLicenses = remember(context) {
-            listOf("licenses/oneui-icons.txt", "licenses/twidget.txt").joinToString("\n\n────────────────────\n\n") { asset ->
+            listOf(
+                "licenses/twidget.txt",
+                "licenses/oneui-icons.txt",
+                "licenses/oneui-design.txt",
+                "licenses/apache-2.0-libraries.txt"
+            ).joinToString("\n\n────────────────────\n\n") { asset ->
                 runCatching {
                     context.assets.open(asset).bufferedReader().use { it.readText().trim() }
                 }.getOrDefault(asset)
@@ -305,6 +310,11 @@ private fun AboutScreen(
                             name = stringResource(R.string.about_credit_damanmikey),
                             role = stringResource(R.string.about_credit_damanmikey_role),
                             onClick = { openUrl("https://damanmikey.me/") }
+                        )
+                        CreditRow(
+                            name = stringResource(R.string.about_credit_twidget),
+                            role = stringResource(R.string.about_credit_twidget_role),
+                            onClick = { openUrl("https://github.com/thatjoshguy67/twidget") }
                         )
                         CreditRow(
                             name = stringResource(R.string.about_credit_joshguy),

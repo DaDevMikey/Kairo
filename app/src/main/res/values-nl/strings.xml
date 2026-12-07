@@ -217,13 +217,15 @@
     <string name="about_title">Over Kairo</string>
     <string name="about_app_name">Kairo</string>
     <string name="about_version">v%1$s • 100%% Op apparaat • Open Source (MIT)</string>
-    <string name="about_summary">Kairo is een privé, lokale Android AI-agent aangedreven door Gemma 4 via Android AICore. Volledig op apparaat zonder cloud-inferentie, met drijvende overlay, schermcontext, spraakinvoer, echte Android-toolaanroepen en standalone APK-plug-ins.</string>
+    <string name="about_summary">Kairo is een privé, lokaal-eerst Android AI-agent aangedreven door Gemma 4 via Android AICore. Draait standaard op het apparaat (met optionele opt-in Cloud-AI), met drijvende overlay, schermcontext, spraakactivatie, echte Android-toolaanroepen en losse plug-ins &amp; extensies.</string>
     <string name="about_credits_title">Credits</string>
     <string name="about_links_title">Links</string>
     <string name="about_credit_damanmikey">DaManMikey</string>
     <string name="about_credit_damanmikey_role">Maker &amp; Hoofdontwikkelaar (damanmikey.me)</string>
-    <string name="about_credit_joshguy">ThatJoshGuy (thatjoshguy67)</string>
-    <string name="about_credit_joshguy_role">Twidget setup-animaties, One UI widget-kern &amp; oneui-icons</string>
+    <string name="about_credit_twidget">Twidget (thatjoshguy67)</string>
+    <string name="about_credit_twidget_role">Setup blur-animaties &amp; One UI Home widget-oppervlaktecontract</string>
+    <string name="about_credit_joshguy">ThatJoshGuy (oneui-icons)</string>
+    <string name="about_credit_joshguy_role">One UI-iconen &amp; vectorbibliotheek (thatjoshguy67/oneui-icons)</string>
     <string name="about_credit_tribalfs">tribalfs</string>
     <string name="about_credit_tribalfs_role">One UI ontwerpsysteemreferentie (oneui-design)</string>
     <string name="about_link_website">Website &amp; Directe Downloads</string>
@@ -516,7 +518,7 @@
     <string name="reuse_prompt_cd">Prompt bewerken &amp; hergebruiken</string>
     <string name="about_link_inapp_sub">Offline inbegrepen • Tik om in Kairo te lezen</string>
     <string name="about_link_licenses">Open-source licenties</string>
-    <string name="about_link_licenses_sub">Twidget &amp; One UI Icons vermeldingen</string>
+    <string name="about_link_licenses_sub">Twidget, One UI Icons, One UI Design &amp; Apache 2.0 vermeldingen</string>
     <string name="about_licenses_title">Open-source licenties</string>
     <string name="settings_warnings_card_title">Waarschuwingen voor uitgaande verbindingen</string>
     <string name="settings_warnings_active">Alle bevestigingsmeldingen staan aan vóór elke externe verbinding.</string>
@@ -550,4 +552,37 @@
     <string name="attach_media_cd">Foto of document bijvoegen</string>
     <string name="attach_image_menu">Foto / Afbeelding</string>
     <string name="attach_document_menu">PDF / Document</string>
+
+    <!-- Plugin Updates, Config Launch, Widgets & QoL -->
+    <string name="plugin_auto_check_title">Automatisch op plug-inupdates controleren</string>
+    <string name="plugin_auto_check_sub">Controleer geconfigureerde plug-ineindpunten periodiek op de achtergrond</string>
+    <string name="ext_warn_plugin_auto_title">Achtergrondcontrole voor plug-ins inschakelen?</string>
+    <string name="ext_warn_plugin_auto_body">Indien ingeschakeld controleert Kairo bij het opstarten of elke 12 uur op plug-inupdates (zoals via api.github.com). Er worden nooit chats of persoonlijke gegevens verzonden.</string>
+    <string name="plugin_updates_banner_fmt">%1$d plug-inupdate(s) beschikbaar</string>
+    <string name="plugin_open_configure_btn">Openen / Configureren</string>
+    <string name="plugin_open_plugin_btn">Plug-in openen ↗</string>
+    <string name="plugin_update_github_btn">Updaten op GitHub ↗</string>
+    <string name="plugin_update_github_short_btn">GitHub ↗</string>
+    <string name="plugin_open_failed_toast">Kan plug-ininstellingen niet openen</string>
+    <string name="plugin_missing_scopes_hint">Geef hieronder vereiste machtigingen voordat tools worden uitgevoerd</string>
+    <string name="settings_cat_plugins_updates_sub">%1$d geïnstalleerd • %2$d update(s) beschikbaar</string>
+    <string name="plugin_update_notif_channel">Plug-inupdates</string>
+    <string name="plugin_update_notif_single_title">Update beschikbaar voor %1$s</string>
+    <string name="plugin_update_notif_single_body">v%1$s → v%2$s is beschikbaar. Tik om te bekijken in Instellingen.</string>
+    <string name="plugin_update_notif_multi_title">%1$d Kairo plug-inupdates beschikbaar</string>
+    <string name="settings_unsaved_hint">Niet-opgeslagen wijzigingen</string>
+    <string name="btn_save_changes">Wijzigingen opslaan</string>
+    <string name="drawer_clear_search_cd">Zoekopdracht wissen</string>
+    <string name="sparkle_menu_cd">Antwoordacties openen</string>
+    <string name="widget_home_desc">Snelkoppelingen voor Snelle vraag, Spraak en Chat voor Kairo op apparaat</string>
+    <string name="widget_cover_desc">Compacte snelkoppeling voor het coverscherm en spraakinvoer van Kairo</string>
+    <string name="tool_hint_device">Batterij-, netwerk- &amp; apparaatstatus</string>
+    <string name="tool_hint_notifications">Ongelezen meldingen samenvatten</string>
+    <string name="tool_hint_alarm">Een wekker instellen</string>
+    <string name="tool_hint_timer">Een timer starten</string>
+    <string name="tool_hint_flashlight">Zaklamp aan/uitzetten</string>
+    <string name="tool_hint_translate">Tekst lokaal vertalen</string>
+    <string name="tool_hint_calculate">Rekenen &amp; eenheden omrekenen</string>
+    <string name="tool_hint_open_app">Een geïnstalleerde app openen</string>
+    <string name="tool_hint_split_screen">Twee apps naast elkaar openen</string>
 </resources>

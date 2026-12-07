@@ -19,7 +19,10 @@
 -keepclassmembers class android.widget.FrameLayout {
     public void setBackgroundColor(int);
     public void setBackgroundResource(int);
+    public void setBackgroundTintList(android.content.res.ColorStateList);
 }
+-keep class * extends android.appwidget.AppWidgetProvider { *; }
+-keep class androidx.window.layout.** { *; }
 
 # Preserve ML Kit GenAI & Health Connect runtime reflection
 -keep class com.google.mlkit.genai.** { *; }
@@ -34,3 +37,15 @@
 -keepclassmembers class com.kairo.agent.ui.components.OneUiLoadingSpinner {
     public <init>(android.content.Context, ...);
 }
+
+# Preserve Kairo plugin discovery, metadata models, scopes & Messenger IPC bridge
+-keep class com.kairo.agent.data.PluginManager { *; }
+-keep class com.kairo.agent.data.PluginManager$* { *; }
+-keep class com.kairo.agent.data.KairoPlugin { *; }
+-keep class com.kairo.agent.data.PluginToolSpec { *; }
+-keep class com.kairo.agent.data.PluginScope { *; }
+-keep class com.kairo.agent.data.PluginCategory { *; }
+-keep class com.kairo.agent.agent.PluginToolBridge { *; }
+-keep class com.kairo.agent.agent.PluginToolBridge$* { *; }
+-keep class com.kairo.agent.update.PluginUpdateInfo { *; }
+-keep class com.kairo.agent.update.AppEdition { *; }

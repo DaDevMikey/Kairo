@@ -256,13 +256,15 @@
     <string name="about_title">About Kairo</string>
     <string name="about_app_name">Kairo</string>
     <string name="about_version">v%1$s • 100%% On-Device • Open Source (MIT)</string>
-    <string name="about_summary">Kairo is a private, local Android AI agent powered by Gemma 4 via Android AICore. It runs on-device with zero cloud inference, offering a floating assistant overlay, screen context, voice wake-up, real Android tool calling, and standalone APK plugins.</string>
+    <string name="about_summary">Kairo is a private, local-first Android AI agent powered by Gemma 4 via Android AICore. It runs on-device by default (with optional opt-in Cloud AI), offering a floating assistant overlay, screen context, voice wake-up, real Android tool calling, and standalone plugins &amp; extensions.</string>
     <string name="about_credits_title">Credits</string>
     <string name="about_links_title">Links</string>
     <string name="about_credit_damanmikey">DaManMikey</string>
     <string name="about_credit_damanmikey_role">Creator &amp; Lead Developer (damanmikey.me)</string>
-    <string name="about_credit_joshguy">ThatJoshGuy (thatjoshguy67)</string>
-    <string name="about_credit_joshguy_role">Twidget setup animations, One UI widget core &amp; oneui-icons</string>
+    <string name="about_credit_twidget">Twidget (thatjoshguy67)</string>
+    <string name="about_credit_twidget_role">Setup blur reveal animations &amp; One UI Home widget surface contract</string>
+    <string name="about_credit_joshguy">ThatJoshGuy (oneui-icons)</string>
+    <string name="about_credit_joshguy_role">One UI icon assets &amp; vector library (thatjoshguy67/oneui-icons)</string>
     <string name="about_credit_tribalfs">tribalfs</string>
     <string name="about_credit_tribalfs_role">One UI design system reference (oneui-design)</string>
     <string name="about_link_website">Website &amp; Direct Downloads</string>
@@ -555,7 +557,7 @@
     <string name="reuse_prompt_cd">Edit &amp; reuse prompt</string>
     <string name="about_link_inapp_sub">Included offline • Tap to read in Kairo</string>
     <string name="about_link_licenses">Open-Source Licenses</string>
-    <string name="about_link_licenses_sub">Twidget &amp; One UI Icons attributions</string>
+    <string name="about_link_licenses_sub">Twidget, One UI Icons, One UI Design &amp; Apache 2.0 notices</string>
     <string name="about_licenses_title">Open-Source Licenses</string>
     <string name="settings_warnings_card_title">Outbound Connection Warnings</string>
     <string name="settings_warnings_active">All confirmation warnings are active before any external connection.</string>
@@ -589,4 +591,37 @@
     <string name="attach_media_cd">Attach photo or document</string>
     <string name="attach_image_menu">Photo / Image</string>
     <string name="attach_document_menu">PDF / Document</string>
+
+    <!-- Plugin Updates, Config Launch, Widgets & QoL -->
+    <string name="plugin_auto_check_title">Auto-check plugin updates</string>
+    <string name="plugin_auto_check_sub">Periodically check configured plugin endpoints in the background</string>
+    <string name="ext_warn_plugin_auto_title">Enable Background Plugin Checks?</string>
+    <string name="ext_warn_plugin_auto_body">When enabled, Kairo periodically checks plugin update endpoints (such as api.github.com) on startup or every 12 hours to notify you of updates. No chat or personal data is ever sent.</string>
+    <string name="plugin_updates_banner_fmt">%1$d plugin update(s) available</string>
+    <string name="plugin_open_configure_btn">Open / Configure</string>
+    <string name="plugin_open_plugin_btn">Open Plugin ↗</string>
+    <string name="plugin_update_github_btn">Update on GitHub ↗</string>
+    <string name="plugin_update_github_short_btn">GitHub ↗</string>
+    <string name="plugin_open_failed_toast">Could not open plugin settings screen</string>
+    <string name="plugin_missing_scopes_hint">Grant required permissions below before running tools</string>
+    <string name="settings_cat_plugins_updates_sub">%1$d installed • %2$d update(s) available</string>
+    <string name="plugin_update_notif_channel">Plugin Updates</string>
+    <string name="plugin_update_notif_single_title">Update available for %1$s</string>
+    <string name="plugin_update_notif_single_body">v%1$s → v%2$s is available. Tap to view in Settings.</string>
+    <string name="plugin_update_notif_multi_title">%1$d Kairo plugin updates available</string>
+    <string name="settings_unsaved_hint">Unsaved changes</string>
+    <string name="btn_save_changes">Save Changes</string>
+    <string name="drawer_clear_search_cd">Clear search</string>
+    <string name="sparkle_menu_cd">Open response actions</string>
+    <string name="widget_home_desc">Quick Ask, Voice Input, and Chat shortcuts for Kairo on-device AI</string>
+    <string name="widget_cover_desc">Compact cover-screen quick ask and voice shortcut for Kairo</string>
+    <string name="tool_hint_device">Battery, network &amp; device info</string>
+    <string name="tool_hint_notifications">Summarize unread notifications</string>
+    <string name="tool_hint_alarm">Set an alarm</string>
+    <string name="tool_hint_timer">Start a countdown timer</string>
+    <string name="tool_hint_flashlight">Toggle device flashlight</string>
+    <string name="tool_hint_translate">Translate text on-device</string>
+    <string name="tool_hint_calculate">Math &amp; unit conversions</string>
+    <string name="tool_hint_open_app">Open an installed app</string>
+    <string name="tool_hint_split_screen">Open two apps side-by-side</string>
 </resources>
