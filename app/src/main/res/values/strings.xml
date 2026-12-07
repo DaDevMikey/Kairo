@@ -16,7 +16,6 @@
     <string name="model_lang_keep">Keep current</string>
     <string name="multi_agent_title">Multi-Agent Collaboration</string>
     <string name="multi_agent_subtitle">Split complex tasks across planner &amp; synthesizer agents (uses more CPU/heat)</string>
-    <string name="confirm_action_title">Confirm Action</string>
     <string name="allow">Allow</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
@@ -26,7 +25,6 @@
     <string name="ask_kairo">Ask Kairo</string>
     <string name="listening">Listening…</string>
     <string name="release_notes">Release Notes</string>
-    <string name="privacy_terms_credits">Privacy, Terms &amp; Credits</string>
     <string name="recent_chats">Recent</string>
     <string name="clear">Clear</string>
     <string name="refresh">Refresh</string>
@@ -40,28 +38,20 @@
     <string name="next">Next</string>
     <string name="back">Back</string>
     <string name="continue_label">Continue</string>
-    <string name="ready_question">Ready?</string>
     <string name="get_started">Get started</string>
     <string name="read_policy">Read</string>
     <string name="agree_privacy_title">I agree to the Privacy Policy</string>
     <string name="agree_privacy_sub">On-device by default; optional Cloud AI is strictly opt-in.</string>
     <string name="welcome_title">Welcome to Kairo</string>
-    <string name="welcome_sub">Pronounced /kaj/roo/ • 100% On-Device</string>
+    <string name="welcome_sub" formatted="false">Pronounced /kaj/roo/ • 100% On-Device</string>
     <string name="welcome_desc">Your private Android AI agent powered by Gemma 4. Prompts, voice, images, and screen context never leave your device.</string>
     <string name="personalize_title">Personalize Kairo</string>
     <string name="personalize_sub">Tell Kairo what to call you and pick your default experience.</string>
     <string name="compat_title">Compatibility &amp; Engine</string>
     <string name="compat_sub">Verify your on-device AI backend or configure a local model endpoint.</string>
-    <string name="permissions_title">Permissions &amp; Privacy</string>
-    <string name="permissions_sub">All permissions are optional and stay 100% on-device.</string>
     <string name="tour_ready_cta">Ready? Try it yourself now!</string>
-    <string name="prompt_battery">What\'s my battery and storage status?</string>
-    <string name="prompt_weather">What is the weather right now?</string>
-    <string name="prompt_time">What time is it right now?</string>
-    <string name="prompt_chess">Analyze this chess position and suggest the best move</string>
     <string name="settings_section_agent">Agent &amp; Performance</string>
     <string name="settings_section_data">Memory &amp; Connections</string>
-    <string name="settings_section_updates">Updates &amp; Releases</string>
     <string name="setting_wake_word_title">Hey Kairo Wake Word</string>
     <string name="setting_wake_word_sub">Listen hands-free (/kaj/roo/) in the background</string>
     <string name="setting_nerd_stats_title">Live Nerd Stats (tok/s, RAM)</string>
@@ -77,16 +67,7 @@
     <string name="up_to_date_label">You are on the latest version (v%1$s)</string>
     <string name="tap_check_updates">Tap Check now to check GitHub for updates.</string>
     <string name="credits_twidget">Setup animations &amp; One UI widget core inspired by Twidget (credit: thatjoshguy67).</string>
-    <string name="greeting_morning">Good morning</string>
-    <string name="greeting_afternoon">Good afternoon</string>
-    <string name="greeting_evening">Good evening</string>
-    <string name="greeting_sub">What can I help with?</string>
-    <string name="qa_weather">Weather</string>
-    <string name="qa_time">Current Time</string>
     <string name="qa_battery">Device Status</string>
-    <string name="qa_chess">Chess Coach</string>
-    <string name="qa_image">Find Photo</string>
-    <string name="qa_memory">Recall Clipboard</string>
     <string name="setup_name_hint">Your Name (saved to Memory)</string>
     <string name="setup_system_checks">System Checks</string>
     <string name="setup_recheck">Re-check</string>
@@ -114,10 +95,6 @@
     <!-- Plugins section -->
     <string name="plugins_section_title">Plugins &amp; Extensions</string>
     <string name="plugins_empty">No standalone Kairo plugin APKs installed. Install a theme, language, or tool plugin APK to extend Kairo.</string>
-    <string name="plugin_reload_title">Reload to Apply Theme?</string>
-    <string name="plugin_reload_body">Kairo needs to reload to apply &quot;%1$s&quot;. Reload now?</string>
-    <string name="plugin_reload_now">Reload Now</string>
-    <string name="plugin_later">Later</string>
     <string name="plugin_use_lang_title">Use %1$s Now?</string>
     <string name="plugin_use_lang_body">Would you like to switch Kairo\'s UI and AI response language to %1$s right now?</string>
     <string name="plugin_use_now">Use Now</string>
@@ -126,9 +103,7 @@
     <!-- Drawer -->
     <string name="drawer_kairo_by">Kairo • by DaManMikey</string>
     <string name="drawer_on_device">ON-DEVICE • GEMMA 4</string>
-    <string name="drawer_about_kairo">About Kairo</string>
     <string name="drawer_release_notes">Release Notes</string>
-    <string name="drawer_privacy_credits">Privacy, Terms &amp; Credits</string>
     <string name="drawer_wake_word">Hey Kairo wake word</string>
     <string name="drawer_search_placeholder">Search recent chats</string>
     <string name="drawer_no_chats_yet">No recent chats yet.</string>
@@ -137,9 +112,7 @@
     <!-- Dialogs -->
     <string name="clear_all_chats_body">This will permanently delete all %1$d saved conversations from your device.</string>
     <string name="delete_chat_body">Remove &quot;%1$s&quot; from your local chat history? This cannot be undone.</string>
-    <string name="confirm_action_body">Kairo is about to execute `%1$s`:\n\n%2$s\n\nAllow this action?</string>
     <string name="confirm_action_colon">Confirm Action: %1$s</string>
-    <string name="not_now">Not now</string>
 
     <!-- Home screen example prompts -->
     <string name="example_battery">Check my battery &amp; status</string>
@@ -190,12 +163,6 @@
     <string name="conn_perm_health_sub">Steps, heart rate, sleep, distance, calories &amp; workouts</string>
     <string name="conn_perm_brightness">System Brightness</string>
     <string name="conn_perm_brightness_sub">Adjust screen brightness</string>
-    <string name="conn_perm_root_title">Root / Shell Power Mode</string>
-    <string name="conn_perm_root_sub">Allow shell / root commands when requested</string>
-    <string name="conn_perm_nerd_title">Live Nerd Stats (tok/s, RAM)</string>
-    <string name="conn_perm_nerd_sub">Show inference speed &amp; memory usage</string>
-    <string name="conn_perm_mini_title">Cover-Screen Mini-Mode Overlay</string>
-    <string name="conn_perm_mini_sub">Start overlay as a compact pill until a reply streams</string>
     <string name="connected_apps_title">Connected Apps &amp; Actions</string>
     <string name="connected_apps_body">• Split-Screen Multitasking (open two apps side-by-side)\n• Spotify &amp; System Media Controls (play, pause, next, prev)\n• WhatsApp, SMS, Phone &amp; Email\n• Maps Navigation, Nearby Search &amp; YouTube\n• Clock Alarms/Timers, Calendar Events &amp; Play Store\n• Home Screen &amp; Cover-Screen Widgets</string>
 
@@ -203,7 +170,7 @@
     <string name="disclosure_mic_title">Microphone Access</string>
     <string name="disclosure_mic_body">Used strictly when you tap the mic or enable \'Hey Kairo\' wake word. Audio is processed locally and never uploaded.</string>
     <string name="disclosure_location_title">Location Access</string>
-    <string name="disclosure_location_body">Used only when you ask location-based questions (weather, nearby places). Coordinates stay 100%% on-device.</string>
+    <string name="disclosure_location_body" formatted="false">Used only when you ask location-based questions (weather, nearby places). Coordinates stay 100% on-device.</string>
     <string name="disclosure_contacts_title">Contacts Access</string>
     <string name="disclosure_contacts_body">Used locally on-device solely to resolve spoken/typed contact names to phone numbers or emails.</string>
     <string name="disclosure_calling_title">Direct Calling Access</string>
@@ -219,21 +186,11 @@
     <string name="disclosure_onboard_assistant_body">Setting Kairo as your Digital Assistant lets it capture transient screen text or screenshots only when you trigger \'Ask about screen\'. Nothing is stored or uploaded.</string>
 
     <!-- Privacy sheet -->
-    <string name="privacy_sheet_title">Privacy Policy, Terms &amp; Credits</string>
-    <string name="privacy_local_label">100%% Local On-Device Agent</string>
-    <string name="privacy_body">• All prompts, images, screen context, notifications, and voice transcriptions are processed locally via Android AICore (Gemma 4) or your own local model endpoint.\n• Recent chats and saved memories are stored only in private app storage and can be deleted anytime.\n• Zero analytics, zero ads, and zero tracking SDKs.</string>
-    <string name="terms_label">Terms of Service (MIT)</string>
-    <string name="terms_body">Kairo is open-source software provided under the MIT License without warranty. Always verify AI-generated responses and device actions.</string>
-    <string name="credits_source_label">Credits &amp; Source Code</string>
-    <string name="credits_body">Kairo (/kaj/roo/) • Created by DaManMikey • Powered by on-device Gemma 4.</string>
-    <string name="btn_damanmikey_me">damanmikey.me</string>
-    <string name="btn_source_code">Source Code</string>
 
     <!-- Release notes sheet -->
     <string name="release_notes_all_filter">All</string>
     <string name="release_notes_loading">Loading…</string>
     <string name="btn_open_github_releases">Open GitHub Releases</string>
-    <string name="no_releases_loaded">No releases loaded yet.</string>
     <string name="btn_download_apk">Download APK</string>
 
     <!-- Memory sheet -->
@@ -258,7 +215,7 @@
 
     <!-- Onboarding step 3 & 4 -->
     <string name="onboarding_voice_title">Core Assistant &amp; Voice</string>
-    <string name="onboarding_voice_body">Set up how you talk to Kairo and summon it over any app. Both are optional and run 100%% on-device.</string>
+    <string name="onboarding_voice_body" formatted="false">Set up how you talk to Kairo and summon it over any app. Both are optional and run 100% on-device.</string>
     <string name="onboarding_connections_title">Smart Connections (Optional)</string>
     <string name="onboarding_connections_body">Let Kairo connect with your local apps and data. You can skip any of these and enable them later in Settings.</string>
     <string name="perm_microphone">Microphone</string>
@@ -281,7 +238,7 @@
     <string name="perm_not_now">Not now</string>
 
     <!-- Onboarding privacy banner -->
-    <string name="onboard_privacy_header">100%% On-Device • Zero Cloud Uploads</string>
+    <string name="onboard_privacy_header" formatted="false">100% On-Device • Zero Cloud Uploads</string>
     <string name="onboard_privacy_compact">Everything—voice, location, contacts, and memories—stays strictly on your phone.</string>
     <string name="onboard_privacy_full">Your chats, memories, voice, photos, location, and screen context are processed locally on your silicon. No analytics, no tracking, no servers.</string>
 
@@ -290,7 +247,6 @@
     <string name="setup_aicore_supported_body">Your SoC (%1$s) supports AICore, but it isn\'t active yet. Open Developer Options → Debugging → AICore and enable the preview toggle, then tap Re-check.</string>
     <string name="setup_incompat_body">Your SoC (%1$s) is not on the Snapdragon 8 Elite / Tensor G5+ allowlist and AICore/Local endpoint isn\'t ready. You can still bypass this check to continue.</string>
     <string name="setup_local_endpoint_hint">Local Model Endpoint (Optional)</string>
-    <string name="setup_auto_best">Auto (Best Available)</string>
 
     <!-- Onboarding final step -->
     <string name="onboarding_welcome_name">Welcome, %1$s</string>
@@ -320,9 +276,7 @@
     <string name="about_link_plugin_docs">Plugin SDK Guide</string>
     <string name="about_link_plugin_docs_sub">PLUGINS.md</string>
     <string name="about_link_privacy">Privacy Policy</string>
-    <string name="about_link_privacy_sub">kairo.mikeyslabs.xyz/privacy.html</string>
     <string name="about_link_terms">Terms of Service</string>
-    <string name="about_link_terms_sub">kairo.mikeyslabs.xyz/terms.html</string>
     <string name="about_link_support">Support Project (PayPal)</string>
     <string name="about_link_support_sub">paypal.me/DaManMikey</string>
 
@@ -343,7 +297,6 @@
     <string name="greeting_6">Your silicon, your rules.</string>
 
     <!-- Message 3-dot Menu & Report -->
-    <string name="message_options_cd">Message options</string>
     <string name="menu_copy_response">Copy response</string>
     <string name="response_copied_toast">Response copied</string>
     <string name="menu_read_aloud">Read aloud</string>
@@ -379,4 +332,261 @@
     <string name="remote_accessibility_enabled">Enabled — Kairo can tap, swipe, and read screens</string>
     <string name="remote_accessibility_disabled">Disabled — Enable in Android Accessibility to let Kairo control UI</string>
     <string name="remote_accessibility_btn">Open Accessibility Settings</string>
+
+    <!-- Code Blocks -->
+    <string name="copy_code">Copy code</string>
+    <string name="code_copied">Code copied</string>
+
+    <!-- AI Engine, Cloud Opt-in & MCP -->
+    <string name="settings_section_engine">AI Engine &amp; Servers</string>
+    <string name="settings_engine_cloud">Cloud AI (Opt-in)</string>
+    <string name="settings_local_model_label">Local Model Name</string>
+    <string name="settings_cloud_endpoint_label">Cloud Endpoint URL</string>
+    <string name="settings_cloud_model_label">Cloud Model Name</string>
+    <string name="settings_cloud_key_label">Cloud API Key</string>
+    <string name="settings_cloud_warn1_title">Use External Cloud AI?</string>
+    <string name="settings_cloud_warn1_body">Prompts, attachments, and selected context will leave your device and be sent to %1$s. Only enable Cloud AI if you trust this endpoint.</string>
+    <string name="settings_cloud_warn2_title">Confirm Privacy Opt-In</string>
+    <string name="settings_cloud_warn2_body" formatted="false">While Cloud AI is active, Kairo displays a warning banner and your chats are processed off-device. You can switch back to 100% local AI anytime.</string>
+    <string name="settings_cloud_enable_confirm">Enable Cloud AI</string>
+    <string name="settings_mcp_title">MCP Servers (HTTP)</string>
+    <string name="settings_mcp_hint">Optional JSON-RPC HTTP tool server URLs (one per line or comma-separated).</string>
+    <string name="settings_mcp_placeholder">http://127.0.0.1:3000/mcp</string>
+    <string name="settings_mcp_test">Test MCP</string>
+    <string name="settings_mcp_testing">Testing…</string>
+    <string name="settings_mcp_no_urls">Enter at least one http:// or https:// MCP URL first.</string>
+    <string name="settings_mcp_result">Found %1$d tool(s): %2$s</string>
+    <string name="settings_mcp_error">MCP error: %1$s</string>
+    <string name="settings_engine_saved">Engine settings saved</string>
+    <string name="btn_save">Save</string>
+    <string name="btn_copy">Copy</string>
+    <string name="url_copied_toast">URL copied</string>
+    <string name="plugin_source_code_link">Source Code ↗</string>
+    <string name="settings_about_privacy">About, Credits &amp; Privacy</string>
+
+    <!-- Software Update Screen -->
+    <string name="update_title">Software update</string>
+    <string name="update_checking">Checking for updates…</string>
+    <string name="update_current_version_fmt">Current version: v%1$s</string>
+    <string name="update_status_line">Current version: v%1$s • %2$s</string>
+    <string name="update_ready_install">Ready to install</string>
+    <string name="update_ready_download">Ready to download</string>
+    <string name="update_banner_cd">Kairo %1$s update banner</string>
+    <string name="update_whats_new_in">What\'s new in %1$s</string>
+    <string name="update_whats_in_current">What\'s in v%1$s</string>
+    <string name="update_notes_fallback">Performance improvements, bug fixes, and the latest Kairo features.</string>
+    <string name="update_notes_latest_fallback">You are running the latest version of Kairo with all recent features and fixes.</string>
+    <string name="update_download_btn">Download</string>
+    <string name="update_downloading_pct">Downloading… %1$d%% (%2$s / %3$s MB)</string>
+    <string name="update_downloading_mb">Downloading… %1$s MB</string>
+    <string name="update_downloaded_ready">Update downloaded and ready to install.</string>
+    <string name="update_install_now">Install now</string>
+    <string name="update_allow_unknown_apps">Allow &quot;Install unknown apps&quot; for Kairo in Android Settings, then tap Install now.</string>
+    <string name="update_failed_installer">Failed to launch installer</string>
+    <string name="update_failed_download">Could not download update.</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_open_github">Open on GitHub</string>
+    <string name="update_install_later">Install later</string>
+    <string name="update_download_later">Download later</string>
+    <string name="update_delete_download">Delete download</string>
+    <string name="update_ignore">Ignore this update</string>
+    <string name="update_up_to_date_sub">Your Kairo is up to date</string>
+    <string name="update_done">Done</string>
+    <string name="update_check_again">Check again</string>
+    <string name="update_reinstall_current">Reinstall current version</string>
+    <string name="update_unavailable_title">Update check unavailable</string>
+    <string name="update_unavailable_reason_fallback">Unable to check for updates.</string>
+
+    <!-- Floating Overlay Sheet -->
+    <string name="overlay_ask_screen">Ask about screen</string>
+    <string name="overlay_ask_screen_prompt">What is on my screen right now?</string>
+    <string name="overlay_mini_mode_cd">Mini mode</string>
+    <string name="overlay_open_full_cd">Open in full app</string>
+    <string name="overlay_screen_attached">Current screen attached</string>
+    <string name="overlay_remove_attachment_cd">Remove attachment</string>
+    <string name="overlay_describe_image_prompt">Describe this image.</string>
+    <string name="overlay_upload_image_cd">Upload image</string>
+    <string name="overlay_ask_placeholder">Ask Kairo anything…</string>
+    <string name="overlay_voice_input_cd">Voice input</string>
+    <string name="overlay_send_cd">Send</string>
+
+    <!-- Main Screen, Drawer, Sheets & Tooltips -->
+    <string name="prompt_copied_toast">Prompt copied</string>
+    <string name="copy_prompt_cd">Copy prompt</string>
+    <string name="uploaded_image_cd">Uploaded image</string>
+    <string name="attached_image_from_kairo_cd">Attached image from Kairo</string>
+    <string name="sparkle_tip_banner">Tip: Tap the Kairo icon for Copy, Speak, Share &amp; Report</string>
+    <string name="sparkle_tip_toast">Tap Kairo icon for Copy, Speak, Share &amp; Report</string>
+    <string name="share_via_kairo">Share via Kairo</string>
+    <string name="model_status_cd">Model status</string>
+    <string name="open_navigation_cd">Open navigation</string>
+    <string name="close_drawer_cd">Close drawer</string>
+    <string name="incognito_chat_cd">Incognito chat</string>
+    <string name="delete_chat_cd">Delete chat</string>
+    <string name="delete_memory_cd">Delete memory</string>
+    <string name="settings_cd">Settings</string>
+    <string name="modes_suggestions_cd">Modes &amp; suggestions</string>
+    <string name="remove_image_cd">Remove image</string>
+    <string name="selected_image_cd">Selected image</string>
+    <string name="drawer_about_privacy">About &amp; Privacy</string>
+    <string name="model_status_checking">Checking AICore availability…</string>
+    <string name="model_status_available">Gemma 4 is ready on-device</string>
+    <string name="model_status_downloadable">Gemma 4 is ready to download</string>
+    <string name="model_status_downloading">Downloading Gemma 4…</string>
+    <string name="model_status_unavailable">AICore unavailable (tap Engine Settings)</string>
+    <string name="model_status_cloud">Using external Cloud AI (%1$s)</string>
+    <string name="model_status_local">Using Local HTTP (%1$s)</string>
+    <string name="model_status_bypass">Bypass Mode active (%1$s)</string>
+    <string name="model_state_available">Available</string>
+    <string name="model_state_downloadable">Downloadable</string>
+    <string name="model_state_downloading">Downloading</string>
+    <string name="model_state_checking">Checking</string>
+    <string name="model_state_unavailable">Unavailable</string>
+    <string name="model_open_engine_settings">Engine &amp; Server Settings</string>
+    <string name="thermal_guard_label">⚠ Thermal Guard: %1$s</string>
+    <string name="device_temp_label">Device: %1$s</string>
+    <string name="easter_overclocked">✦ Overclocked local vibes!</string>
+    <string name="easter_silicon">Pure local silicon, zero cloud.</string>
+    <string name="easter_on_device">All thoughts stay on-device ✦</string>
+    <string name="easter_toast">✦ Kairo Engine • On-Device • Built by DaManMikey</string>
+    <string name="speech_unavailable_toast">Speech recognition unavailable</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Clean modular architecture and restored AI Engine, Cloud AI &amp; MCP server settings\n- Polished One UI / Material layouts with foldable Z Flip7 cover-screen support\n- Full localization across Software Update, Overlay Sheet, Widgets, and Interactive Tour</string>
+
+    <!-- Interactive App Tour -->
+    <string name="tour_1_title">Welcome to Kairo</string>
+    <string name="tour_1_desc" formatted="false">Kairo runs 100% on-device with Gemma 4. Type any question, or tap the star button for modes &amp; quick prompts.</string>
+    <string name="tour_1_example">Try: &quot;What\'s my battery and storage status?&quot;</string>
+    <string name="tour_2_title">Guarantee Tools with / or @</string>
+    <string name="tour_2_desc">Prefix any tool with / or @ (like @weather, /python, or @find_local_image) to force Kairo to execute that exact tool.</string>
+    <string name="tour_2_example">Try: &quot;@weather current&quot;</string>
+    <string name="tour_3_title">Chess Coach &amp; Screen Context</string>
+    <string name="tour_3_desc">Open Kairo\'s floating overlay over Chess.com or any app, switch to Chess Coach mode, and ask for next-move ideas or threats.</string>
+    <string name="tour_3_example">Try: &quot;Analyze this position and suggest the best move&quot;</string>
+    <string name="tour_4_title">Privacy &amp; Thermal Guard</string>
+    <string name="tour_4_desc">Use Incognito mode or configure Local/Cloud backends in Settings. Kairo monitors live device temperature while generating.</string>
+    <string name="tour_4_example">Ready? Try it yourself now!</string>
+
+    <!-- Slash / @ Tool Hints -->
+    <string name="tool_hint_weather">Live local weather</string>
+    <string name="tool_hint_time">Exact local time</string>
+    <string name="tool_hint_python">Run Python math/script</string>
+    <string name="tool_hint_image">Attach photo from device</string>
+    <string name="tool_hint_memory">7-day clipboard/screen memory</string>
+    <string name="tool_hint_web">In-app search</string>
+    <string name="tool_hint_health">Health Connect insights</string>
+    <string name="tool_hint_call">Call contact</string>
+    <string name="tool_hint_whatsapp">Send WhatsApp message</string>
+
+    <!-- Home & Cover Screen Widgets -->
+    <string name="widget_subtitle">On-device Gemma 4 • Tap to ask</string>
+    <string name="widget_voice_ask_cd">Voice Ask</string>
+    <string name="widget_chat_btn">Chat</string>
+    <string name="widget_voice_short_cd">Voice</string>
+
+    <!-- Settings Category Submenus -->
+    <string name="settings_group_ai">AI &amp; Behavior</string>
+    <string name="settings_group_system">Data, Remote &amp; Extensions</string>
+    <string name="settings_group_app">Updates &amp; App Info</string>
+    <string name="settings_cat_assistant">Language &amp; Assistant</string>
+    <string name="settings_cat_updates_about">Updates, Setup &amp; About</string>
+    <string name="settings_cat_engine_sub">%1$s • %2$d MCP server(s)</string>
+    <string name="settings_cat_assistant_sub">%1$s • Wake word, modes &amp; overlay</string>
+    <string name="settings_cat_data_sub">%1$d memories • App permissions &amp; privacy</string>
+    <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>
+    <string name="settings_state_on">On</string>
+    <string name="settings_state_off">Off</string>
+    <string name="settings_cat_plugins_sub">%1$d installed (%2$d active)</string>
+    <string name="settings_cat_plugins_none">Themes, language packs &amp; add-on APKs</string>
+    <string name="settings_cat_updates_sub">v%1$s • Updates, tour &amp; setup wizard</string>
+    <string name="settings_privacy_local_card_title">Private On-Device Storage</string>
+    <string name="settings_privacy_local_card_body">Saved chats, long-term memories, and engine keys stay on your device and are excluded from cloud backups.</string>
+    <string name="settings_setup_card_title">Onboarding &amp; Info</string>
+
+    <!-- Privacy-First External Access & In-App Reader -->
+    <string name="ext_warn_update_title">Check GitHub for Updates?</string>
+    <string name="ext_warn_update_body">Kairo will contact api.github.com to check for the latest release version. Your prompts, chats, memories, and personal data never leave your device.</string>
+    <string name="ext_warn_release_notes_title">Load Online Release Notes?</string>
+    <string name="ext_warn_release_notes_body">Kairo will connect to api.github.com to fetch full release notes and download links. No personal data is sent.</string>
+    <string name="ext_warn_plugin_updates_title">Check Plugin Updates Online?</string>
+    <string name="ext_warn_plugin_updates_body">Kairo will contact configured plugin update endpoints (such as api.github.com) to check version tags. No chat or personal data is sent.</string>
+    <string name="ext_warn_apk_download_title">Download APK Over the Internet?</string>
+    <string name="ext_warn_apk_download_body">This downloads an APK installer from external release servers directly inside Kairo. Only install updates from trusted releases.</string>
+    <string name="ext_warn_startup_title">Allow Startup Update Checks?</string>
+    <string name="ext_warn_startup_body">When enabled, Kairo will make a small check to api.github.com on app launch to see if a newer release exists. Only enable this if you want automatic checks.</string>
+    <string name="ext_warn_link_title">Leave Kairo &amp; Open External Link?</string>
+    <string name="ext_warn_link_body">Opening this link leaves Kairo\'s local on-device environment and connects outside the app. You can also copy the link to stay inside Kairo.</string>
+    <string name="ext_warn_host_label">Destination</string>
+    <string name="ext_warn_connect_btn">Connect &amp; Continue</string>
+    <string name="ext_warn_copy_link_btn">Copy Link</string>
+    <string name="link_copied_toast">Link copied</string>
+    <string name="doc_privacy_title">Privacy Policy</string>
+    <string name="doc_terms_title">Terms of Service</string>
+    <string name="doc_view_online">Open Web Version</string>
+    <string name="doc_privacy_markdown" formatted="false">## 1. Local Processing by Default\n- **On-Device AI:** Text prompts, voice input, photos, and screen context stay locally on your device via Android AICore (Gemma 4) or your configured local server.\n- **No Trackers or Servers:** Kairo contains zero analytics, zero ads, and uploads nothing to developer servers.\n- **Audio &amp; Screen Context:** Speech recognition runs via Android system APIs without saving audio files; screen captures remain ephemeral in RAM.\n\n## 2. Private Local Storage\n- **App-Private Files:** Chats, saved memories, 7-day rolling screen snippets, and settings live solely inside private app storage.\n- **Cloud Backup Excluded:** Android backup rules explicitly block cloud backup and device-to-device restore of chats, memories, and API keys.\n\n## 3. Optional Network &amp; Permissions\n- Permissions (Mic, Location, Contacts, Calls, Notifications, Health Connect) run only when you ask or grant them.\n- Outbound connections (App Updates, Online Release Notes, Plugin Updates, Web Search, Weather, remote MCP, external links, or Opt-In Cloud AI) always require your explicit confirmation.</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo Terms of Service\n\nBy using **Kairo** by **DaManMikey**, you agree to the following:\n\n1. **On-Device AI Outputs:** Local models can occasionally make mistakes; verify critical facts, commands, and code before acting.\n2. **Device Actions &amp; Automation:** Actions triggered on your phone (calls, texts, alarms, Power Mode, Accessibility automation, or LAN Web Remote) remain under your responsibility and explicit confirmation.\n3. **Standalone APK Plugins:** Review and trust any third-party plugin APKs before enabling them. Official signed plugins are marked cleanly in Settings.\n4. **Open-Source License:** Provided under the **MIT License**, as-is, without warranty. Includes One UI design adaptations inspired by ThatJoshGuy (Twidget / oneui-icons) and tribalfs (oneui-design).\n5. **Zero Data Collection:** Kairo collects or sells zero personal data.</string>
+    <string name="start_chatting">Start Chatting</string>
+    <string name="update_manual_privacy_title">Privacy-First Manual Check</string>
+    <string name="update_manual_privacy_body">Kairo keeps network connections off until you ask. Tap below to check GitHub (api.github.com) for updates or read offline notes below.</string>
+    <string name="update_manual_check_btn">Check GitHub for Updates</string>
+    <string name="release_notes_bundled_title">v%1$s Highlights (Offline)</string>
+    <string name="release_notes_load_online">Load Full History (GitHub)</string>
+    <string name="confirm_internet_title">Connect to Internet?</string>
+    <string name="confirm_external_app_title">Leave Kairo for External App?</string>
+    <string name="confirm_connect_btn">Connect</string>
+    <string name="confirm_open_btn">Open App</string>
+    <string name="report_dialog_title">Inspect &amp; Copy Report</string>
+    <string name="report_dialog_sub">Review exactly what will be shared before copying locally or opening your email app.</string>
+    <string name="report_copy_btn">Copy In-App</string>
+    <string name="report_email_btn">Email App</string>
+    <string name="privacy_badge_local_mode">On-device silicon • Zero cloud uploads</string>
+    <string name="privacy_badge_local_server">Local HTTP endpoint • Configured by you</string>
+    <string name="privacy_badge_cloud_mode">External Cloud AI active • Off-device processing</string>
+    <string name="overlay_mic_needed">Microphone permission is needed for voice prompts.</string>
+    <string name="overlay_image_load_error">Could not load selected image.</string>
+    <string name="overlay_model_downloadable">Gemma 4 is ready to download. Open Kairo to download it first.</string>
+    <string name="overlay_model_downloading">Gemma 4 model is downloading via AICore…</string>
+    <string name="overlay_model_unavailable">AICore unavailable. Open Engine Settings to configure a local endpoint or bypass.</string>
+
+    <!-- QoL, Warning Suppression & Licenses -->
+    <string name="dont_show_again_label">Don\'t show again for this warning</string>
+    <string name="stop_generating_cd">Stop generating</string>
+    <string name="generation_stopped_status">Generation stopped.</string>
+    <string name="jump_to_bottom_cd">Jump to latest message</string>
+    <string name="reuse_prompt_cd">Edit &amp; reuse prompt</string>
+    <string name="about_link_inapp_sub">Included offline • Tap to read in Kairo</string>
+    <string name="about_link_licenses">Open-Source Licenses</string>
+    <string name="about_link_licenses_sub">Twidget &amp; One UI Icons attributions</string>
+    <string name="about_licenses_title">Open-Source Licenses</string>
+    <string name="settings_warnings_card_title">Outbound Connection Warnings</string>
+    <string name="settings_warnings_active">All confirmation warnings are active before any external connection.</string>
+    <string name="settings_warnings_muted_fmt">%1$d warning type(s) currently muted via &quot;Don\'t show again&quot;.</string>
+    <string name="settings_warnings_restore_btn">Restore All Warnings</string>
+    <string name="warnings_restored_toast">Privacy warnings restored</string>
+    <string name="ext_warn_mcp_title">Test Remote MCP Server?</string>
+    <string name="ext_warn_mcp_body">Kairo will send an HTTP request to discover available tools from this MCP endpoint.</string>
+    <string name="export_active_chat_btn">Export active chat</string>
+    <string name="export_markdown_fmt">Markdown (.md)</string>
+    <string name="export_json_fmt">JSON (.json)</string>
+    <string name="export_chat_cd">Export chat</string>
+    <string name="export_memories_cd">Export memories</string>
+    <string name="macros_manage_title">Custom Slash Macros</string>
+    <string name="macros_manage_sub">Create reusable /commands stored privately on your device.</string>
+    <string name="macros_trigger_label">Trigger (e.g. /morning)</string>
+    <string name="macros_name_label">Macro Name</string>
+    <string name="macros_prompt_label">Prompt Template</string>
+    <string name="macros_save_btn">Save Macro</string>
+    <string name="macros_settings_btn">Manage Custom Macros (%1$d)</string>
+    <string name="setting_typing_haptics_title">Typing Haptic Feedback</string>
+    <string name="setting_typing_haptics_sub">Subtle haptic pulses while Kairo streams replies</string>
+    <string name="plugin_tools_fmt">Tools: %1$s</string>
+    <string name="plugin_permissions_header">Plugin Permissions</string>
+    <string name="export_saved_toast">Export saved</string>
+    <string name="doc_load_failed_toast">Could not read selected document</string>
+    <string name="doc_analyze_default_prompt">Summarize and analyze this attached document.</string>
+    <string name="macros_manage_chip">+ Manage Macros</string>
+    <string name="doc_attached_fmt">%1$s • %2$d p.</string>
+    <string name="remove_doc_cd">Remove document</string>
+    <string name="attach_media_cd">Attach photo or document</string>
+    <string name="attach_image_menu">Photo / Image</string>
+    <string name="attach_document_menu">PDF / Document</string>
 </resources>

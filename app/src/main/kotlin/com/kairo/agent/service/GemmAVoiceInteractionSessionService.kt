@@ -3,6 +3,7 @@ package com.kairo.agent.service
 import android.app.assist.AssistStructure
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
 import android.os.Bundle
 import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
@@ -10,8 +11,8 @@ import com.kairo.agent.AssistantOverlayActivity
 import com.kairo.agent.agent.ScreenContextHolder
 
 /**
- * Captures on-screen text and screenshot when GemmA is invoked as the system assistant,
- * then launches the translucent GemmA overlay.
+ * Captures on-screen text and screenshot when Kairo is invoked as the system assistant,
+ * then launches the translucent Kairo overlay.
  */
 class GemmAVoiceInteractionSessionService : VoiceInteractionSessionService() {
     override fun onNewSession(args: Bundle?): VoiceInteractionSession {
@@ -19,6 +20,7 @@ class GemmAVoiceInteractionSessionService : VoiceInteractionSessionService() {
 
             override fun onHandleAssist(state: AssistState) {
                 super.onHandleAssist(state)
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
                 val structure = state.assistStructure ?: return
                 val extracted = extractTextFromStructure(structure)
                 if (extracted.isNotBlank()) {

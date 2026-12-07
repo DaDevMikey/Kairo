@@ -23,13 +23,19 @@ import com.kairo.agent.agent.AgentStreamEvent
 import com.kairo.agent.agent.AndroidAgentTools
 import com.kairo.agent.agent.NerdStats
 import com.kairo.agent.agent.ScreenContextHolder
+import com.kairo.agent.agent.ToolConfirmationKind
 import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.ChatHistoryStore
 import com.kairo.agent.engine.GemmaAssistantEngine
 import com.kairo.agent.engine.ModelAvailability
+import com.kairo.agent.ui.components.ToolConfirmationDialog
+import com.kairo.agent.ui.components.isExternalWarningSuppressed
+import com.kairo.agent.ui.components.toolConfirmationWarningKey
+import com.kairo.agent.ui.main.PendingToolConfirmation
 import com.kairo.agent.ui.overlay.GemmaAssistantSheet
 import com.kairo.agent.ui.theme.GemmATheme
 import com.kairo.agent.voice.VoiceController
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.launch
@@ -62,13 +68,14 @@ class AssistantOverlayActivity : ComponentActivity() {
     private var selectedPersona by mutableStateOf(AgentPersona.DEFAULT)
     private var nerdStats by mutableStateOf<NerdStats?>(null)
     private var miniMode by mutableStateOf(false)
+    private var pendingToolConfirmation by mutableStateOf<PendingToolConfirmation?>(null)
     private var activeGenerationJob: Job? = null
 
     private val requestAudioPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) voiceController.toggleListening()
-        else statusMessage = "Microphone permission is needed for voice prompts."
+        else statusMessage = getString(R.string.overlay_mic_needed)
     }
 
     private val pickImageLauncher = registerForActivityResult(
@@ -81,7 +88,7 @@ class AssistantOverlayActivity : ComponentActivity() {
                 isScreenAttachment = false
                 statusMessage = null
             } else {
-                statusMessage = "Could not load selected image."
+                statusMessage = getString(R.string.overlay_image_load_error)
             }
         }
     }
@@ -113,13 +120,13 @@ class AssistantOverlayActivity : ComponentActivity() {
                         engine.warmupModel(settings.aiCoreModelProfile)
                     }
                     ModelAvailability.DOWNLOADABLE -> {
-                        statusMessage = "Gemma 4 is ready to download. Open Kairo to download it first."
+                        statusMessage = getString(R.string.overlay_model_downloadable)
                     }
                     ModelAvailability.DOWNLOADING -> {
-                        statusMessage = "Gemma 4 model is currently downloading via AICore..."
+                        statusMessage = getString(R.string.overlay_model_downloading)
                     }
                     ModelAvailability.UNAVAILABLE, ModelAvailability.CHECKING -> {
-                        statusMessage = "AICore unavailable. Use Setup & Compatibility to enable Local Endpoint or Bypass."
+                        statusMessage = getString(R.string.overlay_model_unavailable)
                     }
                 }
             }
@@ -153,6 +160,7 @@ class AssistantOverlayActivity : ComponentActivity() {
                     onThinkHarder = {
                         lastPrompt?.let { submitPrompt(it, thinkHarder = true) }
                     },
+                    onStopGeneration = ::stopGeneration,
                     onSend = { submitPrompt(it, thinkHarder = false) },
                     onMicClick = ::handleMicClick,
                     onPickImage = {
@@ -194,6 +202,15 @@ class AssistantOverlayActivity : ComponentActivity() {
                     },
                     onDismiss = { finish() }
                 )
+
+                pendingToolConfirmation?.let { pending ->
+                    ToolConfirmationDialog(
+                        toolName = pending.toolName,
+                        detail = pending.detail,
+                        kind = pending.kind,
+                        onDecision = pending.onDecision
+                    )
+                }
             }
         }
     }
@@ -239,6 +256,15 @@ class AssistantOverlayActivity : ComponentActivity() {
         else requestAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
+    private fun stopGeneration() {
+        activeGenerationJob?.cancel()
+        activeGenerationJob = null
+        isGenerating = false
+        pendingToolConfirmation = null
+        actionSummary = getString(R.string.generation_stopped_status)
+        actionSuccess = false
+    }
+
     private fun submitPrompt(prompt: String, thinkHarder: Boolean = false) {
         activeGenerationJob?.cancel()
         lastPrompt = prompt
@@ -263,7 +289,25 @@ class AssistantOverlayActivity : ComponentActivity() {
                 conversationHistory = conversationHistory.toList(),
                 persona = selectedPersona,
                 thinkHarder = thinkHarder,
-                settings = currentSettings
+                settings = currentSettings,
+                confirmToolAction = { toolName, detail, kind ->
+                    val warnKey = toolConfirmationWarningKey(kind)
+                    if (warnKey != null && isExternalWarningSuppressed(this@AssistantOverlayActivity, warnKey)) {
+                        true
+                    } else {
+                        val deferred = CompletableDeferred<Boolean>()
+                        pendingToolConfirmation = PendingToolConfirmation(
+                            toolName = toolName,
+                            detail = detail,
+                            kind = kind,
+                            onDecision = { allowed ->
+                                pendingToolConfirmation = null
+                                deferred.complete(allowed)
+                            }
+                        )
+                        deferred.await()
+                    }
+                }
             )
                 .catch { error ->
                     statusMessage = error.localizedMessage ?: "Failed to generate response."

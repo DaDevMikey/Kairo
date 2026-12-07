@@ -13,10 +13,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -37,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
@@ -63,19 +63,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kairo.agent.R
-import com.kairo.agent.ui.components.GemmASparkleIcon
+import com.kairo.agent.ui.components.ExternalAccessKind
+import com.kairo.agent.ui.components.ExternalAccessRequest
+import com.kairo.agent.ui.components.ExternalAccessWarningDialog
+import com.kairo.agent.ui.components.requestExternalAccessOrRun
 import com.kairo.agent.ui.components.KairoButton as Button
 import com.kairo.agent.ui.components.KairoCircularProgressIndicator as CircularProgressIndicator
 import com.kairo.agent.ui.components.KairoIcon as Icon
 import com.kairo.agent.ui.components.KairoOutlinedButton as OutlinedButton
 import com.kairo.agent.ui.components.KairoSurface as Surface
 import com.kairo.agent.ui.components.RichResponseText
+import com.kairo.agent.ui.components.kairoCornerShape
 import com.kairo.agent.ui.theme.LocalKairoPalette
 import com.kairo.agent.ui.theme.LocalSesl9Enabled
 import com.kairo.agent.ui.theme.oneUiSurfaceRim
@@ -93,7 +98,7 @@ private enum class UpdateDownloadStage {
     ERROR
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UpdateScreen(
     isChecking: Boolean,
@@ -106,7 +111,20 @@ fun UpdateScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val palette = LocalKairoPalette.current
+    val oneUi = LocalSesl9Enabled.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val checker = remember(context) { UpdateChecker(context) }
+
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val successColor = Color(0xFF81C995)
+    val warningColor = Color(0xFFFFB74D)
+    val errorColor = MaterialTheme.colorScheme.error
+    val trackColor = MaterialTheme.colorScheme.outlineVariant
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+
+    val failedInstallerMsg = stringResource(R.string.update_failed_installer)
+    val failedDownloadMsg = stringResource(R.string.update_failed_download)
 
     var backProgress by remember { mutableFloatStateOf(0f) }
     var backSwipeEdge by remember { mutableIntStateOf(0) }
@@ -123,12 +141,16 @@ fun UpdateScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
-        onCheckUpdates()
-    }
-
     var previewUpdate by remember { mutableStateOf<UpdateCheckResult.UpdateAvailable?>(null) }
     val effectiveStatus = previewUpdate ?: updateStatus
+    var pendingExternalAccess by remember { mutableStateOf<ExternalAccessRequest?>(null) }
+
+    pendingExternalAccess?.let { req ->
+        ExternalAccessWarningDialog(
+            request = req,
+            onDismiss = { pendingExternalAccess = null }
+        )
+    }
 
     var downloadStage by remember { mutableStateOf(UpdateDownloadStage.IDLE) }
     var downloadedBytes by remember { mutableLongStateOf(0L) }
@@ -149,30 +171,50 @@ fun UpdateScreen(
             .clip(RoundedCornerShape((backProgress * 28f).dp))
             .background(palette.bg)
             .systemBarsPadding()
+            .then(if (oneUi) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(
-                    Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = stringResource(R.string.back),
-                    tint = Color(0xFFE3E3E3)
+        if (oneUi) {
+            LargeTopAppBar(
+                title = { Text(stringResource(R.string.update_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = palette.bg,
+                    scrolledContainerColor = palette.bg,
+                    navigationIconContentColor = onSurface,
+                    titleContentColor = onSurface
+                ),
+                scrollBehavior = scrollBehavior
+            )
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = onSurface
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.update_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = onSurface
                 )
             }
-            Text(
-                text = "Software update",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFFE3E3E3)
-            )
         }
 
         val phaseKey = when {
-            isChecking || effectiveStatus == null -> "checking"
+            isChecking -> "checking"
+            effectiveStatus == null -> "idle"
             effectiveStatus is UpdateCheckResult.UpdateAvailable -> "available_${effectiveStatus.latestVersion}"
             effectiveStatus is UpdateCheckResult.UpToDate -> "uptodate"
             else -> "unavailable"
@@ -188,6 +230,91 @@ fun UpdateScreen(
             label = "update_phase"
         ) { key ->
             when {
+                key == "idle" -> {
+                    val curVer = checker.currentVersionName().removePrefix("v").removePrefix("V")
+                    val offlineNotes = stringResource(R.string.whats_new_fallback_body, curVer)
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                            .navigationBarsPadding(),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Surface(
+                            color = palette.surface,
+                            shape = cardShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .oneUiSurfaceRim(palette.cornerDp.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(Icons.Default.Language, contentDescription = null, tint = palette.accent)
+                                    Text(
+                                        text = stringResource(R.string.update_manual_privacy_title),
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = onSurface
+                                    )
+                                }
+                                Text(
+                                    text = stringResource(R.string.update_manual_privacy_body),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = onSurfaceVariant
+                                )
+                                Text(
+                                    text = stringResource(R.string.update_current_version_fmt, curVer),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = palette.accent
+                                )
+                                Button(
+                                    onClick = {
+                                        requestExternalAccessOrRun(
+                                            context,
+                                            ExternalAccessRequest(
+                                                kind = ExternalAccessKind.UPDATE_CHECK,
+                                                urlOrHost = UpdateChecker.LATEST_RELEASE_API,
+                                                onConfirm = onCheckUpdates
+                                            )
+                                        ) { pendingExternalAccess = it }
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(stringResource(R.string.update_manual_check_btn))
+                                }
+                            }
+                        }
+
+                        Surface(
+                            color = palette.surface,
+                            shape = cardShape,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .oneUiSurfaceRim(palette.cornerDp.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.release_notes_bundled_title, curVer),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = palette.accent
+                                )
+                                RichResponseText(text = offlineNotes, textColor = onSurface, isStreaming = false)
+                            }
+                        }
+                    }
+                }
+
                 key == "checking" -> {
                     Box(
                         modifier = Modifier
@@ -201,14 +328,14 @@ fun UpdateScreen(
                         ) {
                             CircularProgressIndicator(modifier = Modifier.size(44.dp))
                             Text(
-                                text = "Checking for updates…",
-                                color = Color(0xFFE3E3E3),
+                                text = stringResource(R.string.update_checking),
+                                color = onSurface,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "Current version: v${checker.currentVersionName()}",
-                                color = Color(0xFF9AA0A6),
+                                text = stringResource(R.string.update_current_version_fmt, checker.currentVersionName()),
+                                color = onSurfaceVariant,
                                 style = MaterialTheme.typography.bodySmall
                             )
                         }
@@ -237,7 +364,7 @@ fun UpdateScreen(
                     val isInstallReady = downloadStage == UpdateDownloadStage.DOWNLOADED || downloadStage == UpdateDownloadStage.NEED_PERMISSION
 
                     fun triggerInstall(file: File) {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+                        if (!context.packageManager.canRequestPackageInstalls()) {
                             downloadStage = UpdateDownloadStage.NEED_PERMISSION
                             val permIntent = Intent(
                                 Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
@@ -247,7 +374,7 @@ fun UpdateScreen(
                             return
                         }
                         checker.launchApkInstaller(file).onFailure { err ->
-                            downloadError = err.localizedMessage ?: "Failed to launch installer"
+                            downloadError = err.localizedMessage ?: failedInstallerMsg
                             downloadStage = UpdateDownloadStage.ERROR
                         }
                     }
@@ -256,44 +383,45 @@ fun UpdateScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                            .navigationBarsPadding(),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
-                        // Top One UI-style Version Header
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(
-                                text = "Kairo $displayVer",
+                                text = stringResource(R.string.about_app_name) + " " + displayVer,
                                 style = MaterialTheme.typography.headlineMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFFFFFF)
+                                color = onSurface
+                            )
+                            val readyStateLabel = stringResource(
+                                if (isInstallReady) R.string.update_ready_install else R.string.update_ready_download
                             )
                             Text(
-                                text = "Current version: v${upd.currentVersion} • ${if (isInstallReady) "Ready to install" else "Ready to download"}",
+                                text = stringResource(R.string.update_status_line, upd.currentVersion, readyStateLabel),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (isInstallReady) Color(0xFF81C995) else Color(0xFFA3A3A7)
+                                color = if (isInstallReady) successColor else onSurfaceVariant
                             )
                         }
 
-                        // Official Update Banner
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(176.dp)
-                                .clip(RoundedCornerShape(palette.cornerDp.dp))
+                                .clip(cardShape)
                                 .oneUiSurfaceRim(palette.cornerDp.dp)
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.kairo_update_banner),
-                                contentDescription = "Kairo $displayVer update banner",
+                                contentDescription = stringResource(R.string.update_banner_cd, displayVer),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
 
-                        // What's New / Release Notes Card
                         Surface(
                             color = palette.surface,
-                            shape = RoundedCornerShape(palette.cornerDp.dp),
+                            shape = cardShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .oneUiSurfaceRim(palette.cornerDp.dp)
@@ -303,23 +431,22 @@ fun UpdateScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "What's new in $displayVer",
+                                    text = stringResource(R.string.update_whats_new_in, displayVer),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.accent
                                 )
                                 RichResponseText(
-                                    text = upd.releaseNotes.ifBlank { "Performance improvements, bug fixes, and the latest Kairo features." },
-                                    textColor = Color(0xFFE3E3E3),
+                                    text = upd.releaseNotes.ifBlank { stringResource(R.string.update_notes_fallback) },
+                                    textColor = onSurface,
                                     isStreaming = false
                                 )
                             }
                         }
 
-                        // Download / Install Progress & Actions
                         Surface(
                             color = palette.surface,
-                            shape = RoundedCornerShape(palette.cornerDp.dp),
+                            shape = cardShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .oneUiSurfaceRim(palette.cornerDp.dp)
@@ -337,49 +464,59 @@ fun UpdateScreen(
                                                     onOpenUrl(upd.releaseUrl)
                                                     return@Button
                                                 }
-                                                downloadStage = UpdateDownloadStage.DOWNLOADING
-                                                downloadedBytes = 0L
-                                                totalBytes = 0L
-                                                downloadError = null
-                                                scope.launch {
-                                                    val res = checker.downloadApkFile(
-                                                        apkUrl = url,
-                                                        fileName = "Kairo-${upd.latestVersion}.apk"
-                                                    ) { dl, total ->
-                                                        downloadedBytes = dl
-                                                        totalBytes = total
-                                                    }
-                                                    res.fold(
-                                                        onSuccess = { file ->
-                                                            downloadedApkFile = file
-                                                            downloadStage = UpdateDownloadStage.DOWNLOADED
-                                                        },
-                                                        onFailure = { err ->
-                                                            downloadError = err.localizedMessage ?: "Download failed"
-                                                            downloadStage = UpdateDownloadStage.ERROR
+                                                requestExternalAccessOrRun(
+                                                    context,
+                                                    ExternalAccessRequest(
+                                                        kind = ExternalAccessKind.APK_DOWNLOAD,
+                                                        urlOrHost = url,
+                                                        onConfirm = {
+                                                            downloadStage = UpdateDownloadStage.DOWNLOADING
+                                                            downloadedBytes = 0L
+                                                            totalBytes = 0L
+                                                            downloadError = null
+                                                            scope.launch {
+                                                                val res = checker.downloadApkFile(
+                                                                    apkUrl = url,
+                                                                    fileName = "Kairo-${upd.latestVersion}.apk"
+                                                                ) { dl, total ->
+                                                                    downloadedBytes = dl
+                                                                    totalBytes = total
+                                                                }
+                                                                res.fold(
+                                                                    onSuccess = { file ->
+                                                                        downloadedApkFile = file
+                                                                        downloadStage = UpdateDownloadStage.DOWNLOADED
+                                                                    },
+                                                                    onFailure = { err ->
+                                                                        downloadError = err.localizedMessage ?: failedDownloadMsg
+                                                                        downloadStage = UpdateDownloadStage.ERROR
+                                                                    }
+                                                                )
+                                                            }
                                                         }
                                                     )
-                                                }
+                                                ) { pendingExternalAccess = it }
                                             },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(8.dp))
-                                            Text("Download")
+                                            Text(stringResource(R.string.update_download_btn))
                                         }
                                     }
 
                                     UpdateDownloadStage.DOWNLOADING -> {
                                         val pct = (rawProgress * 100f).toInt()
-                                        val dlMb = downloadedBytes / (1024f * 1024f)
-                                        val totalMb = totalBytes / (1024f * 1024f)
+                                        val activeLocale = LocalConfiguration.current.locales[0]
+                                        val dlMb = String.format(activeLocale, "%.1f", downloadedBytes / (1024f * 1024f))
+                                        val totalMb = String.format(activeLocale, "%.1f", totalBytes / (1024f * 1024f))
                                         Text(
                                             text = if (totalBytes > 0L) {
-                                                String.format("Downloading… %d%% (%.1f / %.1f MB)", pct, dlMb, totalMb)
+                                                stringResource(R.string.update_downloading_pct, pct, dlMb, totalMb)
                                             } else {
-                                                String.format("Downloading… %.1f MB", dlMb)
+                                                stringResource(R.string.update_downloading_mb, dlMb)
                                             },
-                                            color = Color(0xFFE3E3E3),
+                                            color = onSurface,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium
                                         )
@@ -391,7 +528,7 @@ fun UpdateScreen(
                                                     .height(8.dp)
                                                     .clip(RoundedCornerShape(4.dp)),
                                                 color = palette.accent,
-                                                trackColor = Color(0xFF2B2F38)
+                                                trackColor = trackColor
                                             )
                                         } else {
                                             LinearProgressIndicator(
@@ -400,15 +537,15 @@ fun UpdateScreen(
                                                     .height(8.dp)
                                                     .clip(RoundedCornerShape(4.dp)),
                                                 color = palette.accent,
-                                                trackColor = Color(0xFF2B2F38)
+                                                trackColor = trackColor
                                             )
                                         }
                                     }
 
                                     UpdateDownloadStage.DOWNLOADED -> {
                                         Text(
-                                            text = "Update downloaded and ready to install.",
-                                            color = Color(0xFF81C995),
+                                            text = stringResource(R.string.update_downloaded_ready),
+                                            color = successColor,
                                             style = MaterialTheme.typography.bodyMedium,
                                             fontWeight = FontWeight.Medium
                                         )
@@ -416,41 +553,41 @@ fun UpdateScreen(
                                             onClick = { downloadedApkFile?.let(::triggerInstall) },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("Install now")
+                                            Text(stringResource(R.string.update_install_now))
                                         }
                                     }
 
                                     UpdateDownloadStage.NEED_PERMISSION -> {
                                         Text(
-                                            text = "Allow \"Install unknown apps\" for Kairo in Android Settings, then tap Install now.",
-                                            color = Color(0xFFFFB74D),
+                                            text = stringResource(R.string.update_allow_unknown_apps),
+                                            color = warningColor,
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                         Button(
                                             onClick = { downloadedApkFile?.let(::triggerInstall) },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("Install now")
+                                            Text(stringResource(R.string.update_install_now))
                                         }
                                     }
 
                                     UpdateDownloadStage.ERROR -> {
                                         Text(
-                                            text = downloadError ?: "Could not download update.",
-                                            color = Color(0xFFF28B82),
+                                            text = downloadError ?: failedDownloadMsg,
+                                            color = errorColor,
                                             style = MaterialTheme.typography.bodySmall
                                         )
                                         Button(
                                             onClick = { downloadStage = UpdateDownloadStage.IDLE },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("Retry")
+                                            Text(stringResource(R.string.update_retry))
                                         }
                                         OutlinedButton(
                                             onClick = { onOpenUrl(upd.releaseUrl) },
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
-                                            Text("Open on GitHub")
+                                            Text(stringResource(R.string.update_open_github))
                                         }
                                     }
                                 }
@@ -461,8 +598,8 @@ fun UpdateScreen(
                                 ) {
                                     TextButton(onClick = onBack) {
                                         Text(
-                                            text = if (isInstallReady) "Install later" else "Download later",
-                                            color = Color(0xFFA3A3A7)
+                                            text = stringResource(if (isInstallReady) R.string.update_install_later else R.string.update_download_later),
+                                            color = onSurfaceVariant
                                         )
                                     }
                                     if (isInstallReady) {
@@ -475,7 +612,7 @@ fun UpdateScreen(
                                                 downloadStage = UpdateDownloadStage.IDLE
                                             }
                                         ) {
-                                            Text("Delete download", color = Color(0xFFF28B82))
+                                            Text(stringResource(R.string.update_delete_download), color = errorColor)
                                         }
                                     } else {
                                         TextButton(
@@ -484,7 +621,7 @@ fun UpdateScreen(
                                                 onBack()
                                             }
                                         ) {
-                                            Text("Ignore this update", color = Color(0xFF9AA0A6))
+                                            Text(stringResource(R.string.update_ignore), color = onSurfaceVariant)
                                         }
                                     }
                                 }
@@ -498,13 +635,14 @@ fun UpdateScreen(
                 effectiveStatus is UpdateCheckResult.UpToDate -> {
                     val curVer = effectiveStatus.currentVersion.removePrefix("v").removePrefix("V")
                     val currentNotes = effectiveStatus.latestNotes.ifBlank {
-                        "You are running the latest version of Kairo with all recent features and fixes."
+                        stringResource(R.string.update_notes_latest_fallback)
                     }
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                            .padding(horizontal = 20.dp, vertical = 10.dp)
+                            .navigationBarsPadding(),
                         verticalArrangement = Arrangement.spacedBy(16.dp)
                     ) {
                         Row(
@@ -514,32 +652,20 @@ fun UpdateScreen(
                             Icon(
                                 Icons.Default.CheckCircle,
                                 contentDescription = null,
-                                tint = Color(0xFF81C995),
+                                tint = successColor,
                                 modifier = Modifier.size(30.dp)
                             )
                             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = "Kairo $curVer",
+                                    text = stringResource(R.string.about_app_name) + " " + curVer,
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFFFFFFF),
-                                    modifier = Modifier.combinedClickable(
-                                        onClick = {},
-                                        onLongClick = {
-                                            previewUpdate = UpdateCheckResult.UpdateAvailable(
-                                                currentVersion = effectiveStatus.currentVersion,
-                                                latestVersion = "v1.5.1-preview",
-                                                releaseUrl = "https://github.com/DaDevMikey/Kairo/releases/latest",
-                                                apkUrl = "https://github.com/DaDevMikey/Kairo/releases/download/v1.4.1/Kairo-v1.4.1.apk",
-                                                releaseNotes = "### Preview Update\n- One UI-style Software Update page\n- In-app APK download with live progress & unknown-apps installer\n- Kairo sparkle icon action menu with first-time tooltip\n- Plugin categories, signing verification, and Source Code links"
-                                            )
-                                        }
-                                    )
+                                    color = onSurface
                                 )
                                 Text(
-                                    text = "Your Kairo is up to date",
+                                    text = stringResource(R.string.update_up_to_date_sub),
                                     style = MaterialTheme.typography.bodyMedium,
-                                    color = Color(0xFF81C995)
+                                    color = successColor
                                 )
                             }
                         }
@@ -548,12 +674,12 @@ fun UpdateScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(176.dp)
-                                .clip(RoundedCornerShape(palette.cornerDp.dp))
+                                .clip(cardShape)
                                 .oneUiSurfaceRim(palette.cornerDp.dp)
                         ) {
                             Image(
                                 painter = painterResource(R.drawable.kairo_update_banner),
-                                contentDescription = "Kairo $curVer banner",
+                                contentDescription = stringResource(R.string.update_banner_cd, curVer),
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -561,7 +687,7 @@ fun UpdateScreen(
 
                         Surface(
                             color = palette.surface,
-                            shape = RoundedCornerShape(palette.cornerDp.dp),
+                            shape = cardShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .oneUiSurfaceRim(palette.cornerDp.dp)
@@ -571,21 +697,21 @@ fun UpdateScreen(
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Text(
-                                    text = "What's in v$curVer",
+                                    text = stringResource(R.string.update_whats_in_current, curVer),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = palette.accent
                                 )
                                 RichResponseText(
                                     text = currentNotes,
-                                    textColor = Color(0xFFE3E3E3),
+                                    textColor = onSurface,
                                     isStreaming = false
                                 )
                             }
                         }
 
                         Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
-                            Text("Done")
+                            Text(stringResource(R.string.update_done))
                         }
 
                         Row(
@@ -594,11 +720,18 @@ fun UpdateScreen(
                         ) {
                             TextButton(onClick = {
                                 previewUpdate = null
-                                onCheckUpdates()
+                                requestExternalAccessOrRun(
+                                    context,
+                                    ExternalAccessRequest(
+                                        kind = ExternalAccessKind.UPDATE_CHECK,
+                                        urlOrHost = UpdateChecker.LATEST_RELEASE_API,
+                                        onConfirm = onCheckUpdates
+                                    )
+                                ) { pendingExternalAccess = it }
                             }) {
                                 Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Check again")
+                                Text(stringResource(R.string.update_check_again))
                             }
                             TextButton(onClick = {
                                 val tagVer = if (curVer.startsWith("v")) curVer else "v$curVer"
@@ -610,7 +743,7 @@ fun UpdateScreen(
                                     releaseNotes = currentNotes
                                 )
                             }) {
-                                Text("Reinstall current version", color = Color(0xFFA3A3A7))
+                                Text(stringResource(R.string.update_reinstall_current), color = onSurfaceVariant)
                             }
                         }
 
@@ -619,7 +752,8 @@ fun UpdateScreen(
                 }
 
                 else -> {
-                    val reason = (effectiveStatus as? UpdateCheckResult.Unavailable)?.reason ?: "Unable to check for updates."
+                    val reason = (effectiveStatus as? UpdateCheckResult.Unavailable)?.reason
+                        ?: stringResource(R.string.update_unavailable_reason_fallback)
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -633,25 +767,37 @@ fun UpdateScreen(
                             Icon(
                                 Icons.Default.ErrorOutline,
                                 contentDescription = null,
-                                tint = Color(0xFFF28B82),
+                                tint = errorColor,
                                 modifier = Modifier.size(40.dp)
                             )
                             Text(
-                                text = "Update check unavailable",
+                                text = stringResource(R.string.update_unavailable_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = Color(0xFFFFFFFF)
+                                color = onSurface
                             )
                             Text(
                                 text = reason,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color(0xFFA3A3A7)
+                                color = onSurfaceVariant
                             )
-                            Button(onClick = onCheckUpdates, modifier = Modifier.fillMaxWidth(0.7f)) {
-                                Text("Retry")
+                            Button(
+                                onClick = {
+                                    requestExternalAccessOrRun(
+                                        context,
+                                        ExternalAccessRequest(
+                                            kind = ExternalAccessKind.UPDATE_CHECK,
+                                            urlOrHost = UpdateChecker.LATEST_RELEASE_API,
+                                            onConfirm = onCheckUpdates
+                                        )
+                                    ) { pendingExternalAccess = it }
+                                },
+                                modifier = Modifier.fillMaxWidth(0.7f)
+                            ) {
+                                Text(stringResource(R.string.update_retry))
                             }
                             TextButton(onClick = { onOpenUrl("https://github.com/DaDevMikey/Kairo/releases") }) {
-                                Text("Open GitHub Releases")
+                                Text(stringResource(R.string.btn_open_github_releases))
                             }
                         }
                     }

@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
+import org.json.JSONArray
 import java.security.MessageDigest
 
 enum class PluginCategory(val key: String) {
@@ -22,6 +23,25 @@ enum class PluginCategory(val key: String) {
         }
     }
 }
+
+enum class PluginScope(val key: String, val label: String) {
+    READ_DEVICE("read_device", "Device Status & Context"),
+    INTERNET("internet", "Outbound Internet Requests"),
+    FILES("files", "Shared Storage & Media"),
+    OVERLAY("overlay", "Floating Overlay Display"),
+    UI_ACTIONS("ui_actions", "Open External Screens & Intents");
+
+    companion object {
+        fun fromKey(raw: String): PluginScope? =
+            entries.firstOrNull { it.key.equals(raw.trim(), ignoreCase = true) }
+    }
+}
+
+data class PluginToolSpec(
+    val name: String,
+    val description: String,
+    val argsSchemaHint: String = "{}"
+)
 
 data class KairoPlugin(
     val packageName: String,
@@ -43,10 +63,14 @@ data class KairoPlugin(
     val cornerDp: Int? = null,
     val toolName: String? = null,
     val toolDesc: String? = null,
+    val tools: List<PluginToolSpec> = emptyList(),
+    val requestedScopes: Set<PluginScope> = emptySet(),
+    val serviceClassName: String? = null,
     val uiEngine: String? = null
 ) {
     val category: PluginCategory
         get() = PluginCategory.fromType(type)
+
     // A palette or icon-pack hint alone must never opt another theme into SESL controls.
     val usesSesl9Controls: Boolean
         get() = packageName == "com.kairo.plugin.oneui" && category == PluginCategory.THEME && uiEngine == "sesl9"
@@ -63,15 +87,69 @@ data class KairoPlugin(
     fun surfaceColorInt(): Int? = surfaceColorHex?.let { runCatching { Color.parseColor(it) }.getOrNull() }
 }
 
+internal fun parsePluginScopes(raw: String?): Set<PluginScope> {
+    if (raw.isNullOrBlank()) return emptySet()
+    return raw.split(',', ';', ' ')
+        .mapNotNull { PluginScope.fromKey(it) }
+        .toSet()
+}
+
+internal fun parsePluginToolsJson(
+    toolsJson: String?,
+    legacyToolName: String? = null,
+    legacyToolDesc: String? = null
+): List<PluginToolSpec> {
+    val parsed = buildList {
+        if (!toolsJson.isNullOrBlank()) {
+            runCatching {
+                val arr = JSONArray(toolsJson)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val n = normalizePluginToolName(obj.optString("name"))
+                    if (n.isBlank()) continue
+                    add(
+                        PluginToolSpec(
+                            name = n,
+                            description = obj.optString("desc").ifBlank { obj.optString("description") }
+                                .ifBlank { "Plugin tool `$n`" },
+                            argsSchemaHint = obj.optString("args").ifBlank { "{}" }
+                        )
+                    )
+                }
+            }
+        }
+    }
+    if (parsed.isNotEmpty()) return parsed.distinctBy { it.name }
+    val legacy = normalizePluginToolName(legacyToolName.orEmpty())
+    return if (legacy.isNotBlank()) {
+        listOf(
+            PluginToolSpec(
+                name = legacy,
+                description = legacyToolDesc?.takeIf { it.isNotBlank() } ?: "Plugin tool `$legacy`"
+            )
+        )
+    } else {
+        emptyList()
+    }
+}
+
+internal fun normalizePluginToolName(raw: String): String =
+    raw.trim()
+        .lowercase()
+        .replace(Regex("""[^a-z0-9_]+"""), "_")
+        .trim('_')
+
 /**
  * Discovers standalone Kairo plugin APKs via PackageManager intent queries
- * (`com.kairo.agent.PLUGIN`) without requiring plugins to be launchable.
+ * (`com.kairo.agent.PLUGIN`) without requiring plugins to be launchable,
+ * parses declared tools/permissions, and enforces per-plugin scope grants.
  */
 object PluginManager {
     const val ACTION_KAIRO_PLUGIN = "com.kairo.agent.PLUGIN"
     internal const val PREFS = "kairo_plugins"
     private const val KEY_ENABLED_THEME = "enabled_theme_pkg"
     private const val KEY_ENABLED_LANG_PREFIX = "enabled_lang_"
+    private const val KEY_SCOPE_PREFIX = "scope_"
 
     private val KNOWN_OPEN_SOURCE_HOSTS = listOf(
         "https://github.com/",
@@ -101,12 +179,26 @@ object PluginManager {
         val fromServices = services.mapNotNull { info ->
             val svc = info.serviceInfo ?: return@mapNotNull null
             val meta = svc.metaData ?: return@mapNotNull null
-            buildPlugin(pm, svc.packageName, svc.loadLabel(pm).toString(), meta, hostSha256)
+            buildPlugin(
+                pm = pm,
+                packageName = svc.packageName,
+                fallbackLabel = svc.loadLabel(pm).toString(),
+                meta = meta,
+                hostSha256 = hostSha256,
+                serviceClassName = if (svc.exported) svc.name else null
+            )
         }
         val fromActivities = activities.mapNotNull { info ->
             val act = info.activityInfo ?: return@mapNotNull null
             val meta = act.metaData ?: return@mapNotNull null
-            buildPlugin(pm, act.packageName, act.loadLabel(pm).toString(), meta, hostSha256)
+            buildPlugin(
+                pm = pm,
+                packageName = act.packageName,
+                fallbackLabel = act.loadLabel(pm).toString(),
+                meta = meta,
+                hostSha256 = hostSha256,
+                serviceClassName = null
+            )
         }
         return (fromServices + fromActivities).distinctBy { it.packageName }
     }
@@ -116,7 +208,8 @@ object PluginManager {
         packageName: String,
         fallbackLabel: String,
         meta: Bundle,
-        hostSha256: String?
+        hostSha256: String?,
+        serviceClassName: String?
     ): KairoPlugin? {
         val type = meta.getString("kairo.plugin.type") ?: return null
         val category = PluginCategory.fromType(type)
@@ -141,6 +234,15 @@ object PluginManager {
         val declaredOpenSource = meta.getBoolean("kairo.plugin.open_source", false) ||
             (sourceUrl != null && KNOWN_OPEN_SOURCE_HOSTS.any { sourceUrl.startsWith(it, ignoreCase = true) })
 
+        val legacyToolName = meta.getString("kairo.plugin.tool_name")
+        val legacyToolDesc = meta.getString("kairo.plugin.tool_desc")
+        val parsedTools = parsePluginToolsJson(
+            toolsJson = meta.getString("kairo.plugin.tools_json"),
+            legacyToolName = legacyToolName,
+            legacyToolDesc = legacyToolDesc
+        )
+        val requestedScopes = parsePluginScopes(meta.getString("kairo.plugin.permissions"))
+
         return KairoPlugin(
             packageName = packageName,
             name = meta.getString("kairo.plugin.name") ?: fallbackLabel,
@@ -159,8 +261,11 @@ object PluginManager {
             langCode = meta.getString("kairo.plugin.lang_code"),
             iconPack = meta.getString("kairo.plugin.icon_pack"),
             cornerDp = meta.getInt("kairo.plugin.corner_dp", 0).takeIf { it > 0 },
-            toolName = meta.getString("kairo.plugin.tool_name"),
-            toolDesc = meta.getString("kairo.plugin.tool_desc"),
+            toolName = legacyToolName,
+            toolDesc = legacyToolDesc,
+            tools = parsedTools,
+            requestedScopes = requestedScopes,
+            serviceClassName = serviceClassName,
             uiEngine = meta.getString("kairo.plugin.ui_engine")
         )
     }
@@ -194,8 +299,7 @@ object PluginManager {
             .getString(KEY_ENABLED_THEME, null)
 
     fun setEnabledThemePackage(context: Context, packageName: String?) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .edit()
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString(KEY_ENABLED_THEME, packageName)
             .apply()
         com.kairo.agent.widget.refreshKairoWidgets(context)
@@ -210,12 +314,32 @@ object PluginManager {
         if (plugin.category == PluginCategory.THEME) {
             setEnabledThemePackage(context, if (enabled) plugin.packageName else null)
         } else {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-                .edit()
+            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putBoolean("$KEY_ENABLED_LANG_PREFIX${plugin.packageName}", enabled)
                 .apply()
         }
     }
+
+    fun isPluginScopeGranted(context: Context, packageName: String, scope: PluginScope): Boolean =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean("$KEY_SCOPE_PREFIX${packageName}_${scope.key}", false)
+
+    fun setPluginScopeGranted(context: Context, packageName: String, scope: PluginScope, granted: Boolean) {
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putBoolean("$KEY_SCOPE_PREFIX${packageName}_${scope.key}", granted)
+            .apply()
+    }
+
+    fun getGrantedScopes(context: Context, plugin: KairoPlugin): Set<PluginScope> =
+        plugin.requestedScopes.filter { isPluginScopeGranted(context, plugin.packageName, it) }.toSet()
+
+    fun getMissingScopes(context: Context, plugin: KairoPlugin): Set<PluginScope> =
+        plugin.requestedScopes - getGrantedScopes(context, plugin)
+
+    fun getEnabledAddonTools(context: Context): List<Pair<KairoPlugin, PluginToolSpec>> =
+        discoverPlugins(context)
+            .filter { it.category == PluginCategory.ADDON && isPluginEnabled(context, it) }
+            .flatMap { plugin -> plugin.tools.map { spec -> plugin to spec } }
 
     fun getActiveThemePlugin(context: Context): KairoPlugin? {
         val pkg = getEnabledThemePackage(context) ?: return null

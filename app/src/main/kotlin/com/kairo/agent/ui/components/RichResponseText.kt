@@ -32,8 +32,8 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -42,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kairo.agent.R
+import com.kairo.agent.ui.theme.LocalKairoPalette
 
 private sealed interface ResponseSegment {
     data class Prose(val text: String) : ResponseSegment
@@ -55,10 +57,14 @@ private sealed interface ResponseSegment {
 @Composable
 fun RichResponseText(
     text: String,
-    textColor: Color = Color(0xFFE3E3E3),
     modifier: Modifier = Modifier,
+    textColor: Color = Color.Unspecified,
     isStreaming: Boolean = false
 ) {
+    val palette = LocalKairoPalette.current
+    val resolvedTextColor = if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else textColor
+    val headingAccent = palette.accent
+    val inlineCodeBg = palette.pill
     val segments = remember(text) { parseSegments(text) }
     var revealSettled by remember { mutableStateOf(!isStreaming) }
     val finishedLines = remember { mutableStateMapOf<Pair<Int, Int>, Boolean>() }
@@ -108,8 +114,12 @@ fun RichResponseText(
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 lines.forEachIndexed { lineIdx, line ->
                                     val trimmed = line.trimStart()
-                                    val cleanLine = formatInlineMarkdown(line.removeSuffix(" ▌").removeSuffix("▌")).text
-                                    remember(segIndex, lineIdx, cleanLine) {
+                                    val cleanLine = formatInlineMarkdown(
+                                        line.removeSuffix(" ▌").removeSuffix("▌"),
+                                        headingAccent,
+                                        inlineCodeBg
+                                    ).text
+                                    LaunchedEffect(segIndex, lineIdx, cleanLine, animateLines) {
                                         if (animateLines) finishedLines[segIndex to lineIdx] = false
                                     }
                                     val finishCallback: (() -> Unit)? = if (animateLines) {
@@ -122,8 +132,8 @@ fun RichResponseText(
                                             val clean = trimmed.removePrefix("### ").removeSuffix(" ▌").removeSuffix("▌")
                                             if (animateLines) {
                                                 LandingBlurText(
-                                                    text = formatInlineMarkdown(clean).text,
-                                                    color = textColor,
+                                                    text = formatInlineMarkdown(clean, headingAccent, inlineCodeBg).text,
+                                                    color = resolvedTextColor,
                                                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                                                     streaming = true,
                                                     onAnimationFinished = finishCallback,
@@ -131,8 +141,8 @@ fun RichResponseText(
                                                 )
                                             } else {
                                                 Text(
-                                                    text = formatInlineMarkdown(trimmed.removePrefix("### ")),
-                                                    color = textColor,
+                                                    text = formatInlineMarkdown(trimmed.removePrefix("### "), headingAccent, inlineCodeBg),
+                                                    color = resolvedTextColor,
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.SemiBold,
                                                     modifier = Modifier.padding(top = 4.dp)
@@ -143,8 +153,8 @@ fun RichResponseText(
                                             val clean = trimmed.removePrefix("## ").removeSuffix(" ▌").removeSuffix("▌")
                                             if (animateLines) {
                                                 LandingBlurText(
-                                                    text = formatInlineMarkdown(clean).text,
-                                                    color = Color(0xFFA8C7FA),
+                                                    text = formatInlineMarkdown(clean, headingAccent, inlineCodeBg).text,
+                                                    color = headingAccent,
                                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                                     streaming = true,
                                                     onAnimationFinished = finishCallback,
@@ -152,8 +162,8 @@ fun RichResponseText(
                                                 )
                                             } else {
                                                 Text(
-                                                    text = formatInlineMarkdown(trimmed.removePrefix("## ")),
-                                                    color = Color(0xFFA8C7FA),
+                                                    text = formatInlineMarkdown(trimmed.removePrefix("## "), headingAccent, inlineCodeBg),
+                                                    color = headingAccent,
                                                     style = MaterialTheme.typography.titleMedium,
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.padding(top = 6.dp)
@@ -164,8 +174,8 @@ fun RichResponseText(
                                             val clean = trimmed.removePrefix("# ").removeSuffix(" ▌").removeSuffix("▌")
                                             if (animateLines) {
                                                 LandingBlurText(
-                                                    text = formatInlineMarkdown(clean).text,
-                                                    color = Color(0xFFA8C7FA),
+                                                    text = formatInlineMarkdown(clean, headingAccent, inlineCodeBg).text,
+                                                    color = headingAccent,
                                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                                                     streaming = true,
                                                     onAnimationFinished = finishCallback,
@@ -173,8 +183,8 @@ fun RichResponseText(
                                                 )
                                             } else {
                                                 Text(
-                                                    text = formatInlineMarkdown(trimmed.removePrefix("# ")),
-                                                    color = Color(0xFFA8C7FA),
+                                                    text = formatInlineMarkdown(trimmed.removePrefix("# "), headingAccent, inlineCodeBg),
+                                                    color = headingAccent,
                                                     style = MaterialTheme.typography.titleLarge,
                                                     fontWeight = FontWeight.Bold,
                                                     modifier = Modifier.padding(top = 6.dp)
@@ -185,8 +195,8 @@ fun RichResponseText(
                                             val bulletText = "• " + trimmed.drop(2)
                                             if (animateLines) {
                                                 LandingBlurText(
-                                                    text = formatInlineMarkdown(bulletText.removeSuffix(" ▌").removeSuffix("▌")).text,
-                                                    color = textColor,
+                                                    text = formatInlineMarkdown(bulletText.removeSuffix(" ▌").removeSuffix("▌"), headingAccent, inlineCodeBg).text,
+                                                    color = resolvedTextColor,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     streaming = true,
                                                     onAnimationFinished = finishCallback,
@@ -194,8 +204,8 @@ fun RichResponseText(
                                                 )
                                             } else {
                                                 Text(
-                                                    text = formatInlineMarkdown(bulletText),
-                                                    color = textColor,
+                                                    text = formatInlineMarkdown(bulletText, headingAccent, inlineCodeBg),
+                                                    color = resolvedTextColor,
                                                     style = MaterialTheme.typography.bodyMedium,
                                                     modifier = Modifier.padding(start = 6.dp)
                                                 )
@@ -204,16 +214,16 @@ fun RichResponseText(
                                         trimmed.isNotEmpty() -> {
                                             if (animateLines) {
                                                 LandingBlurText(
-                                                    text = formatInlineMarkdown(line.removeSuffix(" ▌").removeSuffix("▌")).text,
-                                                    color = textColor,
+                                                    text = formatInlineMarkdown(line.removeSuffix(" ▌").removeSuffix("▌"), headingAccent, inlineCodeBg).text,
+                                                    color = resolvedTextColor,
                                                     style = MaterialTheme.typography.bodyLarge,
                                                     streaming = true,
                                                     onAnimationFinished = finishCallback
                                                 )
                                             } else {
                                                 Text(
-                                                    text = formatInlineMarkdown(line),
-                                                    color = textColor,
+                                                    text = formatInlineMarkdown(line, headingAccent, inlineCodeBg),
+                                                    color = resolvedTextColor,
                                                     style = MaterialTheme.typography.bodyLarge
                                                 )
                                             }
@@ -240,42 +250,43 @@ private fun CodeBlockCard(
     language: String,
     code: String
 ) {
-    val clipboardManager = LocalClipboardManager.current
+    val palette = LocalKairoPalette.current
     val context = LocalContext.current
+    val codeCopiedMsg = stringResource(R.string.code_copied)
+    val copyCodeDesc = stringResource(R.string.copy_code)
 
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Color(0xFF2B2D30), kairoCornerShape(12.dp)),
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, kairoCornerShape(12.dp)),
         shape = kairoCornerShape(12.dp),
-        color = Color(0xFF141518)
+        color = palette.bg
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF1E2024))
+                    .background(palette.surface)
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
                     text = language.ifBlank { "code" },
-                    color = Color(0xFFA8C7FA),
+                    color = palette.accent,
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace
                 )
                 IconButton(
                     onClick = {
-                        clipboardManager.setText(AnnotatedString(code))
-                        Toast.makeText(context, "Code copied", Toast.LENGTH_SHORT).show()
+                        copyTextToClipboard(context, "Kairo Code", code, codeCopiedMsg)
                     },
                     modifier = Modifier.size(26.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Default.ContentCopy,
-                        contentDescription = "Copy code",
-                        tint = Color(0xFF8E918F),
+                        contentDescription = copyCodeDesc,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(15.dp)
                     )
                 }
@@ -283,7 +294,7 @@ private fun CodeBlockCard(
 
             Text(
                 text = code,
-                color = Color(0xFFE3E3E3),
+                color = MaterialTheme.colorScheme.onSurface,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 13.sp,
                 lineHeight = 19.sp,
@@ -348,7 +359,11 @@ private fun parseSegments(input: String): List<ResponseSegment> {
     return segments
 }
 
-private fun formatInlineMarkdown(text: String): AnnotatedString = buildAnnotatedString {
+private fun formatInlineMarkdown(
+    text: String,
+    accentColor: Color = Color(0xFFA8C7FA),
+    codeBgColor: Color = Color(0xFF282A2C)
+): AnnotatedString = buildAnnotatedString {
     var i = 0
     while (i < text.length) {
         when {
@@ -370,8 +385,8 @@ private fun formatInlineMarkdown(text: String): AnnotatedString = buildAnnotated
                     withStyle(
                         SpanStyle(
                             fontFamily = FontFamily.Monospace,
-                            background = Color(0xFF282A2C),
-                            color = Color(0xFFA8C7FA)
+                            background = codeBgColor,
+                            color = accentColor
                         )
                     ) {
                         append(" ${text.substring(i + 1, end)} ")

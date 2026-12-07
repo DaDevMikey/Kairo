@@ -161,7 +161,7 @@ class KairoRemoteServer(
                     }
                     val pkgVer = runCatching {
                         context.packageManager.getPackageInfo(context.packageName, 0).versionName
-                    }.getOrNull() ?: "1.4"
+                    }.getOrNull() ?: "1.6.0"
                     val json = JSONObject()
                         .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
                         .put("version", pkgVer)

@@ -22,6 +22,7 @@ data class AgentSettings(
     val bypassCompatibility: Boolean = false,
     val rootPowerMode: Boolean = false,
     val showNerdStats: Boolean = true,
+    val typingHapticsEnabled: Boolean = true,
     val miniModeOverlay: Boolean = false,
     val backendMode: EngineBackendMode = EngineBackendMode.AUTO,
     val aiCoreModelProfile: AiCoreModelProfile = AiCoreModelProfile.AUTO,
@@ -38,7 +39,8 @@ data class AgentSettings(
     val remoteControlPort: Int = 8765,
     val remoteControlPin: String = "",
     val appLanguage: String = "en",
-    val preferredLanguage: String = "en"
+    val preferredLanguage: String = "en",
+    val suppressedExternalWarnings: Set<String> = emptySet()
 )
 
 /**
@@ -52,6 +54,7 @@ class AgentSettingsStore(context: Context) {
         bypassCompatibility = prefs.getBoolean(KEY_BYPASS, false),
         rootPowerMode = prefs.getBoolean(KEY_ROOT_POWER, false),
         showNerdStats = prefs.getBoolean(KEY_NERD_STATS, true),
+        typingHapticsEnabled = prefs.getBoolean(KEY_TYPING_HAPTICS, true),
         miniModeOverlay = prefs.getBoolean(KEY_MINI_MODE, false),
         backendMode = runCatching {
             EngineBackendMode.valueOf(prefs.getString(KEY_BACKEND, EngineBackendMode.AUTO.name) ?: EngineBackendMode.AUTO.name)
@@ -74,7 +77,10 @@ class AgentSettingsStore(context: Context) {
         remoteControlPort = prefs.getInt(KEY_REMOTE_PORT, 8765),
         remoteControlPin = prefs.getString(KEY_REMOTE_PIN, "") ?: "",
         appLanguage = prefs.getString(KEY_APP_LANG, "en") ?: "en",
-        preferredLanguage = prefs.getString(KEY_LANG, "en") ?: "en"
+        preferredLanguage = prefs.getString(KEY_LANG, "en") ?: "en",
+        suppressedExternalWarnings = prefs.getStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, emptySet())
+            ?.toSet()
+            .orEmpty()
     )
 
     fun save(settings: AgentSettings) {
@@ -83,6 +89,7 @@ class AgentSettingsStore(context: Context) {
             .putBoolean(KEY_BYPASS, settings.bypassCompatibility)
             .putBoolean(KEY_ROOT_POWER, settings.rootPowerMode)
             .putBoolean(KEY_NERD_STATS, settings.showNerdStats)
+            .putBoolean(KEY_TYPING_HAPTICS, settings.typingHapticsEnabled)
             .putBoolean(KEY_MINI_MODE, settings.miniModeOverlay)
             .putString(KEY_BACKEND, settings.backendMode.name)
             .putString(KEY_AICORE_PROFILE, settings.aiCoreModelProfile.name)
@@ -100,6 +107,7 @@ class AgentSettingsStore(context: Context) {
             .putString(KEY_REMOTE_PIN, settings.remoteControlPin)
             .putString(KEY_APP_LANG, settings.appLanguage)
             .putString(KEY_LANG, settings.preferredLanguage)
+            .putStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, settings.suppressedExternalWarnings.toSet())
             .apply()
     }
 
@@ -108,6 +116,7 @@ class AgentSettingsStore(context: Context) {
         const val KEY_BYPASS = "bypass_compatibility"
         const val KEY_ROOT_POWER = "root_power_mode"
         const val KEY_NERD_STATS = "show_nerd_stats"
+        const val KEY_TYPING_HAPTICS = "typing_haptics_enabled"
         const val KEY_MINI_MODE = "mini_mode_overlay"
         const val KEY_BACKEND = "backend_mode"
         const val KEY_AICORE_PROFILE = "aicore_model_profile"
@@ -125,5 +134,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_REMOTE_PIN = "remote_control_pin"
         const val KEY_APP_LANG = "app_language"
         const val KEY_LANG = "preferred_language"
+        const val KEY_SUPPRESSED_EXTERNAL_WARNINGS = "suppressed_external_warnings"
     }
 }

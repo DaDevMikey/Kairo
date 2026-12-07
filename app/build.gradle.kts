@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
@@ -12,14 +14,42 @@ android {
     minSdk = 26
     targetSdk = 36
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    versionCode = 32
-    versionName = "1.5.0"
+    versionCode = 33
+    versionName = "1.6.0"
+  }
+
+  signingConfigs {
+    create("release") {
+      val propsFile = rootProject.file("keystore.properties")
+      if (propsFile.isFile) {
+        val props = Properties().apply { propsFile.inputStream().use { load(it) } }
+        val storePath = props.getProperty("storeFile")?.trim()
+        if (!storePath.isNullOrEmpty()) {
+          storeFile = rootProject.file(storePath)
+          storePassword = props.getProperty("storePassword")
+          keyAlias = props.getProperty("keyAlias")
+          keyPassword = props.getProperty("keyPassword")
+        }
+      }
+    }
+  }
+
+  bundle {
+    language {
+      // Keep all UI locales packaged so in-app switching via LocaleHelper works in AAB installs.
+      enableSplit = false
+    }
   }
 
   buildTypes {
     release {
       isMinifyEnabled = false
-      signingConfig = signingConfigs.getByName("debug")
+      val hasReleaseKeystore = rootProject.file("keystore.properties").isFile
+      signingConfig = if (hasReleaseKeystore) {
+        signingConfigs.getByName("release")
+      } else {
+        signingConfigs.getByName("debug")
+      }
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
   }
@@ -130,4 +160,5 @@ dependencies {
   implementation(libs.androidx.navigation3.ui)
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+  implementation(libs.androidx.window)
 }

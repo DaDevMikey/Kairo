@@ -16,7 +16,6 @@
     <string name="model_lang_keep">Huidige behouden</string>
     <string name="multi_agent_title">Multi-Agent Samenwerking</string>
     <string name="multi_agent_subtitle">Splits complexe taken over planner- &amp; synthese-agents (meer CPU/warmte)</string>
-    <string name="confirm_action_title">Actie bevestigen</string>
     <string name="allow">Toestaan</string>
     <string name="cancel">Annuleren</string>
     <string name="delete">Verwijderen</string>
@@ -26,7 +25,6 @@
     <string name="ask_kairo">Vraag Kairo</string>
     <string name="listening">Luisteren…</string>
     <string name="release_notes">Release-opmerkingen</string>
-    <string name="privacy_terms_credits">Privacy, Voorwaarden &amp; Credits</string>
     <string name="recent_chats">Recent</string>
     <string name="clear">Wissen</string>
     <string name="refresh">Vernieuwen</string>
@@ -40,28 +38,20 @@
     <string name="next">Volgende</string>
     <string name="back">Terug</string>
     <string name="continue_label">Doorgaan</string>
-    <string name="ready_question">Klaar?</string>
     <string name="get_started">Aan de slag</string>
     <string name="read_policy">Lezen</string>
     <string name="agree_privacy_title">Ik ga akkoord met het Privacybeleid</string>
     <string name="agree_privacy_sub">Standaard op apparaat; optionele Cloud AI is strikt opt-in.</string>
     <string name="welcome_title">Welkom bij Kairo</string>
-    <string name="welcome_sub">Uitgesproken als /kaj/roo/ • 100% Lokaal</string>
+    <string name="welcome_sub" formatted="false">Uitgesproken als /kaj/roo/ • 100% Lokaal</string>
     <string name="welcome_desc">Jouw privé Android AI-agent op Gemma 4. Prompts, spraak, afbeeldingen en schermcontext verlaten nooit je apparaat.</string>
     <string name="personalize_title">Kairo personaliseren</string>
     <string name="personalize_sub">Vertel Kairo hoe hij je moet noemen en kies je standaardervaring.</string>
     <string name="compat_title">Compatibiliteit &amp; Engine</string>
     <string name="compat_sub">Controleer je lokale AI-backend of stel een lokaal eindpunt in.</string>
-    <string name="permissions_title">Machtigingen &amp; Privacy</string>
-    <string name="permissions_sub">Alle machtigingen zijn optioneel en blijven 100% op je apparaat.</string>
     <string name="tour_ready_cta">Klaar? Probeer het nu zelf!</string>
-    <string name="prompt_battery">Wat is mijn batterij- en opslagstatus?</string>
-    <string name="prompt_weather">Wat is het weer op dit moment?</string>
-    <string name="prompt_time">Hoe laat is het nu?</string>
-    <string name="prompt_chess">Analyseer deze schaakstelling en geef de beste zet</string>
     <string name="settings_section_agent">Agent &amp; Prestaties</string>
     <string name="settings_section_data">Geheugen &amp; Verbindingen</string>
-    <string name="settings_section_updates">Updates &amp; Releases</string>
     <string name="setting_wake_word_title">Hey Kairo Wekwoord</string>
     <string name="setting_wake_word_sub">Luister handsfree (/kaj/roo/) op de achtergrond</string>
     <string name="setting_nerd_stats_title">Live Nerd-statistieken (tok/s, RAM)</string>
@@ -77,16 +67,7 @@
     <string name="up_to_date_label">Je hebt de nieuwste versie (v%1$s)</string>
     <string name="tap_check_updates">Tik op Nu controleren om GitHub te checken op updates.</string>
     <string name="credits_twidget">Setup-animaties &amp; One UI-widgetkern geïnspireerd door Twidget (credits: thatjoshguy67).</string>
-    <string name="greeting_morning">Goedemorgen</string>
-    <string name="greeting_afternoon">Goedemiddag</string>
-    <string name="greeting_evening">Goedenavond</string>
-    <string name="greeting_sub">Waarmee kan ik helpen?</string>
-    <string name="qa_weather">Weer</string>
-    <string name="qa_time">Huidige tijd</string>
     <string name="qa_battery">Apparaatstatus</string>
-    <string name="qa_chess">Schaakcoach</string>
-    <string name="qa_image">Foto zoeken</string>
-    <string name="qa_memory">Klembord ophalen</string>
     <string name="setup_name_hint">Jouw naam (opgeslagen in Geheugen)</string>
     <string name="setup_system_checks">Systeemcontroles</string>
     <string name="setup_recheck">Opnieuw</string>
@@ -109,28 +90,20 @@
     <string name="rerun_setup">Setup-wizard opnieuw uitvoeren</string>
     <string name="plugins_section_title">Plug-ins &amp; Extensies</string>
     <string name="plugins_empty">Geen standalone Kairo-plug-in APK\'s geïnstalleerd. Installeer een thema-, taal- of tool-plug-in APK om Kairo uit te breiden.</string>
-    <string name="plugin_reload_title">Herladen om thema toe te passen?</string>
-    <string name="plugin_reload_body">Kairo moet herladen worden om &quot;%1$s&quot; toe te passen. Nu herladen?</string>
-    <string name="plugin_reload_now">Nu herladen</string>
-    <string name="plugin_later">Later</string>
     <string name="plugin_use_lang_title">%1$s nu gebruiken?</string>
     <string name="plugin_use_lang_body">Wil je Kairo\'s UI en AI-antwoordtaal nu wisselen naar %1$s?</string>
     <string name="plugin_use_now">Nu gebruiken</string>
     <string name="plugin_enable_only">Alleen inschakelen</string>
     <string name="drawer_kairo_by">Kairo • door DaManMikey</string>
     <string name="drawer_on_device">OP APPARAAT • GEMMA 4</string>
-    <string name="drawer_about_kairo">Over Kairo</string>
     <string name="drawer_release_notes">Release-opmerkingen</string>
-    <string name="drawer_privacy_credits">Privacy, Voorwaarden &amp; Credits</string>
     <string name="drawer_wake_word">Hey Kairo wekwoord</string>
     <string name="drawer_search_placeholder">Recente chats zoeken</string>
     <string name="drawer_no_chats_yet">Nog geen recente chats.</string>
     <string name="drawer_no_matching_chats">Geen overeenkomende chats.</string>
     <string name="clear_all_chats_body">Hiermee worden alle %1$d opgeslagen gesprekken permanent van je apparaat verwijderd.</string>
     <string name="delete_chat_body">"%1$s" verwijderen uit je lokale chatgeschiedenis? Dit kan niet ongedaan worden gemaakt.</string>
-    <string name="confirm_action_body">Kairo staat op het punt `%1$s` uit te voeren:\n\n%2$s\n\nDeze actie toestaan?</string>
     <string name="confirm_action_colon">Actie bevestigen: %1$s</string>
-    <string name="not_now">Niet nu</string>
     <string name="example_battery">Mijn batterij &amp; status controleren</string>
     <string name="example_notifications">Breng me bij over meldingen</string>
     <string name="example_alarm">Zet een alarm om 7:30</string>
@@ -171,18 +144,12 @@
     <string name="conn_perm_health_sub">Stappen, hartslag, slaap, afstand, calorieën &amp; workouts</string>
     <string name="conn_perm_brightness">Schermhelderheid</string>
     <string name="conn_perm_brightness_sub">Schermhelderheid aanpassen</string>
-    <string name="conn_perm_root_title">Root / Shell Power-modus</string>
-    <string name="conn_perm_root_sub">Shell / root-opdrachten toestaan op verzoek</string>
-    <string name="conn_perm_nerd_title">Live Nerd-statistieken (tok/s, RAM)</string>
-    <string name="conn_perm_nerd_sub">Inferentiesnelheid &amp; geheugengebruik tonen</string>
-    <string name="conn_perm_mini_title">Cover-Screen Mini-modus Overlay</string>
-    <string name="conn_perm_mini_sub">Start overlay als compacte pil totdat een antwoord streamt</string>
     <string name="connected_apps_title">Verbonden Apps &amp; Acties</string>
     <string name="connected_apps_body">• Gesplitst scherm (twee apps naast elkaar)\n• Spotify &amp; systeemmediabesturing\n• WhatsApp, sms, telefoon &amp; e-mail\n• Maps, omgeving &amp; YouTube\n• Alarm, timer, agenda &amp; Play Store\n• Widgets op startscherm &amp; coverscreen</string>
     <string name="disclosure_mic_title">Microfoontoegang</string>
     <string name="disclosure_mic_body">Alleen gebruikt als je op de mic tikt of het wekwoord inschakelt. Audio wordt lokaal verwerkt en nooit geüpload.</string>
     <string name="disclosure_location_title">Locatietoegang</string>
-    <string name="disclosure_location_body">Alleen bij locatievragen (weer, nabijgelegen plaatsen). Coördinaten blijven 100%% op je apparaat.</string>
+    <string name="disclosure_location_body" formatted="false">Alleen bij locatievragen (weer, nabijgelegen plaatsen). Coördinaten blijven 100% op je apparaat.</string>
     <string name="disclosure_contacts_title">Contactentoegang</string>
     <string name="disclosure_contacts_body">Lokaal gebruikt om gesproken/getypte namen te koppelen aan telefoonnummers of e-mailadressen.</string>
     <string name="disclosure_calling_title">Directe beltoegang</string>
@@ -196,19 +163,9 @@
     <string name="disclosure_onboard_mic_body">Kairo gebruikt je microfoon alleen als je op de mic tikt of het optionele wekwoord inschakelt. Audio wordt lokaal verwerkt en nooit geüpload.</string>
     <string name="disclosure_onboard_assistant_title">Standaard digitale assistent</string>
     <string name="disclosure_onboard_assistant_body">Als Kairo jouw digitale assistent is, kan het schermtekst of screenshots vastleggen als je \'Vraag over scherm\' activeert. Niets wordt opgeslagen of geüpload.</string>
-    <string name="privacy_sheet_title">Privacybeleid, Voorwaarden &amp; Credits</string>
-    <string name="privacy_local_label">100%% Lokale On-Device Agent</string>
-    <string name="privacy_body">• Alle prompts, afbeeldingen, schermcontext, meldingen en spraak worden lokaal verwerkt.\n• Recente chats en geheugens worden alleen opgeslagen in privéopslag.\n• Geen analytics, advertenties of tracking-SDK\'s.</string>
-    <string name="terms_label">Gebruiksvoorwaarden (MIT)</string>
-    <string name="terms_body">Kairo is open-source software onder de MIT-licentie zonder garantie. Controleer altijd AI-antwoorden en apparaatacties.</string>
-    <string name="credits_source_label">Credits &amp; Broncode</string>
-    <string name="credits_body">Kairo (/kaj/roo/) • Gemaakt door DaManMikey • Aangedreven door lokale Gemma 4.</string>
-    <string name="btn_damanmikey_me">damanmikey.me</string>
-    <string name="btn_source_code">Broncode</string>
     <string name="release_notes_all_filter">Alle</string>
     <string name="release_notes_loading">Laden…</string>
     <string name="btn_open_github_releases">GitHub Releases openen</string>
-    <string name="no_releases_loaded">Nog geen releases geladen.</string>
     <string name="btn_download_apk">APK downloaden</string>
     <string name="memory_sheet_title">Kairo Geheugen</string>
     <string name="memory_clear_all">Alles wissen</string>
@@ -227,7 +184,7 @@
     <string name="cloud_ai_privacy_warning">Privacy is niet gegarandeerd zolang Cloud AI is ingeschakeld.</string>
     <string name="btn_disable_cloud">Cloud AI uitschakelen</string>
     <string name="onboarding_voice_title">Kerntassistent &amp; Spraak</string>
-    <string name="onboarding_voice_body">Stel in hoe je met Kairo praat en het oproept over elke app. Beide zijn optioneel en 100%% op apparaat.</string>
+    <string name="onboarding_voice_body" formatted="false">Stel in hoe je met Kairo praat en het oproept over elke app. Beide zijn optioneel en 100% op apparaat.</string>
     <string name="onboarding_connections_title">Slimme verbindingen (optioneel)</string>
     <string name="onboarding_connections_body">Laat Kairo verbinding maken met je lokale apps en gegevens. Je kunt alles overslaan en later inschakelen.</string>
     <string name="perm_microphone">Microfoon</string>
@@ -248,14 +205,13 @@
     <string name="perm_allow">Toestaan</string>
     <string name="perm_continue">Doorgaan</string>
     <string name="perm_not_now">Niet nu</string>
-    <string name="onboard_privacy_header">100%% Op apparaat • Nul cloud-uploads</string>
+    <string name="onboard_privacy_header" formatted="false">100% Op apparaat • Nul cloud-uploads</string>
     <string name="onboard_privacy_compact">Alles—spraak, locatie, contacten en geheugen—blijft strikt op je telefoon.</string>
     <string name="onboard_privacy_full">Je chats, geheugen, spraak, foto\'s, locatie en schermcontext worden lokaal verwerkt. Geen analytics, geen tracking.</string>
     <string name="setup_aicore_supported">AICore Ondersteund — Extra Instelling Nodig</string>
     <string name="setup_aicore_supported_body">Je SoC (%1$s) ondersteunt AICore, maar het is nog niet actief. Open Ontwikkelaarsopties → Foutopsporing → AICore en schakel de preview-schakelaar in, tik dan op Opnieuw.</string>
     <string name="setup_incompat_body">Je SoC (%1$s) staat niet op de Snapdragon 8 Elite / Tensor G5+-lijst en AICore/Lokaal eindpunt is niet gereed. Je kunt deze controle omzeilen.</string>
     <string name="setup_local_endpoint_hint">Lokaal Modelendpunt (Optioneel)</string>
-    <string name="setup_auto_best">Auto (Beste beschikbare)</string>
     <string name="onboarding_welcome_name">Welkom, %1$s</string>
     <string name="onboarding_welcome_default">Klaar?</string>
     <string name="about_title">Over Kairo</string>
@@ -281,9 +237,7 @@
     <string name="about_link_plugin_docs">Plug-in SDK Gids</string>
     <string name="about_link_plugin_docs_sub">PLUGINS.md</string>
     <string name="about_link_privacy">Privacybeleid</string>
-    <string name="about_link_privacy_sub">kairo.mikeyslabs.xyz/privacy.html</string>
     <string name="about_link_terms">Gebruiksvoorwaarden</string>
-    <string name="about_link_terms_sub">kairo.mikeyslabs.xyz/terms.html</string>
     <string name="about_link_support">Project ondersteunen (PayPal)</string>
     <string name="about_link_support_sub">paypal.me/DaManMikey</string>
 
@@ -302,4 +256,298 @@
     <string name="greeting_4">Puur lokaal. Volledig van jou.</string>
     <string name="greeting_5">Vraag alles, stuur alles aan.</string>
     <string name="greeting_6">Jouw silicon, jouw regels.</string>
+
+    <!-- Message 3-dot Menu & Report -->
+    <string name="menu_copy_response">Antwoord kopiëren</string>
+    <string name="response_copied_toast">Antwoord gekopieerd</string>
+    <string name="menu_read_aloud">Voorlezen</string>
+    <string name="menu_share">Delen</string>
+    <string name="menu_regenerate">Opnieuw genereren</string>
+    <string name="menu_report">Antwoord melden</string>
+    <string name="report_copied_toast">Rapport naar klembord gekopieerd</string>
+
+    <!-- Plugin Categories, Signing & Updates -->
+    <string name="plugin_cat_themes">Thema\'s</string>
+    <string name="plugin_cat_language_packs">Taalpakketten</string>
+    <string name="plugin_cat_addons">Add-ons</string>
+    <string name="plugin_badge_official">Officieel ondertekend</string>
+    <string name="plugin_badge_open_source">Open source</string>
+    <string name="plugin_badge_closed_warning">Niet open-source</string>
+    <string name="plugin_warning_title">%1$s inschakelen?</string>
+    <string name="plugin_warning_body">Deze %1$s is niet open-source en niet door Kairo ondertekend. Plug-ins van derden kunnen de UI aanpassen of Kairo-functies gebruiken. Schakel alleen plug-ins van betrouwbare ontwikkelaars in.</string>
+    <string name="plugin_warning_confirm">Toch inschakelen</string>
+    <string name="plugin_check_updates">Plug-inupdates controleren</string>
+    <string name="plugin_checking_updates">Plug-inupdates controleren…</string>
+    <string name="plugin_update_available">Update beschikbaar: v%1$s</string>
+    <string name="plugin_update_btn">Updaten</string>
+    <string name="plugin_up_to_date">Alle plug-ins zijn up-to-date</string>
+
+    <!-- Remote Control & UI Automation -->
+    <string name="remote_section_title">Afstandsbediening &amp; UI-automatisering</string>
+    <string name="remote_web_title">Web-afstandsbediening (LAN)</string>
+    <string name="remote_web_sub">Bedien Kairo vanuit een browser op je lokale wifi-netwerk</string>
+    <string name="remote_url_label">Open op een ander apparaat:</string>
+    <string name="remote_pin_label">Optionele toegangscode (PIN)</string>
+    <string name="remote_pin_placeholder">Laat leeg voor geen PIN</string>
+    <string name="remote_accessibility_title">UI-automatiseringsservice</string>
+    <string name="remote_accessibility_enabled">Ingeschakeld — Kairo kan tikken, vegen en schermen lezen</string>
+    <string name="remote_accessibility_disabled">Uitgeschakeld — Schakel in bij Toegankelijkheid voor UI-bediening</string>
+    <string name="remote_accessibility_btn">Toegankelijkheidsinstellingen openen</string>
+
+    <!-- Code Blocks -->
+    <string name="copy_code">Code kopiëren</string>
+    <string name="code_copied">Code gekopieerd</string>
+
+    <!-- AI Engine, Cloud Opt-in & MCP -->
+    <string name="settings_section_engine">AI-engine &amp; Servers</string>
+    <string name="settings_engine_cloud">Cloud-AI (Opt-in)</string>
+    <string name="settings_local_model_label">Lokale modelnaam</string>
+    <string name="settings_cloud_endpoint_label">Cloud-eindpunt URL</string>
+    <string name="settings_cloud_model_label">Cloud-modelnaam</string>
+    <string name="settings_cloud_key_label">Cloud API-sleutel</string>
+    <string name="settings_cloud_warn1_title">Externe Cloud-AI gebruiken?</string>
+    <string name="settings_cloud_warn1_body">Prompts, bijlagen en gekozen context verlaten je toestel en gaan naar %1$s. Schakel Cloud-AI alleen in als je dit eindpunt vertrouwt.</string>
+    <string name="settings_cloud_warn2_title">Privacy-opt-in bevestigen</string>
+    <string name="settings_cloud_warn2_body" formatted="false">Zolang Cloud-AI actief is toont Kairo een rode waarschuwing en worden gesprekken buiten je telefoon verwerkt. Je kunt altijd terug naar 100% lokale AI.</string>
+    <string name="settings_cloud_enable_confirm">Cloud-AI inschakelen</string>
+    <string name="settings_mcp_title">MCP-servers (HTTP)</string>
+    <string name="settings_mcp_hint">Optionele JSON-RPC HTTP tool-server URL\'s (één per regel of kommagescheiden).</string>
+    <string name="settings_mcp_placeholder">http://127.0.0.1:3000/mcp</string>
+    <string name="settings_mcp_test">MCP testen</string>
+    <string name="settings_mcp_testing">Testen…</string>
+    <string name="settings_mcp_no_urls">Vul eerst minstens één http:// of https:// MCP URL in.</string>
+    <string name="settings_mcp_result">%1$d tool(s) gevonden: %2$s</string>
+    <string name="settings_mcp_error">MCP-fout: %1$s</string>
+    <string name="settings_engine_saved">Engine-instellingen opgeslagen</string>
+    <string name="btn_save">Opslaan</string>
+    <string name="btn_copy">Kopieer</string>
+    <string name="url_copied_toast">URL gekopieerd</string>
+    <string name="plugin_source_code_link">Broncode ↗</string>
+    <string name="settings_about_privacy">Over, Credits &amp; Privacy</string>
+
+    <!-- Software Update Screen -->
+    <string name="update_title">Software-update</string>
+    <string name="update_checking">Controleren op updates…</string>
+    <string name="update_current_version_fmt">Huidige versie: v%1$s</string>
+    <string name="update_status_line">Huidige versie: v%1$s • %2$s</string>
+    <string name="update_ready_install">Klaar om te installeren</string>
+    <string name="update_ready_download">Klaar om te downloaden</string>
+    <string name="update_banner_cd">Kairo %1$s updatebanner</string>
+    <string name="update_whats_new_in">Nieuw in %1$s</string>
+    <string name="update_whats_in_current">Wat zit er in v%1$s</string>
+    <string name="update_notes_fallback">Prestatieverbeteringen, bugfixes en de nieuwste Kairo-functies.</string>
+    <string name="update_notes_latest_fallback">Je gebruikt de nieuwste versie van Kairo met alle recente functies en fixes.</string>
+    <string name="update_download_btn">Downloaden</string>
+    <string name="update_downloading_pct">Downloaden… %1$d%% (%2$s / %3$s MB)</string>
+    <string name="update_downloading_mb">Downloaden… %1$s MB</string>
+    <string name="update_downloaded_ready">Update gedownload en klaar om te installeren.</string>
+    <string name="update_install_now">Nu installeren</string>
+    <string name="update_allow_unknown_apps">Sta &quot;Onbekende apps installeren&quot; toe voor Kairo in Android-instellingen en tik op Nu installeren.</string>
+    <string name="update_failed_installer">Kon installatieprogramma niet starten</string>
+    <string name="update_failed_download">Kan update niet downloaden.</string>
+    <string name="update_retry">Opnieuw</string>
+    <string name="update_open_github">Openen op GitHub</string>
+    <string name="update_install_later">Later installeren</string>
+    <string name="update_download_later">Later downloaden</string>
+    <string name="update_delete_download">Download verwijderen</string>
+    <string name="update_ignore">Deze update negeren</string>
+    <string name="update_up_to_date_sub">Jouw Kairo is helemaal bij</string>
+    <string name="update_done">Klaar</string>
+    <string name="update_check_again">Opnieuw zoeken</string>
+    <string name="update_reinstall_current">Huidige versie herinstalleren</string>
+    <string name="update_unavailable_title">Updatecontrole niet beschikbaar</string>
+    <string name="update_unavailable_reason_fallback">Kan niet controleren op updates.</string>
+
+    <!-- Floating Overlay Sheet -->
+    <string name="overlay_ask_screen">Vraag over scherm</string>
+    <string name="overlay_ask_screen_prompt">Wat staat er nu op mijn scherm?</string>
+    <string name="overlay_mini_mode_cd">Minimodus</string>
+    <string name="overlay_open_full_cd">Open in volledige app</string>
+    <string name="overlay_screen_attached">Huidig scherm bijgevoegd</string>
+    <string name="overlay_remove_attachment_cd">Bijlage verwijderen</string>
+    <string name="overlay_describe_image_prompt">Beschrijf deze afbeelding.</string>
+    <string name="overlay_upload_image_cd">Afbeelding uploaden</string>
+    <string name="overlay_ask_placeholder">Vraag Kairo alles…</string>
+    <string name="overlay_voice_input_cd">Spraakinvoer</string>
+    <string name="overlay_send_cd">Verstuur</string>
+
+    <!-- Main Screen, Drawer, Sheets & Tooltips -->
+    <string name="prompt_copied_toast">Prompt gekopieerd</string>
+    <string name="copy_prompt_cd">Prompt kopiëren</string>
+    <string name="uploaded_image_cd">Geüploade afbeelding</string>
+    <string name="attached_image_from_kairo_cd">Bijgevoegde afbeelding van Kairo</string>
+    <string name="sparkle_tip_banner">Tip: Tik op het Kairo-icoon voor Kopiëren, Voorlezen, Delen &amp; Melden</string>
+    <string name="sparkle_tip_toast">Tik op het Kairo-icoon voor Kopiëren, Voorlezen, Delen &amp; Melden</string>
+    <string name="share_via_kairo">Delen via Kairo</string>
+    <string name="model_status_cd">Modelstatus</string>
+    <string name="open_navigation_cd">Menu openen</string>
+    <string name="close_drawer_cd">Menu sluiten</string>
+    <string name="incognito_chat_cd">Incognitochat</string>
+    <string name="delete_chat_cd">Chat verwijderen</string>
+    <string name="delete_memory_cd">Herinnering verwijderen</string>
+    <string name="settings_cd">Instellingen</string>
+    <string name="modes_suggestions_cd">Modi &amp; suggesties</string>
+    <string name="remove_image_cd">Afbeelding verwijderen</string>
+    <string name="selected_image_cd">Geselecteerde afbeelding</string>
+    <string name="drawer_about_privacy">Over &amp; Privacy</string>
+    <string name="model_status_checking">AICore-beschikbaarheid controleren…</string>
+    <string name="model_status_available">Gemma 4 staat lokaal klaar</string>
+    <string name="model_status_downloadable">Gemma 4 klaar om te downloaden</string>
+    <string name="model_status_downloading">Gemma 4 downloaden…</string>
+    <string name="model_status_unavailable">AICore niet beschikbaar (open Engine-instellingen)</string>
+    <string name="model_status_cloud">Externe Cloud-AI actief (%1$s)</string>
+    <string name="model_status_local">Lokale HTTP-server actief (%1$s)</string>
+    <string name="model_status_bypass">Bypass-modus actief (%1$s)</string>
+    <string name="model_state_available">Beschikbaar</string>
+    <string name="model_state_downloadable">Downloadbaar</string>
+    <string name="model_state_downloading">Downloaden</string>
+    <string name="model_state_checking">Controleren</string>
+    <string name="model_state_unavailable">Niet beschikbaar</string>
+    <string name="model_open_engine_settings">Engine- &amp; Serverinstellingen</string>
+    <string name="thermal_guard_label">⚠ Thermische beveiliging: %1$s</string>
+    <string name="device_temp_label">Apparaat: %1$s</string>
+    <string name="easter_overclocked">✦ Overklokte lokale vibes!</string>
+    <string name="easter_silicon">Puur lokaal silicium, nul cloud.</string>
+    <string name="easter_on_device">Alle gedachten blijven op je toestel ✦</string>
+    <string name="easter_toast">✦ Kairo Engine • Op toestel • Door DaManMikey</string>
+    <string name="speech_unavailable_toast">Spraakherkenning niet beschikbaar</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Heldere modulaire architectuur en herstelde AI-engine, Cloud-AI &amp; MCP-instellingen\n- Verfijnde One UI / Material-schermen met Z Flip7 Cover Screen-ondersteuning\n- Volledige vertaling voor Software-update, Overlay, Widgets en Rondleiding</string>
+
+    <!-- Interactive App Tour -->
+    <string name="tour_1_title">Welkom bij Kairo</string>
+    <string name="tour_1_desc" formatted="false">Kairo draait 100% op je apparaat met Gemma 4. Typ een vraag of tik op het ster-icoon voor modi &amp; snelle acties.</string>
+    <string name="tour_1_example">Probeer: &quot;Wat is mijn batterij- en opslagstatus?&quot;</string>
+    <string name="tour_2_title">Tools afdwingen met / of @</string>
+    <string name="tour_2_desc">Zet / of @ voor een tool (zoals @weather, /python of @find_local_image) om direct die exacte tool uit te voeren.</string>
+    <string name="tour_2_example">Probeer: &quot;@weather current&quot;</string>
+    <string name="tour_3_title">Schaakcoach &amp; Schermcontext</string>
+    <string name="tour_3_desc">Open Kairo\'s drijvende overlay over Chess.com of een andere app, kies Schaakcoach-modus en vraag om beste zetten of dreigingen.</string>
+    <string name="tour_3_example">Probeer: &quot;Analyseer deze stelling en geef de beste zet&quot;</string>
+    <string name="tour_4_title">Privacy &amp; Thermische Beveiliging</string>
+    <string name="tour_4_desc">Gebruik Incognito of stel lokale/Cloud-backends in via Instellingen. Kairo bewaakt live de apparaattemperatuur tijdens generatie.</string>
+    <string name="tour_4_example">Klaar? Probeer het nu zelf!</string>
+
+    <!-- Slash / @ Tool Hints -->
+    <string name="tool_hint_weather">Lokaal weerbericht</string>
+    <string name="tool_hint_time">Exacte lokale tijd</string>
+    <string name="tool_hint_python">Python-script/rekenen uitvoeren</string>
+    <string name="tool_hint_image">Foto van apparaat bijvoegen</string>
+    <string name="tool_hint_memory">7-daags klembord-/schermgeheugen</string>
+    <string name="tool_hint_web">Zoeken in app</string>
+    <string name="tool_hint_health">Health Connect-inzichten</string>
+    <string name="tool_hint_call">Contactpersoon bellen</string>
+    <string name="tool_hint_whatsapp">WhatsApp-bericht sturen</string>
+
+    <!-- Home & Cover Screen Widgets -->
+    <string name="widget_subtitle">Lokaal op Gemma 4 • Tik om te vragen</string>
+    <string name="widget_voice_ask_cd">Spraakvraag</string>
+    <string name="widget_chat_btn">Chat</string>
+    <string name="widget_voice_short_cd">Spraak</string>
+
+    <!-- Settings Category Submenus -->
+    <string name="settings_group_ai">AI &amp; Gedrag</string>
+    <string name="settings_group_system">Gegevens, Afstand &amp; Extensies</string>
+    <string name="settings_group_app">Updates &amp; App-info</string>
+    <string name="settings_cat_assistant">Taal &amp; Assistent</string>
+    <string name="settings_cat_updates_about">Updates, Installatie &amp; Over</string>
+    <string name="settings_cat_engine_sub">%1$s • %2$d MCP-server(s)</string>
+    <string name="settings_cat_assistant_sub">%1$s • Wekwoord, modi &amp; overlay</string>
+    <string name="settings_cat_data_sub">%1$d herinneringen • Machtigingen &amp; privacy</string>
+    <string name="settings_cat_remote_sub">LAN: %1$s • Automatisering: %2$s</string>
+    <string name="settings_state_on">Aan</string>
+    <string name="settings_state_off">Uit</string>
+    <string name="settings_cat_plugins_sub">%1$d geïnstalleerd (%2$d actief)</string>
+    <string name="settings_cat_plugins_none">Thema\'s, taalpakketten &amp; add-on APK\'s</string>
+    <string name="settings_cat_updates_sub">v%1$s • Updates, rondleiding &amp; setupwizard</string>
+    <string name="settings_privacy_local_card_title">Privéopslag op apparaat</string>
+    <string name="settings_privacy_local_card_body">Opgeslagen chats, herinneringen en API-sleutels blijven lokaal op je apparaat en worden uitgesloten van cloudback-ups.</string>
+    <string name="settings_setup_card_title">Introductie &amp; Info</string>
+
+    <!-- Privacy-First External Access & In-App Reader -->
+    <string name="ext_warn_update_title">GitHub controleren op updates?</string>
+    <string name="ext_warn_update_body">Kairo maakt verbinding met api.github.com om te controleren op een nieuwe versie. Prompts, chats, herinneringen en privégegevens blijven altijd op je apparaat.</string>
+    <string name="ext_warn_release_notes_title">Online releaseopmerkingen laden?</string>
+    <string name="ext_warn_release_notes_body">Kairo maakt verbinding met api.github.com om volledige releaseopmerkingen op te halen. Er worden geen persoonlijke gegevens verstuurd.</string>
+    <string name="ext_warn_plugin_updates_title">Plug-inupdates online controleren?</string>
+    <string name="ext_warn_plugin_updates_body">Kairo raadpleegt de geconfigureerde plug-inbron (zoals api.github.com) voor nieuwere versies. Chats en privégegevens worden nooit gedeeld.</string>
+    <string name="ext_warn_apk_download_title">APK downloaden via internet?</string>
+    <string name="ext_warn_apk_download_body">Hiermee wordt een APK-installatiebestand rechtstreeks in Kairo gedownload van externe servers. Installeer alleen vertrouwde releases.</string>
+    <string name="ext_warn_startup_title">Automatische updatecontrole toestaan?</string>
+    <string name="ext_warn_startup_body">Indien ingeschakeld controleert Kairo bij het opstarten bij api.github.com of er een update is. Zet dit alleen aan als je automatische controles wilt.</string>
+    <string name="ext_warn_link_title">Kairo verlaten &amp; externe link openen?</string>
+    <string name="ext_warn_link_body">Deze link opent een externe browser of app buiten Kairo\'s lokale omgeving. Je kunt ook de link kopiëren om in Kairo te blijven.</string>
+    <string name="ext_warn_host_label">Bestemming</string>
+    <string name="ext_warn_connect_btn">Verbinden</string>
+    <string name="ext_warn_copy_link_btn">Link kopiëren</string>
+    <string name="link_copied_toast">Link gekopieerd</string>
+    <string name="doc_privacy_title">Privacybeleid</string>
+    <string name="doc_terms_title">Gebruiksvoorwaarden</string>
+    <string name="doc_view_online">Online bekijken</string>
+    <string name="doc_privacy_markdown" formatted="false">## 1. Standaard lokaal op je apparaat\n- **On-device AI:** Tekstprompts, spraak, foto\'s en schermcontext worden lokaal verwerkt via Android AICore (Gemma 4) of je eigen lokale server.\n- **Geen trackers:** Kairo bevat geen analyses, geen advertenties en stuurt niets naar ontwikkelaarsservers.\n- **Spraak &amp; Scherm:** Spraakherkenning gebruikt Android-systeemdiensten zonder audiobestanden op te slaan; schermcaptures blijven vluchtig in RAM.\n\n## 2. Privéopslag op toestel\n- **Lokale bestanden:** Chats, opgeslagen herinneringen, schermfragmenten (7 dagen) en instellingen blijven in privéopslag.\n- **Uitgesloten van cloudback-up:** Back-upregels blokkeren cloudback-ups van chats, herinneringen en API-sleutels.\n\n## 3. Optionele netwerkverbindingen\n- Machtigingen (Microfoon, Locatie, Contacten, Bellen, Meldingen, Health Connect) draaien alleen op jouw verzoek.\n- Uitgaand internetverkeer (Updates, Webzoekopdrachten, Weer, externe MCP, externe links of opt-in Cloud-AI) vraagt altijd eerst bevestiging.</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo Gebruiksvoorwaarden\n\nDoor **Kairo** (door **DaManMikey**) te gebruiken, ga je akkoord met het volgende:\n\n1. **Lokale AI-uitvoer:** Lokale modellen kunnen fouten maken; controleer belangrijke feiten, opdrachten en code voor gebruik.\n2. **Apparaatacties &amp; Automatisering:** Acties op je telefoon (bellen, berichten, wekkers, Power Mode, Toegankelijkheid of LAN Web Remote) vallen onder jouw eigen verantwoordelijkheid en bevestiging.\n3. **Plug-ins (APK):** Controleer plug-ins van derden voordat je ze activeert. Officiële gesigneerde plug-ins worden duidelijk gemarkeerd.\n4. **Open-source licentie:** Aangeboden onder de **MIT-licentie**, zonder garantie. Bevat One UI-aanpassingen geïnspireerd op ThatJoshGuy en tribalfs.\n5. **Nul gegevensverzameling:** Kairo verzamelt of verkoopt geen persoonlijke gegevens.</string>
+    <string name="start_chatting">Begin met chatten</string>
+    <string name="update_manual_privacy_title">Privacyvriendelijke handmatige controle</string>
+    <string name="update_manual_privacy_body">Kairo maakt pas verbinding wanneer jij dat kiest. Tik hieronder om GitHub (api.github.com) te controleren op updates.</string>
+    <string name="update_manual_check_btn">GitHub controleren op updates</string>
+    <string name="release_notes_bundled_title">v%1$s Hoogtepunten (Offline)</string>
+    <string name="release_notes_load_online">Volledige geschiedenis laden (GitHub)</string>
+    <string name="confirm_internet_title">Verbinden met internet?</string>
+    <string name="confirm_external_app_title">Kairo verlaten voor andere app?</string>
+    <string name="confirm_connect_btn">Verbinden</string>
+    <string name="confirm_open_btn">App openen</string>
+    <string name="report_dialog_title">Rapport bekijken &amp; kopiëren</string>
+    <string name="report_dialog_sub">Controleer wat wordt gedeeld voordat je het lokaal kopieert of je e-mailapp opent.</string>
+    <string name="report_copy_btn">Lokaal kopiëren</string>
+    <string name="report_email_btn">E-mailapp openen</string>
+    <string name="privacy_badge_local_mode">Lokale chip • Nul clouduploads</string>
+    <string name="privacy_badge_local_server">Lokale HTTP-server • Door jou ingesteld</string>
+    <string name="privacy_badge_cloud_mode">Externe Cloud-AI actief • Verwerking buiten toestel</string>
+    <string name="overlay_mic_needed">Microfoontoegang is vereist voor spraakopdrachten.</string>
+    <string name="overlay_image_load_error">Kan geselecteerde afbeelding niet laden.</string>
+    <string name="overlay_model_downloadable">Gemma 4 staat klaar om te downloaden. Open Kairo om het eerst te downloaden.</string>
+    <string name="overlay_model_downloading">Gemma 4-model wordt gedownload via AICore…</string>
+    <string name="overlay_model_unavailable">AICore niet beschikbaar. Open Engine-instellingen voor een lokale server of bypass.</string>
+
+    <!-- QoL, Warning Suppression & Licenses -->
+    <string name="dont_show_again_label">Niet opnieuw tonen voor deze melding</string>
+    <string name="stop_generating_cd">Genereren stoppen</string>
+    <string name="generation_stopped_status">Genereren gestopt.</string>
+    <string name="jump_to_bottom_cd">Naar nieuwste bericht</string>
+    <string name="reuse_prompt_cd">Prompt bewerken &amp; hergebruiken</string>
+    <string name="about_link_inapp_sub">Offline inbegrepen • Tik om in Kairo te lezen</string>
+    <string name="about_link_licenses">Open-source licenties</string>
+    <string name="about_link_licenses_sub">Twidget &amp; One UI Icons vermeldingen</string>
+    <string name="about_licenses_title">Open-source licenties</string>
+    <string name="settings_warnings_card_title">Waarschuwingen voor uitgaande verbindingen</string>
+    <string name="settings_warnings_active">Alle bevestigingsmeldingen staan aan vóór elke externe verbinding.</string>
+    <string name="settings_warnings_muted_fmt">%1$d waarschuwingstype(n) gedempt via &quot;Niet opnieuw tonen&quot;.</string>
+    <string name="settings_warnings_restore_btn">Alle waarschuwingen herstellen</string>
+    <string name="warnings_restored_toast">Privacywaarschuwingen hersteld</string>
+    <string name="ext_warn_mcp_title">Externe MCP-server testen?</string>
+    <string name="ext_warn_mcp_body">Kairo stuurt een HTTP-verzoek naar dit MCP-eindpunt om beschikbare tools op te halen.</string>
+    <string name="export_active_chat_btn">Actieve chat exporteren</string>
+    <string name="export_markdown_fmt">Markdown (.md)</string>
+    <string name="export_json_fmt">JSON (.json)</string>
+    <string name="export_chat_cd">Chat exporteren</string>
+    <string name="export_memories_cd">Herinneringen exporteren</string>
+    <string name="macros_manage_title">Aangepaste slash-macro\'s</string>
+    <string name="macros_manage_sub">Maak herbruikbare /commando\'s die privé op je apparaat blijven.</string>
+    <string name="macros_trigger_label">Trigger (bijv. /ochtend)</string>
+    <string name="macros_name_label">Macronaam</string>
+    <string name="macros_prompt_label">Promptsjabloon</string>
+    <string name="macros_save_btn">Macro opslaan</string>
+    <string name="macros_settings_btn">Aangepaste macro\'s beheren (%1$d)</string>
+    <string name="setting_typing_haptics_title">Haptische feedback bij typen</string>
+    <string name="setting_typing_haptics_sub">Subtiele trillingen terwijl Kairo antwoorden streamt</string>
+    <string name="plugin_tools_fmt">Tools: %1$s</string>
+    <string name="plugin_permissions_header">Plug-inmachtiging</string>
+    <string name="export_saved_toast">Export opgeslagen</string>
+    <string name="doc_load_failed_toast">Kan geselecteerd document niet lezen</string>
+    <string name="doc_analyze_default_prompt">Vat dit bijgevoegde document samen en analyseer het.</string>
+    <string name="macros_manage_chip">+ Macro\'s beheren</string>
+    <string name="doc_attached_fmt">%1$s • %2$d p.</string>
+    <string name="remove_doc_cd">Document verwijderen</string>
+    <string name="attach_media_cd">Foto of document bijvoegen</string>
+    <string name="attach_image_menu">Foto / Afbeelding</string>
+    <string name="attach_document_menu">PDF / Document</string>
 </resources>

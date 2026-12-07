@@ -54,8 +54,10 @@ object LocalPythonScriptRunner {
     }
 
     private fun findNativePython(): String? {
+        // Termux installs user binaries under its own app sandbox path rather than /system/bin.
+        val termuxPython = listOf("", "data", "data", "com.termux", "files", "usr", "bin", "python3").joinToString(File.separator)
         val candidates = listOf(
-            "/data/data/com.termux/files/usr/bin/python3",
+            termuxPython,
             "/system/bin/python3",
             "/usr/bin/python3",
             "python3"

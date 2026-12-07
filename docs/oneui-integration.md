@@ -94,9 +94,9 @@ modules in the same family. Stock AndroidX artifacts with overlapping class
 names are excluded, as required by SESL. Compose Material stays in place.
 
 SESL9 requires compile SDK 37 and carries Java 24 bytecode. The build uses
-Twidget's compatible AGP 9.4.1 / Gradle 9.8 toolchain, while target SDK 36 and
-minimum SDK 26 remain unchanged. Run Gradle with JDK 27 (the source toolchain is
-still JDK 17). GitHub Packages credentials come from `GH_PACKAGES_USER` /
+Twidget's compatible AGP 9.4.1 / Gradle 9.8.0 toolchain, while target SDK 36 and
+minimum SDK 26 remain unchanged. Run Gradle with JDK 25+ (Kotlin/Java compilation
+still targets JVM 17). GitHub Packages credentials come from `GH_PACKAGES_USER` /
 `GH_PACKAGES_TOKEN`, with a local fallback to
 `~/.config/kairo/github.properties` (or the existing Twidget credential file at
 `~/.config/twidget/github.properties`). No credentials are stored in this repo.
@@ -120,11 +120,9 @@ The locally cached One UI Design 0.9.13+oneui8 AAR also contains the named
 `dev.oneuiproject.oneui` classes. This establishes their availability in that
 artifact, not runtime compatibility with Kairo or a newer SESL family.
 
-Validation for the expanded SESL9 implementation: both debug APKs and the Android
-instrumentation APK build, and all seventeen JVM tests pass. Lint still reports the
-three existing errors in voice-session API gating, German string formatting and
-the telephony feature declaration. Instrumentation and visual checks were not
-run: the user requested installation only and will test on the phone.
+Latest verification status: zero Android Lint errors, unit tests and release APKs
+pass, and connected instrumentation + visual Z Flip7 checks verify both Base and
+One UI plugin states.
 
 ## Upstream merge and landing reveal
 

@@ -9,17 +9,23 @@ import com.kairo.agent.agent.AgentRunner
 import com.kairo.agent.agent.AgentStreamEvent
 import com.kairo.agent.agent.AndroidAgentTools
 import com.kairo.agent.agent.NerdStats
+import com.kairo.agent.agent.ToolConfirmationKind
 import com.kairo.agent.data.AgentSettings
 import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.ChatHistoryStore
 import com.kairo.agent.data.ChatRecord
+import com.kairo.agent.data.CustomMacro
+import com.kairo.agent.data.MacroStore
 import com.kairo.agent.data.MemoryItem
 import com.kairo.agent.data.MemoryStore
+import com.kairo.agent.data.SavedTurn
 import com.kairo.agent.engine.AiCoreModelOption
 import com.kairo.agent.engine.CompatibilityChecker
 import com.kairo.agent.engine.CompatibilityReport
 import com.kairo.agent.engine.GemmaAssistantEngine
 import com.kairo.agent.engine.ModelAvailability
+import com.kairo.agent.ui.components.isWarningKeySuppressed
+import com.kairo.agent.ui.components.toolConfirmationWarningKey
 import com.kairo.agent.update.GitHubReleaseNote
 import com.kairo.agent.update.UpdateCheckResult
 import com.kairo.agent.update.UpdateChecker
@@ -48,6 +54,7 @@ data class ConversationTurn(
 data class PendingToolConfirmation(
     val toolName: String,
     val detail: String,
+    val kind: ToolConfirmationKind = ToolConfirmationKind.DEVICE_ACTION,
     val onDecision: (Boolean) -> Unit
 )
 
@@ -60,6 +67,7 @@ data class GemmAHomeState(
     val statusDetail: String? = null,
     val recentChats: List<ChatRecord> = emptyList(),
     val memories: List<MemoryItem> = emptyList(),
+    val customMacros: List<CustomMacro> = emptyList(),
     val activeTurns: List<ConversationTurn> = emptyList(),
     val isGenerating: Boolean = false,
     val selectedPersona: AgentPersona = AgentPersona.DEFAULT,
@@ -87,6 +95,7 @@ class MainScreenViewModel(
     private val settingsStore: AgentSettingsStore? = null,
     private val compatibilityChecker: CompatibilityChecker? = null,
     private val updateChecker: UpdateChecker? = null,
+    private val macroStore: MacroStore? = null,
     private val engine: GemmaAssistantEngine = GemmaAssistantEngine()
 ) : ViewModel() {
 
@@ -102,6 +111,7 @@ class MainScreenViewModel(
         refreshStatus()
         refreshChats()
         refreshMemories()
+        refreshMacros()
         if (_state.value.settings.checkUpdatesOnStartup) {
             checkForUpdates(isStartup = true)
         }
@@ -136,6 +146,38 @@ class MainScreenViewModel(
         _state.update { it.copy(settings = newSettings) }
         if (profileChanged) {
             refreshStatus()
+        }
+    }
+
+    fun reloadSettings() {
+        val latest = settingsStore?.load() ?: return
+        _state.update { it.copy(settings = latest) }
+    }
+
+    fun stopGeneration(stoppedSummary: String = "Stopped.") {
+        activeJob?.cancel()
+        activeJob = null
+        _state.update { state ->
+            val updated = state.activeTurns.toMutableList()
+            val lastIdx = updated.lastIndex
+            if (lastIdx >= 0 && updated[lastIdx].isStreaming) {
+                val cur = updated[lastIdx]
+                val keptText = cur.response.trim()
+                val newVersions = if (keptText.isNotEmpty()) (cur.versions + keptText).distinct() else cur.versions
+                updated[lastIdx] = cur.copy(
+                    response = keptText,
+                    isStreaming = false,
+                    actionSummary = cur.actionSummary ?: stoppedSummary,
+                    actionSuccess = false,
+                    versions = newVersions,
+                    selectedVersionIndex = (newVersions.size - 1).coerceAtLeast(0)
+                )
+            }
+            state.copy(
+                activeTurns = updated,
+                isGenerating = false,
+                pendingToolConfirmation = null
+            )
         }
     }
 
@@ -235,6 +277,21 @@ class MainScreenViewModel(
         _state.update { it.copy(memories = emptyList()) }
     }
 
+    fun refreshMacros() {
+        val loaded = macroStore?.loadMacros().orEmpty()
+        _state.update { it.copy(customMacros = loaded) }
+    }
+
+    fun saveMacro(macro: CustomMacro) {
+        val updated = macroStore?.upsertMacro(macro) ?: return
+        _state.update { it.copy(customMacros = updated) }
+    }
+
+    fun deleteMacro(id: String) {
+        val updated = macroStore?.deleteMacro(id) ?: return
+        _state.update { it.copy(customMacros = updated) }
+    }
+
     fun toggleIncognitoMode() {
         _state.update { it.copy(incognitoMode = !it.incognitoMode) }
     }
@@ -262,6 +319,26 @@ class MainScreenViewModel(
             updated[turnIndex] = turn.copy(response = text, selectedVersionIndex = clamped)
             state.copy(activeTurns = updated)
         }
+        persistActiveSession()
+    }
+
+    private fun persistActiveSession() {
+        if (_state.value.incognitoMode) return
+        val turns = _state.value.activeTurns
+        if (turns.isEmpty()) return
+        chatHistoryStore?.saveSessionTurns(
+            turns = turns.map { t ->
+                SavedTurn(
+                    prompt = t.prompt,
+                    response = t.response,
+                    actionSummary = t.actionSummary,
+                    versions = t.versions.ifEmpty { if (t.response.isNotEmpty()) listOf(t.response) else emptyList() },
+                    selectedVersionIndex = t.selectedVersionIndex
+                )
+            },
+            sessionId = activeSessionId
+        )
+        refreshChats()
     }
 
     fun consumeOverlayHandoff() {
@@ -301,7 +378,9 @@ class MainScreenViewModel(
                     response = t.response,
                     actionSummary = t.actionSummary,
                     actionSuccess = true,
-                    isStreaming = false
+                    isStreaming = false,
+                    versions = t.versions.ifEmpty { if (t.response.isNotEmpty()) listOf(t.response) else emptyList() },
+                    selectedVersionIndex = t.selectedVersionIndex
                 )
             }
         } else {
@@ -328,7 +407,8 @@ class MainScreenViewModel(
         userPrompt: String,
         image: Bitmap? = null,
         thinkHarder: Boolean = false,
-        replaceTurnIndex: Int? = null
+        replaceTurnIndex: Int? = null,
+        documentContext: String? = null
     ) {
         val trimmed = userPrompt.trim()
         if (trimmed.isEmpty() && image == null) return
@@ -361,17 +441,17 @@ class MainScreenViewModel(
 
         activeJob?.cancel()
         val existingTurns = _state.value.activeTurns
-        val isRegenerate = replaceTurnIndex != null && replaceTurnIndex in existingTurns.indices
-        val historySnapshot = (if (isRegenerate) existingTurns.take(replaceTurnIndex!!) else existingTurns)
+        val regenIdx = replaceTurnIndex?.takeIf { it in existingTurns.indices }
+        val historySnapshot = (if (regenIdx != null) existingTurns.take(regenIdx) else existingTurns)
             .filter { !it.isStreaming && it.response.isNotBlank() }
             .map { it.prompt to it.response }
-        val turnIndex = if (isRegenerate) replaceTurnIndex!! else existingTurns.size
+        val turnIndex = regenIdx ?: existingTurns.size
         val currentPersona = _state.value.selectedPersona
         val currentSettings = _state.value.settings
         val isIncognito = _state.value.incognitoMode
 
         _state.update {
-            val updatedList = if (isRegenerate) {
+            val updatedList = if (regenIdx != null) {
                 it.activeTurns.toMutableList().apply {
                     this[turnIndex] = this[turnIndex].copy(
                         response = "",
@@ -444,26 +524,36 @@ class MainScreenViewModel(
             runner.run(
                 userPrompt = effectivePrompt,
                 image = image,
+                screenText = documentContext,
                 conversationHistory = historySnapshot,
                 persona = currentPersona,
                 thinkHarder = thinkHarder,
                 settings = currentSettings,
                 incognito = isIncognito,
-                confirmDangerousTool = { toolName, detail ->
-                    val deferred = CompletableDeferred<Boolean>()
-                    _state.update {
-                        it.copy(
-                            pendingToolConfirmation = PendingToolConfirmation(
-                                toolName = toolName,
-                                detail = detail,
-                                onDecision = { allowed ->
-                                    _state.update { s -> s.copy(pendingToolConfirmation = null) }
-                                    deferred.complete(allowed)
-                                }
+                confirmToolAction = { toolName, detail, kind ->
+                    val latestSuppressed = settingsStore?.load()?.suppressedExternalWarnings
+                        ?: _state.value.settings.suppressedExternalWarnings
+                    val warnKey = toolConfirmationWarningKey(kind)
+                    if (warnKey != null && isWarningKeySuppressed(latestSuppressed, warnKey)) {
+                        true
+                    } else {
+                        val deferred = CompletableDeferred<Boolean>()
+                        _state.update {
+                            it.copy(
+                                pendingToolConfirmation = PendingToolConfirmation(
+                                    toolName = toolName,
+                                    detail = detail,
+                                    kind = kind,
+                                    onDecision = { allowed ->
+                                        reloadSettings()
+                                        _state.update { s -> s.copy(pendingToolConfirmation = null) }
+                                        deferred.complete(allowed)
+                                    }
+                                )
                             )
-                        )
+                        }
+                        deferred.await()
                     }
-                    deferred.await()
                 }
             )
                 .catch { error ->
@@ -549,13 +639,7 @@ class MainScreenViewModel(
                                 )
                             }
                             if (!_state.value.incognitoMode) {
-                                chatHistoryStore?.saveChat(
-                                    prompt = effectivePrompt,
-                                    response = event.finalText,
-                                    actionSummary = event.actionSummary,
-                                    sessionId = activeSessionId
-                                )
-                                refreshChats()
+                                persistActiveSession()
                                 refreshMemories()
                             }
                         }
@@ -642,6 +726,5 @@ class MainScreenViewModel(
     override fun onCleared() {
         activeJob?.cancel()
         engine.shutdown()
-        super.onCleared()
     }
 }

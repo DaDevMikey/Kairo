@@ -45,7 +45,8 @@ class AgentRunner(
         thinkHarder: Boolean = false,
         settings: AgentSettings = AgentSettings(),
         incognito: Boolean = false,
-        confirmDangerousTool: (suspend (toolName: String, detail: String) -> Boolean)? = null
+        confirmDangerousTool: (suspend (toolName: String, detail: String) -> Boolean)? = null,
+        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null
     ): Flow<AgentStreamEvent> = flow {
         val startMs = System.currentTimeMillis()
         var firstTokenMs = 0L
@@ -122,21 +123,27 @@ class AgentRunner(
             return@flow
         }
 
-        val detectedTool = tools.extractToolName(rawOutput) ?: "action"
-        if (detectedTool in DANGEROUS_TOOLS && confirmDangerousTool != null) {
-            val friendly = tools.formatFriendlyToolDescription(detectedTool, rawOutput)
-            val allowed = confirmDangerousTool(detectedTool, friendly)
-            if (!allowed) {
-                emit(
-                    AgentStreamEvent.Finished(
-                        finalText = "Cancelled `$detectedTool` before execution.",
-                        actionSummary = "Cancelled: $detectedTool",
-                        actionSuccess = false,
-                        stats = computeStats(startMs, firstTokenMs, chunkCount)
-                    )
-                )
-                return@flow
+        suspend fun confirmIfNeeded(toolName: String, rawCallOutput: String): Boolean {
+            val kind = tools.classifyConfirmation(toolName, rawCallOutput) ?: return true
+            val friendly = tools.formatFriendlyToolDescription(toolName, rawCallOutput)
+            return when {
+                confirmToolAction != null -> confirmToolAction(toolName, friendly, kind)
+                confirmDangerousTool != null -> confirmDangerousTool(toolName, friendly)
+                else -> true
             }
+        }
+
+        val detectedTool = tools.extractToolName(rawOutput) ?: "action"
+        if (!confirmIfNeeded(detectedTool, rawOutput)) {
+            emit(
+                AgentStreamEvent.Finished(
+                    finalText = "Cancelled `$detectedTool` before execution.",
+                    actionSummary = "Cancelled: $detectedTool",
+                    actionSuccess = false,
+                    stats = computeStats(startMs, firstTokenMs, chunkCount)
+                )
+            )
+            return@flow
         }
         emit(AgentStreamEvent.RunningTool(detectedTool))
 
@@ -164,7 +171,7 @@ class AgentRunner(
             val retryStr = retryRaw.toString()
             if (tools.hasToolCall(retryStr)) {
                 val retryTool = tools.extractToolName(retryStr) ?: "action"
-                if (retryTool !in DANGEROUS_TOOLS || confirmDangerousTool == null || confirmDangerousTool(retryTool, retryStr.take(240))) {
+                if (confirmIfNeeded(retryTool, retryStr)) {
                     emit(AgentStreamEvent.RunningTool(retryTool))
                     actionResult = tools.executeFromModelOutput(
                         rawOutput = retryStr,
@@ -244,12 +251,4 @@ class AgentRunner(
     private fun String.containsAny(vararg needles: String): Boolean = needles.any { this.contains(it) }
 
     private enum class MicroAgentRoute { TOOL_ACTION, SUMMARIZE, MEMORY_QUERY, GENERAL }
-
-    private companion object {
-        val DANGEROUS_TOOLS = setOf(
-            "call_person", "dial_phone", "text_person", "send_sms",
-            "send_whatsapp", "send_email", "run_shell_command",
-            "set_ringer_mode", "forget_memory"
-        )
-    }
 }

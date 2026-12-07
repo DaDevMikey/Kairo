@@ -43,7 +43,7 @@ class PluginAppearanceTest {
             rule.waitForIdle()
             rule.runOnIdle {
                 assertEquals(OneUiTypography.bodyLarge.fontFamily, font)
-                assertEquals(RoundedCornerShape(22.dp), radius)
+                assertEquals(RoundedCornerShape(26.dp), radius)
                 assertEquals(Color(0xFF17171A), surface)
                 PluginManager.setEnabledThemePackage(rule.activity, null)
             }

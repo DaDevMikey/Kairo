@@ -1,0 +1,200 @@
+package com.kairo.agent.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
+import android.net.Uri
+import android.provider.OpenableColumns
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
+import java.util.zip.InflaterInputStream
+
+data class AttachedDocumentContext(
+    val fileName: String,
+    val mimeType: String,
+    val extractedText: String,
+    val pageCount: Int = 1,
+    val previewBitmap: Bitmap? = null
+)
+
+/**
+ * Pure on-device extractor for Storage Access Framework documents (`.txt`, `.md`, `.csv`, `.json`, `.pdf`).
+ * Reads PDF embedded/compressed text streams and renders first-page bitmap preview for visual/scanned PDFs.
+ */
+object LocalDocumentExtractor {
+    private const val MAX_BYTES = 1_500_000
+    private const val MAX_EXTRACTED_CHARS = 18_000
+
+    fun extractFromUri(context: Context, uri: Uri): AttachedDocumentContext? {
+        val resolver = context.contentResolver
+        val fileName = resolveFileName(context, uri)
+        val mime = resolver.getType(uri) ?: guessMimeFromName(fileName)
+        val rawBytes = runCatching {
+            resolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArrayOutputStream()
+                val chunk = ByteArray(16 * 1024)
+                var total = 0
+                while (total < MAX_BYTES) {
+                    val read = input.read(chunk)
+                    if (read <= 0) break
+                    val keep = read.coerceAtMost(MAX_BYTES - total)
+                    buffer.write(chunk, 0, keep)
+                    total += keep
+                }
+                buffer.toByteArray()
+            }
+        }.getOrNull() ?: return null
+
+        val isPdf = mime.equals("application/pdf", ignoreCase = true) ||
+            fileName.endsWith(".pdf", ignoreCase = true)
+
+        return if (isPdf) {
+            val extracted = extractPdfText(rawBytes).take(MAX_EXTRACTED_CHARS)
+            val (pages, previewBmp) = renderFirstPdfPage(context, uri)
+            val normalizedText = extracted.ifBlank {
+                "PDF document '$fileName' ($pages page(s)) attached with page 1 rendered visually for analysis."
+            }
+            EphemeralMemoryStore(context).addEntry(
+                text = normalizedText.take(900),
+                source = "doc:$fileName"
+            )
+            AttachedDocumentContext(
+                fileName = fileName,
+                mimeType = "application/pdf",
+                extractedText = normalizedText,
+                pageCount = pages,
+                previewBitmap = previewBmp
+            )
+        } else {
+            val decoded = rawBytes.toString(Charsets.UTF_8)
+                .replace("\u0000", "")
+                .trim()
+                .take(MAX_EXTRACTED_CHARS)
+            if (decoded.isBlank()) return null
+            EphemeralMemoryStore(context).addEntry(
+                text = decoded.take(900),
+                source = "doc:$fileName"
+            )
+            AttachedDocumentContext(
+                fileName = fileName,
+                mimeType = mime,
+                extractedText = decoded,
+                pageCount = 1,
+                previewBitmap = null
+            )
+        }
+    }
+
+    private fun resolveFileName(context: Context, uri: Uri): String {
+        runCatching {
+            context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) {
+                        val name = cursor.getString(idx)
+                        if (!name.isNullOrBlank()) return name
+                    }
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')?.ifBlank { "document" } ?: "document"
+    }
+
+    private fun guessMimeFromName(name: String): String = when {
+        name.endsWith(".pdf", ignoreCase = true) -> "application/pdf"
+        name.endsWith(".json", ignoreCase = true) -> "application/json"
+        else -> "text/plain"
+    }
+
+    private fun renderFirstPdfPage(context: Context, uri: Uri): Pair<Int, Bitmap?> {
+        return runCatching {
+            context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    val count = renderer.pageCount.coerceAtLeast(1)
+                    val page = renderer.openPage(0)
+                    page.use {
+                        val maxSide = 1024f
+                        val scale = minOf(maxSide / page.width.coerceAtLeast(1), maxSide / page.height.coerceAtLeast(1), 2f)
+                        val w = (page.width * scale).toInt().coerceAtLeast(64)
+                        val h = (page.height * scale).toInt().coerceAtLeast(64)
+                        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                        Canvas(bmp).drawColor(Color.WHITE)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        count to bmp
+                    }
+                }
+            } ?: (1 to null)
+        }.getOrElse { 1 to null }
+    }
+
+    internal fun extractPdfText(pdfBytes: ByteArray): String {
+        val rawLatin = String(pdfBytes, Charsets.ISO_8859_1)
+        val collected = StringBuilder()
+
+        // Extract plain text blocks directly if uncompressed
+        extractTjOperators(rawLatin, collected)
+
+        // Inflate FlateDecode streams for modern compressed PDFs
+        var cursor = 0
+        while (cursor < pdfBytes.size) {
+            val streamIdx = indexOfAscii(pdfBytes, "stream", cursor)
+            if (streamIdx < 0) break
+            var dataStart = streamIdx + 6
+            if (dataStart < pdfBytes.size && pdfBytes[dataStart] == '\r'.code.toByte()) dataStart++
+            if (dataStart < pdfBytes.size && pdfBytes[dataStart] == '\n'.code.toByte()) dataStart++
+            val endStreamIdx = indexOfAscii(pdfBytes, "endstream", dataStart)
+            if (endStreamIdx < 0) break
+
+            val headerWindowStart = (streamIdx - 220).coerceAtLeast(0)
+            val headerWindow = String(pdfBytes, headerWindowStart, streamIdx - headerWindowStart, Charsets.ISO_8859_1)
+            if (headerWindow.contains("FlateDecode")) {
+                runCatching {
+                    val compressed = pdfBytes.copyOfRange(dataStart, endStreamIdx)
+                    val inflated = InflaterInputStream(ByteArrayInputStream(compressed)).readBytes()
+                    extractTjOperators(String(inflated, Charsets.ISO_8859_1), collected)
+                }
+            }
+            cursor = endStreamIdx + 9
+            if (collected.length >= MAX_EXTRACTED_CHARS) break
+        }
+        return collected.toString().replace(Regex("""\s+"""), " ").trim()
+    }
+
+    private fun extractTjOperators(source: String, out: StringBuilder) {
+        val literalRegex = Regex("""\(((?:\\.|[^\\)])+)\)\s*Tj""")
+        val arrayRegex = Regex("""\[((?:[^\[\]]|\([^)]*\))+)\]\s*TJ""")
+        literalRegex.findAll(source).forEach { m ->
+            val clean = unescapePdfLiteral(m.groupValues[1])
+            if (clean.isNotBlank()) out.append(clean).append(' ')
+        }
+        arrayRegex.findAll(source).forEach { m ->
+            val inner = m.groupValues[1]
+            Regex("""\(((?:\\.|[^\\)])+)\)""").findAll(inner).forEach { item ->
+                out.append(unescapePdfLiteral(item.groupValues[1]))
+            }
+            out.append(' ')
+        }
+    }
+
+    private fun unescapePdfLiteral(text: String): String = text
+        .replace("\\n", "\n")
+        .replace("\\r", " ")
+        .replace("\\t", " ")
+        .replace("\\(", "(")
+        .replace("\\)", ")")
+        .replace("\\\\", "\\")
+        .filter { it == '\n' || it.code in 32..126 || it.code >= 160 }
+
+    private fun indexOfAscii(haystack: ByteArray, needle: String, start: Int): Int {
+        val nb = needle.toByteArray(Charsets.US_ASCII)
+        outer@ for (i in start..(haystack.size - nb.size)) {
+            for (j in nb.indices) {
+                if (haystack[i + j] != nb[j]) continue@outer
+            }
+            return i
+        }
+        return -1
+    }
+}

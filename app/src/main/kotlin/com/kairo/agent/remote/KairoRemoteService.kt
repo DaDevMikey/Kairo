@@ -55,17 +55,15 @@ class KairoRemoteService : Service() {
     }
 
     private fun ensureChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val nm = getSystemService(NotificationManager::class.java) ?: return
-            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-                nm.createNotificationChannel(
-                    NotificationChannel(
-                        CHANNEL_ID,
-                        "Kairo Web Remote Control",
-                        NotificationManager.IMPORTANCE_LOW
-                    )
+        val nm = getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+            nm.createNotificationChannel(
+                NotificationChannel(
+                    CHANNEL_ID,
+                    "Kairo Web Remote Control",
+                    NotificationManager.IMPORTANCE_LOW
                 )
-            }
+            )
         }
     }
 
@@ -101,11 +99,7 @@ class KairoRemoteService : Service() {
             val appCtx = context.applicationContext
             val intent = Intent(appCtx, KairoRemoteService::class.java)
             if (enabled) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    appCtx.startForegroundService(intent)
-                } else {
-                    appCtx.startService(intent)
-                }
+                appCtx.startForegroundService(intent)
             } else {
                 appCtx.stopService(intent)
             }

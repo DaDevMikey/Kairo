@@ -24,6 +24,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,6 +67,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +90,13 @@ import com.kairo.agent.engine.CompatibilityReport
 import com.kairo.agent.engine.ModelAvailability
 import com.kairo.agent.service.NotificationCatchUpStore
 import com.kairo.agent.ui.components.BlurIntoText
+import com.kairo.agent.ui.components.ExternalAccessKind
+import com.kairo.agent.ui.components.ExternalAccessRequest
+import com.kairo.agent.ui.components.ExternalAccessWarningDialog
+import com.kairo.agent.ui.components.requestExternalAccessOrRun
 import com.kairo.agent.ui.components.GemmASparkleIcon
+import com.kairo.agent.ui.components.InAppLegalDoc
+import com.kairo.agent.ui.components.InAppLegalDocumentDialog
 import com.kairo.agent.ui.components.ReactiveAuroraBackground
 import kotlinx.coroutines.delay
 
@@ -119,10 +127,12 @@ fun OnboardingScreen(
     onOpenAssistantSettings: () -> Unit,
     onComplete: (String) -> Unit
 ) {
-    var step by remember { mutableIntStateOf(0) }
-    var userName by remember { mutableStateOf("") }
-    var privacyAccepted by remember { mutableStateOf(false) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    var userName by rememberSaveable { mutableStateOf("") }
+    var privacyAccepted by rememberSaveable { mutableStateOf(false) }
     var pendingDisclosure by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
+    var activeLegalDoc by remember { mutableStateOf<InAppLegalDoc?>(null) }
+    var pendingExternalAccess by remember { mutableStateOf<ExternalAccessRequest?>(null) }
     val context = LocalContext.current
 
     pendingDisclosure?.let { (title, body, proceed) ->
@@ -143,6 +153,32 @@ fun OnboardingScreen(
             dismissButton = {
                 TextButton(onClick = { pendingDisclosure = null }) { Text(stringResource(R.string.perm_not_now), color = TextSecondary) }
             }
+        )
+    }
+
+    activeLegalDoc?.let { doc ->
+        InAppLegalDocumentDialog(
+            doc = doc,
+            onDismiss = { activeLegalDoc = null },
+            onOpenOnline = { url ->
+                requestExternalAccessOrRun(
+                    context,
+                    ExternalAccessRequest(
+                        kind = ExternalAccessKind.EXTERNAL_LINK,
+                        urlOrHost = url,
+                        onConfirm = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                        }
+                    )
+                ) { pendingExternalAccess = it }
+            }
+        )
+    }
+
+    pendingExternalAccess?.let { req ->
+        ExternalAccessWarningDialog(
+            request = req,
+            onDismiss = { pendingExternalAccess = null }
         )
     }
 
@@ -199,15 +235,18 @@ fun OnboardingScreen(
                     0 -> {
                         Column(
                             modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.SpaceBetween,
+                            verticalArrangement = Arrangement.spacedBy(14.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Spacer(Modifier.height(24.dp))
                             Column(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .verticalScroll(rememberScrollState()),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(18.dp)
+                                verticalArrangement = Arrangement.spacedBy(16.dp)
                             ) {
-                                GemmASparkleIcon(size = 68.dp, isAnimating = true)
+                                Spacer(Modifier.height(8.dp))
+                                GemmASparkleIcon(size = 64.dp, isAnimating = true)
                                 com.kairo.agent.ui.components.LandingBlurText(
                                     text = stringResource(R.string.welcome_title),
                                     style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
@@ -264,11 +303,7 @@ fun OnboardingScreen(
                                             )
                                         }
                                         TextButton(onClick = {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_VIEW, Uri.parse("https://kairo.mikeyslabs.xyz/privacy.html"))
-                                                )
-                                            }
+                                            activeLegalDoc = InAppLegalDoc.PRIVACY_POLICY
                                         }) {
                                             Text(stringResource(R.string.read_policy), color = AccentBlue)
                                         }
@@ -340,7 +375,19 @@ fun OnboardingScreen(
                                             title = stringResource(R.string.check_updates_startup_title),
                                             subtitle = stringResource(R.string.check_updates_startup_sub),
                                             checked = settings.checkUpdatesOnStartup,
-                                            onCheckedChange = { onUpdateSettings(settings.copy(checkUpdatesOnStartup = it)) }
+                                            onCheckedChange = { enable ->
+                                                if (enable) {
+                                                    pendingExternalAccess = ExternalAccessRequest(
+                                                        kind = ExternalAccessKind.STARTUP_UPDATE_TOGGLE,
+                                                        urlOrHost = "api.github.com",
+                                                        onConfirm = {
+                                                            onUpdateSettings(settings.copy(checkUpdatesOnStartup = true))
+                                                        }
+                                                    )
+                                                } else {
+                                                    onUpdateSettings(settings.copy(checkUpdatesOnStartup = false))
+                                                }
+                                            }
                                         )
                                         com.kairo.agent.ui.main.AppLanguagePickerRow(
                                             selectedAppLang = settings.appLanguage,
@@ -352,6 +399,7 @@ fun OnboardingScreen(
                                     }
                                 }
                             }
+                            Spacer(Modifier.height(12.dp))
 
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(onClick = { step = 0 }, modifier = Modifier.weight(1f).height(50.dp)) { Text(stringResource(R.string.back)) }
@@ -411,7 +459,10 @@ fun OnboardingScreen(
                                 }
 
                                 Text(stringResource(R.string.setup_backend_mode), color = AccentBlue, style = MaterialTheme.typography.labelLarge)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     listOf(
                                         EngineBackendMode.AUTO to stringResource(R.string.setup_backend_auto),
                                         EngineBackendMode.AICORE to stringResource(R.string.setup_backend_aicore),
@@ -521,7 +572,9 @@ fun OnboardingScreen(
                                         }
                                     }
                                 }
+                                Spacer(Modifier.height(8.dp))
                             }
+                            Spacer(Modifier.height(12.dp))
 
                             val canContinueCompat = (compatibilityReport?.allCorePassed == true) || settings.bypassCompatibility
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -599,7 +652,9 @@ fun OnboardingScreen(
                                     },
                                     actionLabel = stringResource(R.string.perm_set_up)
                                 )
+                                Spacer(Modifier.height(8.dp))
                             }
+                            Spacer(Modifier.height(12.dp))
 
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(onClick = { step = 2 }, modifier = Modifier.weight(1f).height(50.dp)) { Text(stringResource(R.string.back)) }
@@ -704,7 +759,9 @@ fun OnboardingScreen(
                                         )
                                     }
                                 )
+                                Spacer(Modifier.height(8.dp))
                             }
+                            Spacer(Modifier.height(12.dp))
 
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                 OutlinedButton(onClick = { step = 3 }, modifier = Modifier.weight(1f).height(50.dp)) { Text(stringResource(R.string.back)) }
@@ -731,10 +788,13 @@ fun OnboardingScreen(
                             label = "welcome_sub_rise"
                         )
                         Box(
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
+                                modifier = Modifier.padding(vertical = 16.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(18.dp)
                             ) {
@@ -762,7 +822,7 @@ fun OnboardingScreen(
                                         },
                                     shape = RoundedCornerShape(50)
                                 ) {
-                                    Text(stringResource(R.string.ready_question), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(stringResource(R.string.start_chatting), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }

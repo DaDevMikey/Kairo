@@ -34,14 +34,21 @@ internal fun oneUiIconResource(vectorName: String, enabled: Boolean): Int? {
     "Download" -> OneUiR.drawable.ic_oui_download
     "ErrorOutline" -> OneUiR.drawable.ic_oui_error
     "Favorite" -> OneUiR.drawable.ic_oui_heart
+    "Flag", "OutlinedFlag" -> OneUiR.drawable.ic_oui_flag_outline
+    "Info" -> OneUiR.drawable.ic_oui_info_outline
     "Language" -> OneUiR.drawable.ic_oui_internet_website
     "Extension" -> OneUiR.drawable.ic_oui_puzzle
     "FavoriteBorder" -> OneUiR.drawable.ic_oui_heart_outline
     "Hub" -> OneUiR.drawable.ic_oui_nearby_devices
+    "Devices" -> OneUiR.drawable.ic_oui_control_device
     "KeyboardArrowDown" -> OneUiR.drawable.ic_oui_keyboard_arrow_down
+    "KeyboardArrowRight", "ChevronRight" -> OneUiR.drawable.ic_oui_keyboard_arrow_right
     "Lock" -> OneUiR.drawable.ic_oui_lock_outline
     "Memory" -> OneUiR.drawable.ic_oui_device_outline
     "NewReleases" -> OneUiR.drawable.ic_oui_notes
+    "PrivacyTip" -> OneUiR.drawable.ic_oui_privacy
+    "SystemUpdate" -> OneUiR.drawable.ic_oui_download_circle_outline
+    "Tune" -> OneUiR.drawable.ic_oui_page_settings
     "OpenInFull" -> OneUiR.drawable.ic_oui_expand
     "Compress" -> OneUiR.drawable.ic_oui_folder_shrink
     "Refresh" -> OneUiR.drawable.ic_oui_refresh

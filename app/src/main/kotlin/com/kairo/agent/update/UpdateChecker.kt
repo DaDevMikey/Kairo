@@ -187,7 +187,7 @@ class UpdateChecker(private val context: Context) {
     private fun checkOfficialPluginUpdate(plugin: KairoPlugin, releaseJson: JSONObject): PluginUpdateInfo? {
         val assetPrefix = when (plugin.packageName) {
             "com.kairo.plugin.oneui" -> "Kairo-OneUI-Theme-Plugin"
-            "com.kairo.plugin.lang.zh" -> "Kairo-Chinese-Lang-Plugin"
+            "com.kairo.plugin.zh", "com.kairo.plugin.lang.zh" -> "Kairo-Chinese-Lang-Plugin"
             else -> return null
         }
         val assets = releaseJson.optJSONArray("assets") ?: return null
@@ -208,7 +208,7 @@ class UpdateChecker(private val context: Context) {
 
         val pluginVersionRegex = when (plugin.packageName) {
             "com.kairo.plugin.oneui" -> Regex("""One\s*UI[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
-            "com.kairo.plugin.lang.zh" -> Regex("""Chinese[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+            "com.kairo.plugin.zh", "com.kairo.plugin.lang.zh" -> Regex("""Chinese[^v\n]*v([0-9]+\.[0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
             else -> null
         }
         val latestVersion = pluginVersionRegex?.find(body)?.groupValues?.getOrNull(1)
@@ -270,6 +270,7 @@ class UpdateChecker(private val context: Context) {
             val updatesDir = File(context.cacheDir, "updates").apply { mkdirs() }
             val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
             val targetFile = File(updatesDir, safeName)
+            val tempFile = File(updatesDir, "$safeName.part")
 
             val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
@@ -278,24 +279,36 @@ class UpdateChecker(private val context: Context) {
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "Kairo-Android/${currentVersionName()}")
             }
-            val code = conn.responseCode
-            if (code !in 200..299) {
-                error("Download failed (HTTP $code)")
-            }
-            val totalBytes = conn.contentLengthLong
-            conn.inputStream.use { input ->
-                FileOutputStream(targetFile).use { output ->
-                    val buffer = ByteArray(16 * 1024)
-                    var downloaded = 0L
-                    var read: Int
-                    while (input.read(buffer).also { read = it } != -1) {
-                        output.write(buffer, 0, read)
-                        downloaded += read
-                        onProgress(downloaded, totalBytes)
+            try {
+                val code = conn.responseCode
+                if (code !in 200..299) {
+                    error("Download failed (HTTP $code)")
+                }
+                val totalBytes = conn.contentLengthLong
+                conn.inputStream.use { input ->
+                    FileOutputStream(tempFile).use { output ->
+                        val buffer = ByteArray(16 * 1024)
+                        var downloaded = 0L
+                        var read: Int
+                        while (input.read(buffer).also { read = it } != -1) {
+                            output.write(buffer, 0, read)
+                            downloaded += read
+                            onProgress(downloaded, totalBytes)
+                        }
                     }
                 }
+                if (targetFile.exists()) targetFile.delete()
+                if (!tempFile.renameTo(targetFile)) {
+                    tempFile.copyTo(targetFile, overwrite = true)
+                    tempFile.delete()
+                }
+                targetFile
+            } catch (t: Throwable) {
+                runCatching { tempFile.delete() }
+                throw t
+            } finally {
+                conn.disconnect()
             }
-            targetFile
         }
     }
 
@@ -328,23 +341,8 @@ class UpdateChecker(private val context: Context) {
         )
     }
 
-    internal fun isNewerVersion(latest: String, current: String): Boolean {
-        val latestParts = parseSemver(latest)
-        val currentParts = parseSemver(current)
-        val maxLen = maxOf(latestParts.size, currentParts.size)
-        for (i in 0 until maxLen) {
-            val l = latestParts.getOrElse(i) { 0 }
-            val c = currentParts.getOrElse(i) { 0 }
-            if (l != c) return l > c
-        }
-        return false
-    }
-
-    private fun parseSemver(version: String): List<Int> =
-        version.trim().removePrefix("v").removePrefix("V")
-            .substringBefore('-')
-            .split('.')
-            .map { it.toIntOrNull() ?: 0 }
+    internal fun isNewerVersion(latest: String, current: String): Boolean =
+        isNewerSemver(latest, current)
 
     companion object {
         const val LATEST_RELEASE_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases/latest"
@@ -352,3 +350,21 @@ class UpdateChecker(private val context: Context) {
         const val RELEASES_PAGE_URL = "https://github.com/DaDevMikey/Kairo/releases"
     }
 }
+
+internal fun isNewerSemver(latest: String, current: String): Boolean {
+    val latestParts = parseSemverParts(latest)
+    val currentParts = parseSemverParts(current)
+    val maxLen = maxOf(latestParts.size, currentParts.size)
+    for (i in 0 until maxLen) {
+        val l = latestParts.getOrElse(i) { 0 }
+        val c = currentParts.getOrElse(i) { 0 }
+        if (l != c) return l > c
+    }
+    return false
+}
+
+private fun parseSemverParts(version: String): List<Int> =
+    version.trim().removePrefix("v").removePrefix("V")
+        .substringBefore('-')
+        .split('.')
+        .map { it.toIntOrNull() ?: 0 }

@@ -44,11 +44,14 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "Kairo-${TAG_NAME}.apk"
           cp oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk "Kairo-OneUI-Theme-Plugin.apk"
           cp chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk "Kairo-Chinese-Lang-Plugin.apk"
-          gh release upload "${TAG_NAME}" \
-            "Kairo-${TAG_NAME}.apk" \
-            "Kairo-OneUI-Theme-Plugin.apk" \
-            "Kairo-Chinese-Lang-Plugin.apk" \
-            --clobber
+          EXISTING=$(gh release view "${TAG_NAME}" --json assets --jq '.assets[].name' 2>/dev/null || true)
+          for f in "Kairo-${TAG_NAME}.apk" "Kairo-OneUI-Theme-Plugin.apk" "Kairo-Chinese-Lang-Plugin.apk"; do
+            if echo "${EXISTING}" | grep -qx "${f}"; then
+              echo "Skipping ${f}: already attached to ${TAG_NAME}"
+            else
+              gh release upload "${TAG_NAME}" "${f}"
+            fi
+          done
 
       - name: Upload Release APK artifacts
         uses: actions/upload-artifact@v4

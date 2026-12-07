@@ -16,7 +16,6 @@
     <string name="model_lang_keep">Оставить текущий</string>
     <string name="multi_agent_title">Мультиагентная работа</string>
     <string name="multi_agent_subtitle">Разделение сложных задач между агентами (выше нагрузка на CPU)</string>
-    <string name="confirm_action_title">Подтвердить действие</string>
     <string name="allow">Разрешить</string>
     <string name="cancel">Отмена</string>
     <string name="delete">Удалить</string>
@@ -26,7 +25,6 @@
     <string name="ask_kairo">Спросить Kairo</string>
     <string name="listening">Слушаю…</string>
     <string name="release_notes">Список изменений</string>
-    <string name="privacy_terms_credits">Конфиденциальность и авторы</string>
     <string name="recent_chats">Недавние</string>
     <string name="clear">Очистить</string>
     <string name="refresh">Обновить</string>
@@ -40,28 +38,20 @@
     <string name="next">Далее</string>
     <string name="back">Назад</string>
     <string name="continue_label">Продолжить</string>
-    <string name="ready_question">Готовы?</string>
     <string name="get_started">Начать</string>
     <string name="read_policy">Читать</string>
     <string name="agree_privacy_title">Я принимаю Политику конфиденциальности</string>
     <string name="agree_privacy_sub">По умолчанию локально; облачный ИИ только по желанию.</string>
     <string name="welcome_title">Добро пожаловать в Kairo</string>
-    <string name="welcome_sub">Произносится /kaj/roo/ • 100% Локально</string>
+    <string name="welcome_sub" formatted="false">Произносится /kaj/roo/ • 100% Локально</string>
     <string name="welcome_desc">Ваш приватный ИИ-агент на Gemma 4. Запросы, голос, фото и экран никогда не покидают устройство.</string>
     <string name="personalize_title">Настройка Kairo</string>
     <string name="personalize_sub">Укажите имя и выберите параметры по умолчанию.</string>
     <string name="compat_title">Совместимость и движок</string>
     <string name="compat_sub">Проверьте локальный движок ИИ или укажите локальный сервер.</string>
-    <string name="permissions_title">Разрешения и приватность</string>
-    <string name="permissions_sub">Все разрешения необязательны и работают 100% локально.</string>
     <string name="tour_ready_cta">Готовы? Попробуйте прямо сейчас!</string>
-    <string name="prompt_battery">Какое состояние батареи и памяти?</string>
-    <string name="prompt_weather">Какая сейчас погода?</string>
-    <string name="prompt_time">Который сейчас час?</string>
-    <string name="prompt_chess">Проанализируй эту шахматную позицию и подскажи лучший ход</string>
     <string name="settings_section_agent">Агент и производительность</string>
     <string name="settings_section_data">Память и подключения</string>
-    <string name="settings_section_updates">Обновления и релизы</string>
     <string name="setting_wake_word_title">Голосовая активация Hey Kairo</string>
     <string name="setting_wake_word_sub">Фоновое прослушивание (/kaj/roo/)</string>
     <string name="setting_nerd_stats_title">Статистика (ток/с, ОЗУ)</string>
@@ -77,16 +67,7 @@
     <string name="up_to_date_label">У вас последняя версия (v%1$s)</string>
     <string name="tap_check_updates">Нажмите Проверить для поиска обновлений на GitHub.</string>
     <string name="credits_twidget">Анимации настройки и виджеты One UI вдохновлены Twidget (автор: thatjoshguy67).</string>
-    <string name="greeting_morning">Доброе утро</string>
-    <string name="greeting_afternoon">Добрый день</string>
-    <string name="greeting_evening">Добрый вечер</string>
-    <string name="greeting_sub">Чем могу помочь?</string>
-    <string name="qa_weather">Погода</string>
-    <string name="qa_time">Точное время</string>
     <string name="qa_battery">Статус устройства</string>
-    <string name="qa_chess">Шахматный тренер</string>
-    <string name="qa_image">Найти фото</string>
-    <string name="qa_memory">Буфер обмена</string>
     <string name="setup_name_hint">Ваше имя (сохраняется в Память)</string>
     <string name="setup_system_checks">Проверка системы</string>
     <string name="setup_recheck">Повторить</string>
@@ -109,28 +90,20 @@
     <string name="rerun_setup">Перезапустить мастер настройки</string>
     <string name="plugins_section_title">Плагины и расширения</string>
     <string name="plugins_empty">Нет установленных APK-плагинов Kairo. Установите тему, языковой или инструментальный плагин для расширения возможностей.</string>
-    <string name="plugin_reload_title">Перезагрузить для применения темы?</string>
-    <string name="plugin_reload_body">Kairo нужно перезагрузить, чтобы применить «%1$s». Перезагрузить сейчас?</string>
-    <string name="plugin_reload_now">Перезагрузить</string>
-    <string name="plugin_later">Позже</string>
     <string name="plugin_use_lang_title">Использовать %1$s сейчас?</string>
     <string name="plugin_use_lang_body">Переключить язык интерфейса и ответов Kairo на %1$s прямо сейчас?</string>
     <string name="plugin_use_now">Использовать сейчас</string>
     <string name="plugin_enable_only">Только включить</string>
     <string name="drawer_kairo_by">Kairo • от DaManMikey</string>
     <string name="drawer_on_device">НА УСТРОЙСТВЕ • GEMMA 4</string>
-    <string name="drawer_about_kairo">О приложении Kairo</string>
     <string name="drawer_release_notes">Список изменений</string>
-    <string name="drawer_privacy_credits">Конфиденциальность и авторы</string>
     <string name="drawer_wake_word">Голосовая активация Hey Kairo</string>
     <string name="drawer_search_placeholder">Поиск по чатам</string>
     <string name="drawer_no_chats_yet">Нет недавних чатов.</string>
     <string name="drawer_no_matching_chats">Чаты не найдены.</string>
     <string name="clear_all_chats_body">Это навсегда удалит все %1$d сохранённых разговора с вашего устройства.</string>
     <string name="delete_chat_body">Удалить «%1$s» из локальной истории? Это действие необратимо.</string>
-    <string name="confirm_action_body">Kairo собирается выполнить `%1$s`:\n\n%2$s\n\nРазрешить это действие?</string>
     <string name="confirm_action_colon">Подтвердить действие: %1$s</string>
-    <string name="not_now">Не сейчас</string>
     <string name="example_battery">Проверить батарею и статус</string>
     <string name="example_notifications">Что я пропустил в уведомлениях</string>
     <string name="example_alarm">Поставить будильник на 7:30</string>
@@ -171,18 +144,12 @@
     <string name="conn_perm_health_sub">Шаги, пульс, сон, дистанция, калории и тренировки</string>
     <string name="conn_perm_brightness">Яркость экрана</string>
     <string name="conn_perm_brightness_sub">Регулировать яркость экрана</string>
-    <string name="conn_perm_root_title">Режим Root / Shell</string>
-    <string name="conn_perm_root_sub">Разрешить Shell / root-команды по запросу</string>
-    <string name="conn_perm_nerd_title">Статистика (ток/с, ОЗУ)</string>
-    <string name="conn_perm_nerd_sub">Показывать скорость и использование памяти</string>
-    <string name="conn_perm_mini_title">Мини-режим внешнего экрана</string>
-    <string name="conn_perm_mini_sub">Запускать оверлей компактно до начала ответа</string>
     <string name="connected_apps_title">Подключённые приложения и действия</string>
     <string name="connected_apps_body">• Разделённый экран\n• Spotify и медиауправление\n• WhatsApp, SMS, телефон и email\n• Карты, поиск и YouTube\n• Будильник, таймер, календарь и Play Store\n• Виджеты главного и внешнего экрана</string>
     <string name="disclosure_mic_title">Доступ к микрофону</string>
     <string name="disclosure_mic_body">Используется только при нажатии на микрофон или включении слова активации. Аудио обрабатывается локально и никогда не загружается.</string>
     <string name="disclosure_location_title">Доступ к местоположению</string>
-    <string name="disclosure_location_body">Только при вопросах о местоположении. Координаты остаются 100%% на устройстве.</string>
+    <string name="disclosure_location_body" formatted="false">Только при вопросах о местоположении. Координаты остаются 100% на устройстве.</string>
     <string name="disclosure_contacts_title">Доступ к контактам</string>
     <string name="disclosure_contacts_body">Используется только локально для поиска имён в телефонной книге.</string>
     <string name="disclosure_calling_title">Доступ к звонкам</string>
@@ -196,19 +163,9 @@
     <string name="disclosure_onboard_mic_body">Kairo использует микрофон только при нажатии или включении слова активации. Аудио обрабатывается локально и никогда не загружается.</string>
     <string name="disclosure_onboard_assistant_title">Ассистент по умолчанию</string>
     <string name="disclosure_onboard_assistant_body">Kairo может захватывать текст экрана только при вызове «Спросить об экране». Данные не сохраняются и не загружаются.</string>
-    <string name="privacy_sheet_title">Политика, условия и авторы</string>
-    <string name="privacy_local_label">100%% Локальный агент</string>
-    <string name="privacy_body">• Все запросы, изображения, контекст экрана, уведомления и голос обрабатываются локально.\n• Чаты и воспоминания хранятся только в закрытом хранилище приложения.\n• Нет аналитики, рекламы и SDK для отслеживания.</string>
-    <string name="terms_label">Условия использования (MIT)</string>
-    <string name="terms_body">Kairo — ПО с открытым исходным кодом под лицензией MIT без гарантий. Всегда проверяйте ответы ИИ и действия устройства.</string>
-    <string name="credits_source_label">Авторы и исходный код</string>
-    <string name="credits_body">Kairo (/kaj/roo/) • Создан DaManMikey • На базе локального Gemma 4.</string>
-    <string name="btn_damanmikey_me">damanmikey.me</string>
-    <string name="btn_source_code">Исходный код</string>
     <string name="release_notes_all_filter">Все</string>
     <string name="release_notes_loading">Загрузка…</string>
     <string name="btn_open_github_releases">Открыть GitHub Releases</string>
-    <string name="no_releases_loaded">Релизы ещё не загружены.</string>
     <string name="btn_download_apk">Скачать APK</string>
     <string name="memory_sheet_title">Память Kairo</string>
     <string name="memory_clear_all">Очистить всё</string>
@@ -227,7 +184,7 @@
     <string name="cloud_ai_privacy_warning">Конфиденциальность не гарантирована при включённом облачном ИИ.</string>
     <string name="btn_disable_cloud">Отключить облачный ИИ</string>
     <string name="onboarding_voice_title">Основной ассистент и голос</string>
-    <string name="onboarding_voice_body">Настройте общение с Kairo и вызов над любым приложением. Оба параметра необязательны и работают 100%% локально.</string>
+    <string name="onboarding_voice_body" formatted="false">Настройте общение с Kairo и вызов над любым приложением. Оба параметра необязательны и работают 100% локально.</string>
     <string name="onboarding_connections_title">Умные подключения (необязательно)</string>
     <string name="onboarding_connections_body">Разрешите Kairo подключиться к вашим локальным приложениям и данным. Вы можете пропустить и включить позже в настройках.</string>
     <string name="perm_microphone">Микрофон</string>
@@ -248,14 +205,13 @@
     <string name="perm_allow">Разрешить</string>
     <string name="perm_continue">Продолжить</string>
     <string name="perm_not_now">Не сейчас</string>
-    <string name="onboard_privacy_header">100%% На устройстве • Нет облачных загрузок</string>
+    <string name="onboard_privacy_header" formatted="false">100% На устройстве • Нет облачных загрузок</string>
     <string name="onboard_privacy_compact">Всё — голос, местоположение, контакты и память — остаётся на вашем телефоне.</string>
     <string name="onboard_privacy_full">Ваши чаты, память, голос, фото, местоположение и контекст экрана обрабатываются локально. Нет аналитики, нет отслеживания.</string>
     <string name="setup_aicore_supported">AICore поддерживается — необходима дополнительная настройка</string>
     <string name="setup_aicore_supported_body">Ваш SoC (%1$s) поддерживает AICore, но он ещё не активен. Откройте Параметры разработчика → Отладка → AICore и включите переключатель предпросмотра, затем нажмите Повторить.</string>
     <string name="setup_incompat_body">Ваш SoC (%1$s) не входит в список Snapdragon 8 Elite / Tensor G5+, и AICore/локальный эндпоинт недоступен. Вы можете обойти эту проверку.</string>
     <string name="setup_local_endpoint_hint">Локальный эндпоинт модели (необязательно)</string>
-    <string name="setup_auto_best">Авто (Лучшая доступная)</string>
     <string name="onboarding_welcome_name">Добро пожаловать, %1$s</string>
     <string name="onboarding_welcome_default">Всё готово?</string>
     <string name="about_title">О приложении Kairo</string>
@@ -281,9 +237,7 @@
     <string name="about_link_plugin_docs">Руководство по SDK плагинов</string>
     <string name="about_link_plugin_docs_sub">PLUGINS.md</string>
     <string name="about_link_privacy">Политика конфиденциальности</string>
-    <string name="about_link_privacy_sub">kairo.mikeyslabs.xyz/privacy.html</string>
     <string name="about_link_terms">Условия использования</string>
-    <string name="about_link_terms_sub">kairo.mikeyslabs.xyz/terms.html</string>
     <string name="about_link_support">Поддержать проект (PayPal)</string>
     <string name="about_link_support_sub">paypal.me/DaManMikey</string>
 
@@ -302,4 +256,298 @@
     <string name="greeting_4">Полностью локально. Только ваше.</string>
     <string name="greeting_5">Спрашивайте и управляйте чем угодно.</string>
     <string name="greeting_6">Ваш процессор, ваши правила.</string>
+
+    <!-- Message 3-dot Menu & Report -->
+    <string name="menu_copy_response">Копировать ответ</string>
+    <string name="response_copied_toast">Ответ скопирован</string>
+    <string name="menu_read_aloud">Прочитать вслух</string>
+    <string name="menu_share">Поделиться</string>
+    <string name="menu_regenerate">Повторить ответ</string>
+    <string name="menu_report">Пожаловаться на ответ</string>
+    <string name="report_copied_toast">Отчёт скопирован в буфер обмена</string>
+
+    <!-- Plugin Categories, Signing & Updates -->
+    <string name="plugin_cat_themes">Темы</string>
+    <string name="plugin_cat_language_packs">Языковые пакеты</string>
+    <string name="plugin_cat_addons">Дополнения</string>
+    <string name="plugin_badge_official">Официальная подпись</string>
+    <string name="plugin_badge_open_source">Открытый код</string>
+    <string name="plugin_badge_closed_warning">Закрытый исходный код</string>
+    <string name="plugin_warning_title">Включить %1$s?</string>
+    <string name="plugin_warning_body">Этот плагин (%1$s) имеет закрытый исходный код и не подписан Kairo. Сторонние плагины могут изменять интерфейс или получать доступ к функциям Kairo. Включайте только проверенные плагины.</string>
+    <string name="plugin_warning_confirm">Всё равно включить</string>
+    <string name="plugin_check_updates">Проверить обновления плагинов</string>
+    <string name="plugin_checking_updates">Проверка обновлений плагинов…</string>
+    <string name="plugin_update_available">Доступно обновление: v%1$s</string>
+    <string name="plugin_update_btn">Обновить</string>
+    <string name="plugin_up_to_date">Все плагины актуальны</string>
+
+    <!-- Remote Control & UI Automation -->
+    <string name="remote_section_title">Удалённое управление и UI-автоматизация</string>
+    <string name="remote_web_title">Веб-управление по Wi-Fi (LAN)</string>
+    <string name="remote_web_sub">Управляйте Kairo через браузер в локальной сети Wi-Fi</string>
+    <string name="remote_url_label">Откройте на другом устройстве:</string>
+    <string name="remote_pin_label">Необязательный PIN-код доступа</string>
+    <string name="remote_pin_placeholder">Оставьте пустым без PIN</string>
+    <string name="remote_accessibility_title">Служба UI-автоматизации</string>
+    <string name="remote_accessibility_enabled">Включено — Kairo может нажимать, свайпать и читать экран</string>
+    <string name="remote_accessibility_disabled">Отключено — включите в Специальных возможностях Android</string>
+    <string name="remote_accessibility_btn">Открыть Специальные возможности</string>
+
+    <!-- Code Blocks -->
+    <string name="copy_code">Копировать код</string>
+    <string name="code_copied">Код скопирован</string>
+
+    <!-- AI Engine, Cloud Opt-in & MCP -->
+    <string name="settings_section_engine">Движок ИИ и серверы</string>
+    <string name="settings_engine_cloud">Облачный ИИ (по согласию)</string>
+    <string name="settings_local_model_label">Имя локальной модели</string>
+    <string name="settings_cloud_endpoint_label">URL облачного эндпоинта</string>
+    <string name="settings_cloud_model_label">Имя облачной модели</string>
+    <string name="settings_cloud_key_label">API-ключ облака</string>
+    <string name="settings_cloud_warn1_title">Использовать внешний облачный ИИ?</string>
+    <string name="settings_cloud_warn1_body">Запросы, вложения и контекст покинут устройство и будут отправлены на %1$s. Включайте только при доверии к этому серверу.</string>
+    <string name="settings_cloud_warn2_title">Подтвердить отключение приватности</string>
+    <string name="settings_cloud_warn2_body" formatted="false">Пока активен облачный ИИ, Kairo показывает предупреждение, а диалоги обрабатываются вне устройства. Вы всегда можете вернуться к 100% локальному ИИ.</string>
+    <string name="settings_cloud_enable_confirm">Включить облачный ИИ</string>
+    <string name="settings_mcp_title">Серверы MCP (HTTP)</string>
+    <string name="settings_mcp_hint">Необязательные URL-адреса JSON-RPC HTTP серверов инструментов (по одному на строке или через запятую).</string>
+    <string name="settings_mcp_placeholder">http://127.0.0.1:3000/mcp</string>
+    <string name="settings_mcp_test">Тест MCP</string>
+    <string name="settings_mcp_testing">Проверка…</string>
+    <string name="settings_mcp_no_urls">Сначала введите хотя бы один URL с http:// или https://.</string>
+    <string name="settings_mcp_result">Найдено инструментов (%1$d): %2$s</string>
+    <string name="settings_mcp_error">Ошибка MCP: %1$s</string>
+    <string name="settings_engine_saved">Настройки движка сохранены</string>
+    <string name="btn_save">Сохранить</string>
+    <string name="btn_copy">Копировать</string>
+    <string name="url_copied_toast">URL скопирован</string>
+    <string name="plugin_source_code_link">Исходный код ↗</string>
+    <string name="settings_about_privacy">О приложении и конфиденциальность</string>
+
+    <!-- Software Update Screen -->
+    <string name="update_title">Обновление ПО</string>
+    <string name="update_checking">Поиск обновлений…</string>
+    <string name="update_current_version_fmt">Текущая версия: v%1$s</string>
+    <string name="update_status_line">Текущая версия: v%1$s • %2$s</string>
+    <string name="update_ready_install">Готово к установке</string>
+    <string name="update_ready_download">Готово к загрузке</string>
+    <string name="update_banner_cd">Баннер обновления Kairo %1$s</string>
+    <string name="update_whats_new_in">Что нового в %1$s</string>
+    <string name="update_whats_in_current">Что в v%1$s</string>
+    <string name="update_notes_fallback">Повышение производительности, исправления ошибок и новейшие функции Kairo.</string>
+    <string name="update_notes_latest_fallback">У вас установлена последняя версия Kairo со всеми исправлениями и функциями.</string>
+    <string name="update_download_btn">Скачать</string>
+    <string name="update_downloading_pct">Загрузка… %1$d%% (%2$s / %3$s МБ)</string>
+    <string name="update_downloading_mb">Загрузка… %1$s МБ</string>
+    <string name="update_downloaded_ready">Обновление загружено и готово к установке.</string>
+    <string name="update_install_now">Установить сейчас</string>
+    <string name="update_allow_unknown_apps">Разрешите «Установку из неизвестных источников» для Kairo в настройках Android, затем нажмите Установить сейчас.</string>
+    <string name="update_failed_installer">Не удалось запустить установщик</string>
+    <string name="update_failed_download">Не удалось скачать обновление.</string>
+    <string name="update_retry">Повторить</string>
+    <string name="update_open_github">Открыть на GitHub</string>
+    <string name="update_install_later">Установить позже</string>
+    <string name="update_download_later">Скачать позже</string>
+    <string name="update_delete_download">Удалить загрузку</string>
+    <string name="update_ignore">Пропустить эту версию</string>
+    <string name="update_up_to_date_sub">У вас актуальная версия Kairo</string>
+    <string name="update_done">Готово</string>
+    <string name="update_check_again">Проверить снова</string>
+    <string name="update_reinstall_current">Переустановить текущую версию</string>
+    <string name="update_unavailable_title">Проверка обновлений недоступна</string>
+    <string name="update_unavailable_reason_fallback">Не удалось проверить обновления.</string>
+
+    <!-- Floating Overlay Sheet -->
+    <string name="overlay_ask_screen">Спросить об экране</string>
+    <string name="overlay_ask_screen_prompt">Что сейчас на моём экране?</string>
+    <string name="overlay_mini_mode_cd">Мини-режим</string>
+    <string name="overlay_open_full_cd">Открыть полностью</string>
+    <string name="overlay_screen_attached">Текущий экран прикреплён</string>
+    <string name="overlay_remove_attachment_cd">Удалить вложение</string>
+    <string name="overlay_describe_image_prompt">Опиши это изображение.</string>
+    <string name="overlay_upload_image_cd">Загрузить изображение</string>
+    <string name="overlay_ask_placeholder">Спросите Kairo о чём угодно…</string>
+    <string name="overlay_voice_input_cd">Голосовой ввод</string>
+    <string name="overlay_send_cd">Отправить</string>
+
+    <!-- Main Screen, Drawer, Sheets & Tooltips -->
+    <string name="prompt_copied_toast">Запрос скопирован</string>
+    <string name="copy_prompt_cd">Копировать запрос</string>
+    <string name="uploaded_image_cd">Загруженное изображение</string>
+    <string name="attached_image_from_kairo_cd">Изображение от Kairo</string>
+    <string name="sparkle_tip_banner">Совет: нажмите на иконку Kairo для копирования, озвучки, отправки и жалобы</string>
+    <string name="sparkle_tip_toast">Нажмите иконку Kairo для копирования, озвучки, отправки и отчёта</string>
+    <string name="share_via_kairo">Поделиться через Kairo</string>
+    <string name="model_status_cd">Статус модели</string>
+    <string name="open_navigation_cd">Открыть меню</string>
+    <string name="close_drawer_cd">Закрыть меню</string>
+    <string name="incognito_chat_cd">Чат инкогнито</string>
+    <string name="delete_chat_cd">Удалить чат</string>
+    <string name="delete_memory_cd">Удалить воспоминание</string>
+    <string name="settings_cd">Настройки</string>
+    <string name="modes_suggestions_cd">Режимы и подсказки</string>
+    <string name="remove_image_cd">Удалить изображение</string>
+    <string name="selected_image_cd">Выбранное изображение</string>
+    <string name="drawer_about_privacy">О приложении и приватность</string>
+    <string name="model_status_checking">Проверка доступности AICore…</string>
+    <string name="model_status_available">Gemma 4 готова на устройстве</string>
+    <string name="model_status_downloadable">Gemma 4 готова к загрузке</string>
+    <string name="model_status_downloading">Загрузка Gemma 4…</string>
+    <string name="model_status_unavailable">AICore недоступен (откройте Настройки движка)</string>
+    <string name="model_status_cloud">Используется облачный ИИ (%1$s)</string>
+    <string name="model_status_local">Локальный HTTP-сервер (%1$s)</string>
+    <string name="model_status_bypass">Режим обхода активен (%1$s)</string>
+    <string name="model_state_available">Доступна</string>
+    <string name="model_state_downloadable">Доступна для загрузки</string>
+    <string name="model_state_downloading">Загрузка</string>
+    <string name="model_state_checking">Проверка</string>
+    <string name="model_state_unavailable">Недоступна</string>
+    <string name="model_open_engine_settings">Настройки движка и серверов</string>
+    <string name="thermal_guard_label">⚠ Контроль нагрева: %1$s</string>
+    <string name="device_temp_label">Устройство: %1$s</string>
+    <string name="easter_overclocked">✦ Разогнанный локальный режим!</string>
+    <string name="easter_silicon">Чистый локальный процессор, ноль облака.</string>
+    <string name="easter_on_device">Все мысли остаются на устройстве ✦</string>
+    <string name="easter_toast">✦ Движок Kairo • На устройстве • От DaManMikey</string>
+    <string name="speech_unavailable_toast">Распознавание речи недоступно</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Модульная архитектура и восстановленные настройки движка, Cloud AI и MCP\n- Обновлённый интерфейс One UI / Material с поддержкой внешнего экрана Z Flip7\n- Полная локализация экрана обновлений, оверлея, виджетов и обзора</string>
+
+    <!-- Interactive App Tour -->
+    <string name="tour_1_title">Добро пожаловать в Kairo</string>
+    <string name="tour_1_desc" formatted="false">Kairo работает на 100% на устройстве с Gemma 4. Введите вопрос или нажмите звёздочку для выбора режимов и быстрых действий.</string>
+    <string name="tour_1_example">Попробуйте: &quot;Какое состояние батареи и памяти?&quot;</string>
+    <string name="tour_2_title">Вызов инструментов через / или @</string>
+    <string name="tour_2_desc">Начните команду с / или @ (например @weather, /python или @find_local_image), чтобы принудительно запустить нужный инструмент.</string>
+    <string name="tour_2_example">Попробуйте: &quot;@weather current&quot;</string>
+    <string name="tour_3_title">Шахматный тренер и контекст экрана</string>
+    <string name="tour_3_desc">Откройте плавающий оверлей поверх Chess.com или другого приложения, выберите режим Шахматы и спросите лучший ход.</string>
+    <string name="tour_3_example">Попробуйте: &quot;Проанализируй позицию и предложи лучший ход&quot;</string>
+    <string name="tour_4_title">Приватность и контроль нагрева</string>
+    <string name="tour_4_desc">Используйте Инкогнито или настройте локальные/облачные серверы в Настройках. Kairo отслеживает температуру устройства во время работы.</string>
+    <string name="tour_4_example">Готовы? Попробуйте прямо сейчас!</string>
+
+    <!-- Slash / @ Tool Hints -->
+    <string name="tool_hint_weather">Локальный прогноз погоды</string>
+    <string name="tool_hint_time">Точное местное время</string>
+    <string name="tool_hint_python">Выполнить Python-скрипт</string>
+    <string name="tool_hint_image">Прикрепить фото с устройства</string>
+    <string name="tool_hint_memory">Память буфера/экрана за 7 дней</string>
+    <string name="tool_hint_web">Поиск в приложении</string>
+    <string name="tool_hint_health">Данные Health Connect</string>
+    <string name="tool_hint_call">Позвонить контакту</string>
+    <string name="tool_hint_whatsapp">Написать в WhatsApp</string>
+
+    <!-- Home & Cover Screen Widgets -->
+    <string name="widget_subtitle">Локальная Gemma 4 • Нажмите</string>
+    <string name="widget_voice_ask_cd">Голосовой запрос</string>
+    <string name="widget_chat_btn">Чат</string>
+    <string name="widget_voice_short_cd">Голос</string>
+
+    <!-- Settings Category Submenus -->
+    <string name="settings_group_ai">ИИ и поведение</string>
+    <string name="settings_group_system">Данные, доступ и плагины</string>
+    <string name="settings_group_app">Обновления и о приложении</string>
+    <string name="settings_cat_assistant">Язык и ассистент</string>
+    <string name="settings_cat_updates_about">Обновления, настройка и о Kairo</string>
+    <string name="settings_cat_engine_sub">%1$s • %2$d MCP-сервер(ов)</string>
+    <string name="settings_cat_assistant_sub">%1$s • Активация, режимы и оверлей</string>
+    <string name="settings_cat_data_sub">%1$d записей памяти • Разрешения и приватность</string>
+    <string name="settings_cat_remote_sub">LAN: %1$s • Автоматизация: %2$s</string>
+    <string name="settings_state_on">Вкл.</string>
+    <string name="settings_state_off">Выкл.</string>
+    <string name="settings_cat_plugins_sub">Установлено: %1$d (активно: %2$d)</string>
+    <string name="settings_cat_plugins_none">Темы, языковые пакеты и дополнения</string>
+    <string name="settings_cat_updates_sub">v%1$s • Обновления, тур и мастер настройки</string>
+    <string name="settings_privacy_local_card_title">Локальное хранилище</string>
+    <string name="settings_privacy_local_card_body">Чаты, память и ключи хранятся только на устройстве и исключены из облачных резервных копий.</string>
+    <string name="settings_setup_card_title">Обучение и информация</string>
+
+    <!-- Privacy-First External Access & In-App Reader -->
+    <string name="ext_warn_update_title">Проверить обновления на GitHub?</string>
+    <string name="ext_warn_update_body">Kairo подключится к api.github.com для проверки новой версии. Запросы, чаты, память и личные данные никогда не покидают устройство.</string>
+    <string name="ext_warn_release_notes_title">Загрузить примечания к выпуску из сети?</string>
+    <string name="ext_warn_release_notes_body">Kairo подключится к api.github.com для загрузки истории релизов. Личные данные не передаются.</string>
+    <string name="ext_warn_plugin_updates_title">Проверить обновления плагинов онлайн?</string>
+    <string name="ext_warn_plugin_updates_body">Kairo обратится к настроенным адресам обновлений (например api.github.com). Чаты и личные данные не отправляются.</string>
+    <string name="ext_warn_apk_download_title">Скачать APK из интернета?</string>
+    <string name="ext_warn_apk_download_body">Установочный файл APK будет загружен внутри Kairo с внешнего сервера релизов. Устанавливайте только проверенные сборки.</string>
+    <string name="ext_warn_startup_title">Разрешить автопроверку при запуске?</string>
+    <string name="ext_warn_startup_body">При включении Kairo будет отправлять короткий запрос к api.github.com при запуске. Включайте только при желании.</string>
+    <string name="ext_warn_link_title">Выйти из Kairo и открыть ссылку?</string>
+    <string name="ext_warn_link_body">Эта ссылка откроется во внешнем браузере или приложении вне защищённой локальной среды Kairo. Вы также можете скопировать ссылку.</string>
+    <string name="ext_warn_host_label">Назначение</string>
+    <string name="ext_warn_connect_btn">Подключиться</string>
+    <string name="ext_warn_copy_link_btn">Копировать</string>
+    <string name="link_copied_toast">Ссылка скопирована</string>
+    <string name="doc_privacy_title">Политика конфиденциальности</string>
+    <string name="doc_terms_title">Условия использования</string>
+    <string name="doc_view_online">Открыть в сети</string>
+    <string name="doc_privacy_markdown" formatted="false">## 1. Локальная обработка по умолчанию\n- **On-Device ИИ:** Текст, голос, фото и контекст экрана обрабатываются локально через Android AICore (Gemma 4) или ваш локальный сервер.\n- **Без трекеров:** В Kairo нет аналитики и рекламы.\n- **Звук и экран:** Распознавание речи не сохраняет аудиофайлы; снимки экрана хранятся только в оперативной памяти.\n\n## 2. Локальное хранилище\n- **Приватное хранилище:** Чаты, память и настройки остаются внутри приложения.\n- **Без облачных копий:** Резервное копирование в облако отключено для чатов, памяти и ключей.\n\n## 3. Сеть и разрешения\n- Разрешения используются только по вашему запросу.\n- Любой выход в сеть (обновления, поиск, погода, внешний MCP, ссылки и Cloud AI) требует вашего подтверждения.</string>
+    <string name="doc_terms_markdown" formatted="false">## Условия использования Kairo\n\nИспользуя **Kairo** от **DaManMikey**, вы соглашаетесь с правилами:\n\n1. **Ответы локального ИИ:** Локальные модели могут ошибаться — проверяйте важные команды и данные.\n2. **Действия на устройстве:** Звонки, сообщения, Power Mode, спецвозможности и LAN Web Remote выполняются под вашим контролем и ответственностью.\n3. **Сторонние плагины APK:** Проверяйте сторонние плагины перед включением.\n4. **Лицензия MIT:** ПО предоставляется как есть, без гарантий.\n5. **Без сбора данных:** Kairo не собирает и не продаёт личные данные.</string>
+    <string name="start_chatting">Начать общение</string>
+    <string name="update_manual_privacy_title">Ручная проверка для приватности</string>
+    <string name="update_manual_privacy_body">Kairo не выходит в сеть автоматически. Нажмите ниже, чтобы проверить обновления на GitHub (api.github.com).</string>
+    <string name="update_manual_check_btn">Проверить обновления на GitHub</string>
+    <string name="release_notes_bundled_title">Главное в v%1$s (офлайн)</string>
+    <string name="release_notes_load_online">Загрузить историю с GitHub</string>
+    <string name="confirm_internet_title">Подключиться к интернету?</string>
+    <string name="confirm_external_app_title">Выйти из Kairo во внешнее приложение?</string>
+    <string name="confirm_connect_btn">Подключиться</string>
+    <string name="confirm_open_btn">Открыть</string>
+    <string name="report_dialog_title">Проверка и копирование отчёта</string>
+    <string name="report_dialog_sub">Просмотрите текст отчёта перед локальным копированием или отправкой по почте.</string>
+    <string name="report_copy_btn">Копировать здесь</string>
+    <string name="report_email_btn">Почта</string>
+    <string name="privacy_badge_local_mode">Локальный чип • Без отправки в облако</string>
+    <string name="privacy_badge_local_server">Локальный HTTP • Настроен вами</string>
+    <string name="privacy_badge_cloud_mode">Внешний Cloud AI • Вне устройства</string>
+    <string name="overlay_mic_needed">Для голосовых команд нужен доступ к микрофону.</string>
+    <string name="overlay_image_load_error">Не удалось загрузить изображение.</string>
+    <string name="overlay_model_downloadable">Gemma 4 готова к загрузке. Откройте Kairo, чтобы скачать её.</string>
+    <string name="overlay_model_downloading">Gemma 4 загружается через AICore…</string>
+    <string name="overlay_model_unavailable">AICore недоступен. Откройте настройки движка для локального сервера.</string>
+
+    <!-- QoL, Warning Suppression & Licenses -->
+    <string name="dont_show_again_label">Больше не показывать это предупреждение</string>
+    <string name="stop_generating_cd">Остановить генерацию</string>
+    <string name="generation_stopped_status">Генерация остановлена.</string>
+    <string name="jump_to_bottom_cd">К последнему сообщению</string>
+    <string name="reuse_prompt_cd">Изменить и повторить запрос</string>
+    <string name="about_link_inapp_sub">Доступно офлайн • Нажмите для чтения в Kairo</string>
+    <string name="about_link_licenses">Лицензии с открытым кодом</string>
+    <string name="about_link_licenses_sub">Упоминания Twidget и One UI Icons</string>
+    <string name="about_licenses_title">Лицензии с открытым кодом</string>
+    <string name="settings_warnings_card_title">Предупреждения о выходе в сеть</string>
+    <string name="settings_warnings_active">Все предупреждения перед внешними подключениями включены.</string>
+    <string name="settings_warnings_muted_fmt">Отключено типов предупреждений: %1$d (через &quot;Больше не показывать&quot;).</string>
+    <string name="settings_warnings_restore_btn">Сбросить и вернуть предупреждения</string>
+    <string name="warnings_restored_toast">Предупреждения конфиденциальности восстановлены</string>
+    <string name="ext_warn_mcp_title">Проверить внешний MCP-сервер?</string>
+    <string name="ext_warn_mcp_body">Kairo отправит HTTP-запрос на этот MCP-адрес для получения списка инструментов.</string>
+    <string name="export_active_chat_btn">Экспортировать текущий чат</string>
+    <string name="export_markdown_fmt">Markdown (.md)</string>
+    <string name="export_json_fmt">JSON (.json)</string>
+    <string name="export_chat_cd">Экспортировать чат</string>
+    <string name="export_memories_cd">Экспортировать воспоминания</string>
+    <string name="macros_manage_title">Пользовательские слэш-макросы</string>
+    <string name="macros_manage_sub">Создавайте многоразовые /команды, хранящиеся локально на устройстве.</string>
+    <string name="macros_trigger_label">Триггер (напр. /morning)</string>
+    <string name="macros_name_label">Название макроса</string>
+    <string name="macros_prompt_label">Шаблон запроса</string>
+    <string name="macros_save_btn">Сохранить макрос</string>
+    <string name="macros_settings_btn">Управление макросами (%1$d)</string>
+    <string name="setting_typing_haptics_title">Тактильный отклик при наборе</string>
+    <string name="setting_typing_haptics_sub">Мягкая вибрация во время потокового вывода ответа Kairo</string>
+    <string name="plugin_tools_fmt">Инструменты: %1$s</string>
+    <string name="plugin_permissions_header">Разрешения плагина</string>
+    <string name="export_saved_toast">Экспорт сохранён</string>
+    <string name="doc_load_failed_toast">Не удалось прочитать выбранный документ</string>
+    <string name="doc_analyze_default_prompt">Кратко изложи и проанализируй прикреплённый документ.</string>
+    <string name="macros_manage_chip">+ Макросы</string>
+    <string name="doc_attached_fmt">%1$s • %2$d стр.</string>
+    <string name="remove_doc_cd">Удалить документ</string>
+    <string name="attach_media_cd">Прикрепить фото или документ</string>
+    <string name="attach_image_menu">Фото / Изображение</string>
+    <string name="attach_document_menu">PDF / Документ</string>
 </resources>

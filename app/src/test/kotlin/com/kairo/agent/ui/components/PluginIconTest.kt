@@ -7,7 +7,8 @@ class PluginIconTest {
     private val icons = listOf("Settings", "Edit", "Close", "Mic", "ArrowUpward",
         "Psychology", "Policy", "Security", "Hearing", "ArrowBack", "Search", "AddPhotoAlternate",
         "CheckCircle", "ContentCopy", "DeleteOutline", "Download", "ErrorOutline", "FavoriteBorder",
-        "Hub", "KeyboardArrowDown", "Lock", "Memory", "NewReleases", "OpenInFull", "Compress",
+        "Hub", "Devices", "KeyboardArrowDown", "KeyboardArrowRight", "ChevronRight", "Lock",
+        "Memory", "NewReleases", "PrivacyTip", "SystemUpdate", "Tune", "OpenInFull", "Compress",
         "Refresh", "Screenshot", "Share", "Stop", "VolumeUp", "VolumeOff")
 
     @Test fun disabledPluginNeverRemapsAnIcon() {
