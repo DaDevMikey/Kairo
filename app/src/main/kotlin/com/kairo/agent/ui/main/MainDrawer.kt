@@ -82,6 +82,7 @@ internal fun MainDrawerContent(
     state: GemmAHomeState,
     wakeWordEnabled: Boolean,
     drawerScrollState: androidx.compose.foundation.ScrollState,
+    isDrawerOpen: Boolean = true,
     onCloseDrawer: () -> Unit,
     onNewChat: () -> Unit,
     onNewIncognitoChat: () -> Unit,
@@ -105,6 +106,12 @@ internal fun MainDrawerContent(
     LaunchedEffect(showDrawerSearch) {
         if (showDrawerSearch) {
             runCatching { searchFocusRequester.requestFocus() }
+        }
+    }
+    LaunchedEffect(isDrawerOpen) {
+        if (!isDrawerOpen) {
+            showDrawerSearch = false
+            drawerSearchQuery = ""
         }
     }
 
@@ -156,7 +163,11 @@ internal fun MainDrawerContent(
                         }) {
                             Icon(Icons.Default.Search, contentDescription = stringResource(R.string.drawer_search_placeholder), tint = onSurface)
                         }
-                        IconButton(onClick = onCloseDrawer) {
+                        IconButton(onClick = {
+                            showDrawerSearch = false
+                            drawerSearchQuery = ""
+                            onCloseDrawer()
+                        }) {
                             Icon(Icons.Default.Close, contentDescription = stringResource(R.string.close_drawer_cd), tint = onSurface)
                         }
                     }

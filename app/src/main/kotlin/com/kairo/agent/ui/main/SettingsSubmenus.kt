@@ -1206,10 +1206,11 @@ internal fun SettingsToggleRow(
             .fillMaxWidth()
             .then(
                 if (inCard && LocalSesl9Enabled.current) {
+                    val cardShape = kairoCornerShape(palette.cornerDp.dp)
                     Modifier
-                        .clip(kairoCornerShape(22.dp))
-                        .background(palette.surface, kairoCornerShape(22.dp))
-                        .oneUiSurfaceRim(22.dp)
+                        .clip(cardShape)
+                        .background(palette.surface, cardShape)
+                        .oneUiSurfaceRim(palette.cornerDp.dp)
                         .clickable { toggleChecked(!checked) }
                         .padding(horizontal = 16.dp, vertical = 10.dp)
                 } else if (inCard) {

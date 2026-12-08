@@ -345,8 +345,8 @@ internal fun ConnectionsSheet(
     val locationGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
     val callGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-    val notifGranted = NotificationCatchUpStore.isAccessGranted(ctx)
-    val writeSettingsGranted = Settings.System.canWrite(ctx)
+    val notifGranted = runCatching { NotificationCatchUpStore.isAccessGranted(ctx) }.getOrDefault(false)
+    val writeSettingsGranted = runCatching { Settings.System.canWrite(ctx) }.getOrDefault(false)
 
     var pendingDisclosure by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     pendingDisclosure?.let { (title, body, proceed) ->
