@@ -13,6 +13,9 @@ class CallerVerifierTest {
 
         val lite = CallerVerifier.verifyUid(10241) { arrayOf("com.kairo.agent.lite") }
         assertEquals(CallerCheckResult.Allowed("com.kairo.agent.lite"), lite)
+
+        val play = CallerVerifier.verifyUid(10242) { arrayOf("com.kairo.agent.play") }
+        assertEquals(CallerCheckResult.Allowed("com.kairo.agent.play"), play)
     }
 
     @Test
