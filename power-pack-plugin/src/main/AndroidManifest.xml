@@ -11,6 +11,7 @@
     <!-- Required on Android 11+ (targetSdk 36) so getPackagesForUid() resolves Kairo caller UIDs. -->
     <queries>
         <package android:name="com.kairo.agent" />
+        <package android:name="com.kairo.agent.play" />
         <package android:name="com.kairo.agent.lite" />
     </queries>
 

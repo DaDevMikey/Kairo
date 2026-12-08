@@ -11,6 +11,7 @@ internal sealed interface CallerCheckResult {
 internal object CallerVerifier {
     val ALLOWED_CALLER_PACKAGES: Set<String> = setOf(
         "com.kairo.agent",
+        "com.kairo.agent.play",
         "com.kairo.agent.lite"
     )
 

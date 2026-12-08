@@ -80,11 +80,22 @@ class PowerPackPluginService : Service() {
                     summary = "Unauthorized IPC caller",
                     output = caller.reason
                 )
-                is CallerCheckResult.Allowed -> executor.execute(
-                    rawToolName = toolName,
-                    rawArgsJson = argsJson,
-                    grantedScopes = grantedScopes
-                )
+                is CallerCheckResult.Allowed -> {
+                    val blockedReason = checkToolToggleDisabled(toolName)
+                    if (blockedReason != null) {
+                        ToolExecutionResult(
+                            success = false,
+                            summary = "Disabled in Power Pack settings",
+                            output = blockedReason
+                        )
+                    } else {
+                        executor.execute(
+                            rawToolName = toolName,
+                            rawArgsJson = argsJson,
+                            grantedScopes = grantedScopes
+                        )
+                    }
+                }
             }
             sendReply(replyTo, result)
         }
@@ -120,6 +131,7 @@ class PowerPackPluginService : Service() {
         val replyTo = msg.replyTo ?: return
         val sendingUid = msg.sendingUid
         val key = msg.data?.getString(PowerPackProtocol.EXTRA_SETTING_KEY).orEmpty()
+        val checked = msg.data?.getBoolean(PowerPackProtocol.EXTRA_SETTING_CHECKED, true) ?: true
         workerPool.execute {
             val caller = CallerVerifier.verifyUid(sendingUid) { uid ->
                 packageManager.getPackagesForUid(uid)
@@ -128,30 +140,64 @@ class PowerPackPluginService : Service() {
                 sendSettingsReply(replyTo, PowerPackProtocol.MSG_SETTING_ACTION_RESULT, false, caller.reason, "[]")
                 return@execute
             }
-            val (ok, summary) = executeSettingAction(key)
+            val (ok, summary) = executeSettingAction(key, checked)
             sendSettingsReply(replyTo, PowerPackProtocol.MSG_SETTING_ACTION_RESULT, ok, summary, buildSettingsSchemaJson())
         }
     }
 
-    private fun executeSettingAction(key: String): Pair<Boolean, String> = when (key) {
-        "open_write_settings" -> {
-            val pkgIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val fallback = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val target = if (pkgIntent.resolveActivity(packageManager) != null) pkgIntent else fallback
-            runCatching { startActivity(target) }
-                .fold({ true to "Opened Modify System Settings" }, { false to "Could not open System Settings" })
+    private fun prefs() = applicationContext.getSharedPreferences("power_pack_prefs", MODE_PRIVATE)
+
+    private fun isFeatureEnabled(key: String): Boolean = prefs().getBoolean(key, true)
+
+    private fun setFeatureEnabled(key: String, enabled: Boolean) {
+        prefs().edit().putBoolean(key, enabled).apply()
+    }
+
+    private fun checkToolToggleDisabled(rawToolName: String): String? {
+        val clean = rawToolName.trim().lowercase().removePrefix("plugin_")
+        return when {
+            clean == "power_brightness" && !isFeatureEnabled("toggle_write_settings") ->
+                "Modify System Settings is toggled off in Power Pack settings."
+            clean.startsWith("power_ui_") && !isFeatureEnabled("toggle_accessibility") ->
+                "Power Pack Accessibility is toggled off in Power Pack settings."
+            else -> null
         }
-        "open_accessibility" -> {
-            val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { startActivity(intent) }
-                .fold({ true to "Opened Accessibility Settings" }, { false to "Could not open Accessibility Settings" })
+    }
+
+    private fun executeSettingAction(key: String, checked: Boolean): Pair<Boolean, String> = when (key) {
+        "toggle_write_settings" -> {
+            setFeatureEnabled(key, checked)
+            if (checked && !Settings.System.canWrite(applicationContext)) {
+                val pkgIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val fallback = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                val target = if (pkgIntent.resolveActivity(packageManager) != null) pkgIntent else fallback
+                runCatching { startActivity(target) }
+                    .fold({ true to "Opened Modify System Settings" }, { false to "Could not open System Settings" })
+            } else {
+                true to if (checked) "Modify System Settings enabled" else "Modify System Settings disabled in Power Pack"
+            }
         }
-        "open_unknown_sources" -> {
-            val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            runCatching { startActivity(intent) }
-                .fold({ true to "Opened Install Unknown Apps" }, { false to "Could not open Unknown Apps Settings" })
+        "toggle_accessibility" -> {
+            setFeatureEnabled(key, checked)
+            if (checked && !PowerAccessibilityService.isEnabled(applicationContext)) {
+                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { startActivity(intent) }
+                    .fold({ true to "Opened Accessibility Settings" }, { false to "Could not open Accessibility Settings" })
+            } else {
+                true to if (checked) "Power Pack Accessibility enabled" else "Power Pack Accessibility disabled in Power Pack"
+            }
+        }
+        "toggle_unknown_sources" -> {
+            setFeatureEnabled(key, checked)
+            if (checked && !packageManager.canRequestPackageInstalls()) {
+                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                runCatching { startActivity(intent) }
+                    .fold({ true to "Opened Install Unknown Apps" }, { false to "Could not open Unknown Apps Settings" })
+            } else {
+                true to if (checked) "Install Unknown Apps enabled" else "Install Unknown Apps disabled in Power Pack"
+            }
         }
         "check_release" -> {
             GitHubReleaseClient.fetchLatestRelease().fold(
@@ -167,6 +213,9 @@ class PowerPackPluginService : Service() {
         val canWrite = Settings.System.canWrite(applicationContext)
         val accEnabled = PowerAccessibilityService.isEnabled(applicationContext)
         val canInstall = packageManager.canRequestPackageInstalls()
+        val writeToggle = canWrite && isFeatureEnabled("toggle_write_settings")
+        val accToggle = accEnabled && isFeatureEnabled("toggle_accessibility")
+        val installToggle = canInstall && isFeatureEnabled("toggle_unknown_sources")
         val hasSu = ShellRunner.hasSuBinary()
         val pythonPath = NativePythonRunner.findPythonBinary()
 
@@ -183,22 +232,37 @@ class PowerPackPluginService : Service() {
             )
         }
         addItem(
-            key = "open_write_settings",
-            type = "action",
+            key = "toggle_write_settings",
+            type = "toggle",
             title = "Modify System Settings",
-            subtitle = if (canWrite) "Granted — screen brightness control is active" else "Not granted — required for power_brightness"
+            subtitle = when {
+                writeToggle -> "Enabled — screen brightness control is active"
+                canWrite -> "Disabled in Power Pack (OS permission granted)"
+                else -> "Not granted — turn on to grant in System Settings"
+            },
+            checked = writeToggle
         )
         addItem(
-            key = "open_accessibility",
-            type = "action",
+            key = "toggle_accessibility",
+            type = "toggle",
             title = "Power Pack Accessibility",
-            subtitle = if (accEnabled) "Active — UI read/tap/swipe/global tools ready" else "Inactive — enable in Accessibility for UI automation"
+            subtitle = when {
+                accToggle -> "Active — UI read/tap/swipe/global tools ready"
+                accEnabled -> "Disabled in Power Pack (OS Accessibility active)"
+                else -> "Inactive — turn on to enable in Accessibility Settings"
+            },
+            checked = accToggle
         )
         addItem(
-            key = "open_unknown_sources",
-            type = "action",
+            key = "toggle_unknown_sources",
+            type = "toggle",
             title = "Install Unknown Apps",
-            subtitle = if (canInstall) "Allowed — can hand off downloaded APKs to Android installer" else "Not allowed — enable to install Kairo/plugin updates"
+            subtitle = when {
+                installToggle -> "Allowed — can hand off downloaded APKs to Android installer"
+                canInstall -> "Disabled in Power Pack (OS permission allowed)"
+                else -> "Not allowed — turn on to allow APK update handoff"
+            },
+            checked = installToggle
         )
         addItem(
             key = "runtime_env",
