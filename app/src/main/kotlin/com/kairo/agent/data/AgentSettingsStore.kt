@@ -43,7 +43,8 @@ data class AgentSettings(
     val appLanguage: String = "en",
     val preferredLanguage: String = "en",
     val suppressedExternalWarnings: Set<String> = emptySet(),
-    val disabledConnections: Set<String> = emptySet()
+    val disabledConnections: Set<String> = emptySet(),
+    val showDebugShortcut: Boolean = false
 )
 
 /**
@@ -88,7 +89,8 @@ class AgentSettingsStore(context: Context) {
             .orEmpty(),
         disabledConnections = prefs.getStringSet(KEY_DISABLED_CONNECTIONS, emptySet())
             ?.toSet()
-            .orEmpty()
+            .orEmpty(),
+        showDebugShortcut = prefs.getBoolean(KEY_SHOW_DEBUG_SHORTCUT, false)
     )
 
     fun save(settings: AgentSettings) {
@@ -119,6 +121,7 @@ class AgentSettingsStore(context: Context) {
             .putString(KEY_LANG, settings.preferredLanguage)
             .putStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, settings.suppressedExternalWarnings.toSet())
             .putStringSet(KEY_DISABLED_CONNECTIONS, settings.disabledConnections.toSet())
+            .putBoolean(KEY_SHOW_DEBUG_SHORTCUT, settings.showDebugShortcut)
             .apply()
     }
 
@@ -149,5 +152,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_LANG = "preferred_language"
         const val KEY_SUPPRESSED_EXTERNAL_WARNINGS = "suppressed_external_warnings"
         const val KEY_DISABLED_CONNECTIONS = "disabled_connections"
+        const val KEY_SHOW_DEBUG_SHORTCUT = "show_debug_shortcut"
     }
 }

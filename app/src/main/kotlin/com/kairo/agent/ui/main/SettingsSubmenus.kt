@@ -1154,6 +1154,15 @@ internal fun UpdatesAboutSubmenu(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.support_paypal), color = palette.accent)
             }
+            SettingsToggleRow(
+                title = "Always show Debug Tools shortcut",
+                subtitle = "Pin a DebugMainActivity shortcut on the main Settings screen",
+                checked = state.settings.showDebugShortcut,
+                onCheckedChange = { enabled ->
+                    onUpdateSettings(state.settings.copy(showDebugShortcut = enabled))
+                },
+                inCard = false
+            )
             Text(
                 text = "Kairo $appVersionLabel",
                 style = MaterialTheme.typography.labelSmall,
@@ -1163,13 +1172,13 @@ internal fun UpdatesAboutSubmenu(
                     .clip(kairoCornerShape(8.dp))
                     .clickable {
                         val next = debugTapCount + 1
-                        if (next >= 7) {
+                        if (next >= 10) {
                             debugTapCount = 0
                             ctx.startActivity(Intent(ctx, com.kairo.agent.DebugMainActivity::class.java))
                         } else {
                             debugTapCount = next
-                            if (next >= 4) {
-                                Toast.makeText(ctx, "${7 - next} taps to open DebugMainActivity", Toast.LENGTH_SHORT).show()
+                            if (next >= 5) {
+                                Toast.makeText(ctx, "${10 - next} taps to open DebugMainActivity", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }

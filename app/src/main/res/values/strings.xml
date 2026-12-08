@@ -499,7 +499,7 @@
     <string name="settings_state_off">Off</string>
     <string name="settings_cat_plugins_sub">%1$d installed (%2$d active)</string>
     <string name="settings_cat_plugins_none">Themes, language packs &amp; add-on APKs</string>
-    <string name="settings_cat_updates_sub">v%1$s • Updates, tour &amp; setup wizard</string>
+    <string name="settings_cat_updates_sub">v%1$s • App &amp; plugin updates, changelog</string>
     <string name="settings_privacy_local_card_title">Private On-Device Storage</string>
     <string name="settings_privacy_local_card_body">Saved chats, long-term memories, and engine keys stay on your device and are excluded from cloud backups.</string>
     <string name="settings_setup_card_title">Onboarding &amp; Info</string>

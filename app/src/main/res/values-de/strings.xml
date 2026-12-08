@@ -460,7 +460,7 @@
     <string name="settings_state_off">Aus</string>
     <string name="settings_cat_plugins_sub">%1$d installiert (%2$d aktiv)</string>
     <string name="settings_cat_plugins_none">Designs, Sprachpakete &amp; Add-on-APKs</string>
-    <string name="settings_cat_updates_sub">v%1$s • Updates, Tour &amp; Einrichtungsassistent</string>
+    <string name="settings_cat_updates_sub">v%1$s • App- &amp; Plugin-Updates, Changelog</string>
     <string name="settings_privacy_local_card_title">Privater Gerätespeicher</string>
     <string name="settings_privacy_local_card_body">Gespeicherte Chats, Erinnerungen und API-Schlüssel bleiben lokal und sind von Cloud-Backups ausgeschlossen.</string>
     <string name="settings_setup_card_title">Einführung &amp; Info</string>

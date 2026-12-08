@@ -460,7 +460,7 @@
     <string name="settings_state_off">Uit</string>
     <string name="settings_cat_plugins_sub">%1$d geïnstalleerd (%2$d actief)</string>
     <string name="settings_cat_plugins_none">Thema\'s, taalpakketten &amp; add-on APK\'s</string>
-    <string name="settings_cat_updates_sub">v%1$s • Updates, rondleiding &amp; setupwizard</string>
+    <string name="settings_cat_updates_sub">v%1$s • App- &amp; plugin-updates, changelog</string>
     <string name="settings_privacy_local_card_title">Privéopslag op apparaat</string>
     <string name="settings_privacy_local_card_body">Opgeslagen chats, herinneringen en API-sleutels blijven lokaal op je apparaat en worden uitgesloten van cloudback-ups.</string>
     <string name="settings_setup_card_title">Introductie &amp; Info</string>
