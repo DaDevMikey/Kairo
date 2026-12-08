@@ -1,6 +1,9 @@
 package com.kairo.agent.ui.main
 
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -119,5 +122,91 @@ class MainScreenTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Photo / Image").assertIsDisplayed()
         composeTestRule.onNodeWithText("PDF / Document").assertIsDisplayed()
+    }
+
+    @Test
+    fun streamingAndSuggestionAppend_neverOverlapsOldReplyAndPinsToBottom() {
+        var screenState by mutableStateOf(
+            GemmAHomeState(
+                availability = ModelAvailability.AVAILABLE,
+                activeTurns = listOf(
+                    ConversationTurn(
+                        id = "turn-0",
+                        prompt = "Walk me through the long guide",
+                        response = (1..24).joinToString("\n\n") { i ->
+                            "Paragraph $i: Streaming line from Turn 0 response."
+                        },
+                        isStreaming = true
+                    )
+                )
+            )
+        )
+
+        composeTestRule.setContent {
+            GemmATheme(darkTheme = true) {
+                MainScreenContent(
+                    state = screenState,
+                    isListening = false,
+                    partialTranscript = "",
+                    wakeWordEnabled = false,
+                    onSendPrompt = { promptText ->
+                        val next = ConversationTurn(
+                            id = "turn-${screenState.activeTurns.size}",
+                            prompt = promptText,
+                            response = "Suggestion reply completed at bottom TURN1_BOTTOM_MARKER",
+                            isStreaming = false
+                        )
+                        screenState = screenState.copy(
+                            activeTurns = screenState.activeTurns + next,
+                            isGenerating = false
+                        )
+                    },
+                    onNewChat = {},
+                    onSelectChat = {},
+                    onClearChats = {},
+                    onAddMemory = {},
+                    onDeleteMemory = {},
+                    onClearMemories = {},
+                    onToggleWakeWord = {},
+                    onRefreshStatus = {},
+                    onDownloadModel = {},
+                    onWarmupModel = {},
+                    onMicClick = {},
+                    onOpenAssistantSettings = {}
+                )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        // Complete Turn 0 streaming with a bottom marker.
+        screenState = screenState.copy(
+            activeTurns = listOf(
+                screenState.activeTurns.first().copy(
+                    response = screenState.activeTurns.first().response + "\n\nTURN0_END_MARKER",
+                    isStreaming = false
+                )
+            )
+        )
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("TURN0_END_MARKER", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Jump to latest message").assertDoesNotExist()
+
+        // Open Quick Suggestions & tap the first suggestion chip ("Catch me up").
+        composeTestRule.onNodeWithContentDescription("Modes & suggestions").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Catch me up").performClick()
+        composeTestRule.waitForIdle()
+        org.junit.Assert.assertEquals(2, screenState.activeTurns.size)
+
+        val turn0EndBounds = composeTestRule.onNodeWithText("TURN0_END_MARKER", substring = true)
+            .fetchSemanticsNode().boundsInRoot
+        val turn1PromptBounds = composeTestRule.onNodeWithText(screenState.activeTurns.last().prompt)
+            .fetchSemanticsNode().boundsInRoot
+        org.junit.Assert.assertTrue(
+            "Expected Turn 1 prompt top (${turn1PromptBounds.top}) >= Turn 0 response bottom (${turn0EndBounds.bottom})",
+            turn1PromptBounds.top >= turn0EndBounds.bottom - 1f
+        )
+        composeTestRule.onNodeWithText("TURN1_BOTTOM_MARKER", substring = true).assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Jump to latest message").assertDoesNotExist()
     }
 }

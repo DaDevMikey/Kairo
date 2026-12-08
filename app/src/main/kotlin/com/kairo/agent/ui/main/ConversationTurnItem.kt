@@ -6,8 +6,6 @@ import android.net.Uri
 import android.os.Build
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -56,7 +54,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -102,7 +99,7 @@ internal fun ConversationTurnItem(
     val errorRed = MaterialTheme.colorScheme.error
     val context = LocalContext.current
     val haptics = LocalHapticFeedback.current
-    var pendingReportPreview by remember { mutableStateOf<String?>(null) }
+    var pendingReportPreview by remember(turn.id) { mutableStateOf<String?>(null) }
 
     val promptCopiedMsg = stringResource(R.string.prompt_copied_toast)
     val responseCopiedMsg = stringResource(R.string.response_copied_toast)
@@ -111,15 +108,7 @@ internal fun ConversationTurnItem(
     val shareTitle = stringResource(R.string.share_via_kairo)
     val sparkleTipToast = stringResource(R.string.sparkle_tip_toast)
 
-    var revealed by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { revealed = true }
-    val responseBlur by animateDpAsState(
-        targetValue = if (revealed) 0.dp else 8.dp,
-        animationSpec = tween(320),
-        label = "turn_blur"
-    )
-
-    Column(modifier = Modifier.fillMaxWidth().blur(responseBlur), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (turn.image != null) {
                 Image(
@@ -155,9 +144,9 @@ internal fun ConversationTurnItem(
             }
         }
 
-        var showSparkleMenu by remember { mutableStateOf(false) }
+        var showSparkleMenu by remember(turn.id) { mutableStateOf(false) }
         val prefs = remember(context) { context.getSharedPreferences("kairo_settings", Context.MODE_PRIVATE) }
-        var showSparkleTip by remember {
+        var showSparkleTip by remember(turn.id) {
             mutableStateOf(!prefs.getBoolean("seen_sparkle_menu_tip", false))
         }
         val dismissTipAndOpenMenu = {
@@ -386,14 +375,14 @@ internal fun ConversationTurnItem(
                     }
                 }
 
-                var wasStreaming by remember { mutableStateOf(turn.isStreaming) }
-                var shineTrigger by remember { mutableStateOf(false) }
+                var wasStreaming by remember(turn.id) { mutableStateOf(turn.isStreaming) }
+                var shineTrigger by remember(turn.id) { mutableStateOf(false) }
                 StreamingHapticsEffect(
                     isStreaming = turn.isStreaming,
                     textLength = turn.response.length,
                     enabled = typingHapticsEnabled
                 )
-                LaunchedEffect(turn.isStreaming) {
+                LaunchedEffect(turn.id, turn.isStreaming) {
                     if (wasStreaming && !turn.isStreaming && turn.response.isNotEmpty()) {
                         shineTrigger = true
                     }

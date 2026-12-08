@@ -321,24 +321,7 @@ class AndroidAgentTools(
         return saved
     }
 
-    fun stripToolCallMarkup(rawText: String): String {
-        var cleaned = rawText
-            .replace(TOOL_CALL_REGEX, "")
-            .replace(GEMMA_CALL_REGEX, "")
-            .replace(MEMORY_TAG_REGEX, "")
-            .replace(CTRL_TAG_REGEX, "")
-
-        val partialXml = cleaned.indexOf("<tool_call>")
-        if (partialXml >= 0) cleaned = cleaned.substring(0, partialXml)
-
-        val partialMem = cleaned.indexOf("<memory>")
-        if (partialMem >= 0) cleaned = cleaned.substring(0, partialMem)
-
-        val partialCtrl = cleaned.indexOf("<ctrl")
-        if (partialCtrl >= 0) cleaned = cleaned.substring(0, partialCtrl)
-
-        return cleaned.trim()
-    }
+    fun stripToolCallMarkup(rawText: String): String = stripStreamingToolCallMarkup(rawText)
 
     suspend fun executeFromModelOutput(
         rawOutput: String,
@@ -499,8 +482,39 @@ class AndroidAgentTools(
         val TOOL_CALL_REGEX = Regex("""<tool_call>\s*(\{.*?\})\s*</tool_call>""", RegexOption.DOT_MATCHES_ALL)
         val GEMMA_CALL_REGEX = Regex("""(?:<ctrl\d+>)?\s*call:([a-zA-Z0-9_]+)(\{.*?\})\s*(?:<ctrl\d+>)?""", RegexOption.DOT_MATCHES_ALL)
         val MEMORY_TAG_REGEX = Regex("""<memory>(.*?)</memory>""", RegexOption.DOT_MATCHES_ALL)
-        val CTRL_TAG_REGEX = Regex("""<ctrl\d+>""")
     }
+}
+
+private val FENCED_TOOL_CALL_REGEX = Regex("""```(?:json|xml|tool_call)?\s*<tool_call>[\s\S]*?(?:</tool_call>\s*```|$)""", RegexOption.IGNORE_CASE)
+private val STREAM_TOOL_CALL_REGEX = Regex("""<tool_call>\s*(\{.*?\})\s*</tool_call>""", RegexOption.DOT_MATCHES_ALL)
+private val STREAM_GEMMA_CALL_REGEX = Regex("""(?:<ctrl\d+>)?\s*call:([a-zA-Z0-9_]+)(\{.*?\})\s*(?:<ctrl\d+>)?""", RegexOption.DOT_MATCHES_ALL)
+private val STREAM_MEMORY_TAG_REGEX = Regex("""<memory>(.*?)</memory>""", RegexOption.DOT_MATCHES_ALL)
+private val STREAM_CTRL_TAG_REGEX = Regex("""<ctrl\d+>""")
+private val PARTIAL_GEMMA_CALL_REGEX = Regex("""(?:^|\s)call:[a-zA-Z0-9_]*(?:\{[\s\S]*)?$""")
+private val PARTIAL_TRAILING_TAG_REGEX = Regex("""<(?:t(?:o(?:o(?:l(?:_(?:c(?:a(?:l(?:l)?)?)?)?)?)?)?)?|m(?:e(?:m(?:o(?:r(?:y)?)?)?)?)?|c(?:t(?:r(?:l\d*)?)?)?)?$""", RegexOption.IGNORE_CASE)
+
+internal fun stripStreamingToolCallMarkup(rawText: String): String {
+    var cleaned = rawText
+        .replace(FENCED_TOOL_CALL_REGEX, "")
+        .replace(STREAM_TOOL_CALL_REGEX, "")
+        .replace(STREAM_GEMMA_CALL_REGEX, "")
+        .replace(STREAM_MEMORY_TAG_REGEX, "")
+        .replace(STREAM_CTRL_TAG_REGEX, "")
+
+    val partialXml = cleaned.indexOf("<tool_call")
+    if (partialXml >= 0) cleaned = cleaned.substring(0, partialXml)
+
+    val partialMem = cleaned.indexOf("<memory")
+    if (partialMem >= 0) cleaned = cleaned.substring(0, partialMem)
+
+    val partialCtrl = cleaned.indexOf("<ctrl")
+    if (partialCtrl >= 0) cleaned = cleaned.substring(0, partialCtrl)
+
+    cleaned = cleaned
+        .replace(PARTIAL_GEMMA_CALL_REGEX, "")
+        .replace(PARTIAL_TRAILING_TAG_REGEX, "")
+
+    return cleaned.trim()
 }
 
 internal fun isLoopbackServerUrl(rawUrl: String): Boolean {

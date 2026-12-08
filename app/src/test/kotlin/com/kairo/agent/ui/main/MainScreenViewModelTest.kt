@@ -67,4 +67,20 @@ class MainScreenViewModelTest {
         assertFalse(vm.state.value.incognitoMode)
         assertEquals(1, vm.state.value.activeTurns.size)
     }
+
+    @Test
+    fun conversationTurns_haveUniqueIdsAndNewPromptsFinalizeInFlightTurns() {
+        val t1 = ConversationTurn(prompt = "One", response = "R1")
+        val t2 = ConversationTurn(prompt = "Two", response = "R2")
+        assertTrue(t1.id != t2.id)
+
+        val vm = MainScreenViewModel()
+        vm.sendPrompt("/ping")
+        vm.sendPrompt("/coffee")
+        val turns = vm.state.value.activeTurns
+        assertEquals(2, turns.size)
+        assertTrue(turns[0].id != turns[1].id)
+        assertFalse(turns[0].isStreaming)
+        assertFalse(turns[1].isStreaming)
+    }
 }

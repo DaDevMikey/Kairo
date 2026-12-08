@@ -61,6 +61,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -106,13 +107,17 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
@@ -124,6 +129,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -210,6 +218,7 @@ import com.kairo.agent.update.UpdateChecker
 import com.kairo.agent.voice.VoiceController
 import dev.oneuiproject.oneui.R as OneUiR
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 internal enum class MainRoute {
@@ -902,30 +911,17 @@ internal fun MainScreenContent(
         if (partialTranscript.isNotEmpty()) draft = partialTranscript
     }
     var stickToBottom by remember { mutableStateOf(true) }
-    val isUserDragging by listState.interactionSource.collectIsDraggedAsState()
-    LaunchedEffect(isUserDragging, listState.canScrollForward) {
-        if (isUserDragging && listState.canScrollForward) {
-            stickToBottom = false
-        } else if (!listState.canScrollForward) {
+    var scrollToBottomNonce by remember { mutableIntStateOf(0) }
+    LaunchedEffect(state.activeTurns.isEmpty()) {
+        if (state.activeTurns.isEmpty()) {
             stickToBottom = true
+            listState.scrollToItem(0)
         }
     }
-    LaunchedEffect(state.activeTurns.size) {
+    LaunchedEffect(state.activeTurns.size, state.activeTurns.lastOrNull()?.id) {
         if (state.activeTurns.isNotEmpty()) {
             stickToBottom = true
-            kotlinx.coroutines.yield()
-            listState.animateScrollToItem(state.activeTurns.size)
-        }
-    }
-    LaunchedEffect(state.activeTurns.lastOrNull()?.response?.length, state.isGenerating) {
-        if (state.activeTurns.isNotEmpty() && stickToBottom) {
-            listState.scrollToItem(state.activeTurns.size)
-            if (!state.isGenerating) {
-                delay(80)
-                if (stickToBottom && listState.canScrollForward) {
-                    listState.animateScrollToItem(state.activeTurns.size)
-                }
-            }
+            scrollToBottomNonce++
         }
     }
 
@@ -986,6 +982,8 @@ internal fun MainScreenContent(
                         drawerScrollState = drawerScrollState,
                         drawerBlur = drawerBlur,
                         listState = listState,
+                        stickToBottom = stickToBottom,
+                        scrollToBottomNonce = scrollToBottomNonce,
                         anySheetOpen = anySheetOpen,
                         onOpenModelSheet = {
                             keyboardController?.hide()
@@ -1020,21 +1018,38 @@ internal fun MainScreenContent(
                             keyboardController?.hide()
                             focusManager.clearFocus()
                             stickToBottom = true
+                            scrollToBottomNonce++
                             onSendPrompt(promptText)
                         },
-                        onStickToBottom = { stickToBottom = true },
-                        onThinkHarder = onThinkHarder,
+                        onStickToBottomChange = { stickToBottom = it },
+                        onThinkHarder = { promptText ->
+                            stickToBottom = true
+                            scrollToBottomNonce++
+                            onThinkHarder(promptText)
+                        },
                         onStopGeneration = onStopGeneration,
                         onSelectPersona = onSelectPersona,
                         onUpdateSettings = onUpdateSettings,
                         onNewChat = {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            stickToBottom = true
                             onNewChat()
                         },
-                        onNewIncognitoChat = onNewIncognitoChat,
-                        onRegenerateTurn = onRegenerateTurn,
+                        onNewIncognitoChat = {
+                            stickToBottom = true
+                            onNewIncognitoChat()
+                        },
+                        onRegenerateTurn = { idx ->
+                            stickToBottom = true
+                            scrollToBottomNonce++
+                            onRegenerateTurn(idx)
+                        },
                         onSelectTurnVersion = onSelectTurnVersion,
-                        onSelectChat = onSelectChat,
+                        onSelectChat = { chat ->
+                            stickToBottom = true
+                            scrollToBottomNonce++
+                            onSelectChat(chat)
+                        },
                         onToggleWakeWord = onToggleWakeWord,
                         onDownloadModel = onDownloadModel,
                         onMicClick = onMicClick,
@@ -1185,6 +1200,8 @@ private fun ChatHomeScaffold(
     drawerScrollState: androidx.compose.foundation.ScrollState,
     drawerBlur: Dp,
     listState: LazyListState,
+    stickToBottom: Boolean,
+    scrollToBottomNonce: Int,
     anySheetOpen: Boolean,
     onOpenModelSheet: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
@@ -1199,7 +1216,7 @@ private fun ChatHomeScaffold(
     onClearImage: () -> Unit,
     onClearDocument: () -> Unit,
     onSendPrompt: (String) -> Unit,
-    onStickToBottom: () -> Unit,
+    onStickToBottomChange: (Boolean) -> Unit,
     onThinkHarder: (String) -> Unit,
     onStopGeneration: () -> Unit,
     onSelectPersona: (AgentPersona) -> Unit,
@@ -1339,6 +1356,11 @@ private fun ChatHomeScaffold(
                 LaunchedEffect(state.activeTurns) {
                     if (state.activeTurns.isNotEmpty()) {
                         lastNonEmptyTurns = state.activeTurns
+                    } else {
+                        delay(260)
+                        if (state.activeTurns.isEmpty()) {
+                            lastNonEmptyTurns = emptyList()
+                        }
                     }
                 }
 
@@ -1457,18 +1479,68 @@ private fun ChatHomeScaffold(
                         } else {
                             val turnsToRender = if (state.activeTurns.isNotEmpty()) state.activeTurns else lastNonEmptyTurns
                             val coroutineScope = rememberCoroutineScope()
+                            val isUserDragging by listState.interactionSource.collectIsDraggedAsState()
+                            val currentStickToBottom by rememberUpdatedState(stickToBottom)
+                            val currentDragging by rememberUpdatedState(isUserDragging)
+                            val currentTurns by rememberUpdatedState(turnsToRender)
+                            val currentScrollNonce by rememberUpdatedState(scrollToBottomNonce)
+                            val currentGenerating by rememberUpdatedState(state.isGenerating)
+                            val chatNestedScroll = remember {
+                                object : NestedScrollConnection {
+                                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                        if (source == NestedScrollSource.UserInput && available.y > 0.5f && listState.canScrollForward) {
+                                            onStickToBottomChange(false)
+                                        }
+                                        return Offset.Zero
+                                    }
+                                }
+                            }
+                            LaunchedEffect(isUserDragging, listState.isScrollInProgress, listState.canScrollForward) {
+                                if (!isUserDragging && !listState.isScrollInProgress && !listState.canScrollForward) {
+                                    onStickToBottomChange(true)
+                                }
+                            }
+                            LaunchedEffect(listState) {
+                                snapshotFlow {
+                                    val info = listState.layoutInfo
+                                    val lastVis = info.visibleItemsInfo.lastOrNull()
+                                    listOf(
+                                        currentScrollNonce,
+                                        info.totalItemsCount,
+                                        info.viewportSize.height,
+                                        if (listState.canScrollForward) 1 else 0,
+                                        lastVis?.index ?: -1,
+                                        lastVis?.offset ?: 0,
+                                        lastVis?.size ?: 0,
+                                        currentTurns.size,
+                                        currentTurns.lastOrNull()?.id ?: "",
+                                        currentTurns.lastOrNull()?.response?.length ?: 0,
+                                        if (currentGenerating) 1 else 0
+                                    )
+                                }.collectLatest {
+                                    if (currentStickToBottom && !currentDragging) {
+                                        withFrameNanos { }
+                                        val total = listState.layoutInfo.totalItemsCount
+                                        if (currentStickToBottom && !currentDragging && total > 0 && listState.canScrollForward) {
+                                            listState.scrollToItem(total - 1)
+                                        }
+                                    }
+                                }
+                            }
                             val showJumpToBottom by remember {
                                 derivedStateOf { turnsToRender.isNotEmpty() && listState.canScrollForward }
                             }
                             Box(modifier = Modifier.fillMaxSize()) {
                                 LazyColumn(
                                     state = listState,
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier.fillMaxSize().nestedScroll(chatNestedScroll),
                                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                                     verticalArrangement = Arrangement.spacedBy(18.dp)
                                 ) {
-                                    items(turnsToRender.size) { idx ->
-                                        val turn = turnsToRender[idx]
+                                    itemsIndexed(
+                                        items = turnsToRender,
+                                        key = { _, turn -> turn.id }
+                                    ) { idx, turn ->
                                         val sparkleModifier = if (idx == 0) {
                                             Modifier.sharedElement(
                                                 sharedContentState = rememberSharedContentState(key = "kairo_sparkle"),
@@ -1477,21 +1549,19 @@ private fun ChatHomeScaffold(
                                         } else {
                                             Modifier
                                         }
-                                        Box(modifier = Modifier.animateItem()) {
-                                            ConversationTurnItem(
-                                                turn = turn,
-                                                sparkleModifier = sparkleModifier,
-                                                typingHapticsEnabled = state.settings.typingHapticsEnabled,
-                                                onSpeak = { onSpeakResponse(turn.response) },
-                                                onRegenerate = { onRegenerateTurn(idx) },
-                                                onSelectVersion = { ver -> onSelectTurnVersion(idx, ver) },
-                                                onThinkHarder = { onThinkHarder(turn.prompt) },
-                                                onReusePrompt = { onDraftChange(turn.prompt) }
-                                            )
-                                        }
+                                        ConversationTurnItem(
+                                            turn = turn,
+                                            sparkleModifier = sparkleModifier,
+                                            typingHapticsEnabled = state.settings.typingHapticsEnabled,
+                                            onSpeak = { onSpeakResponse(turn.response) },
+                                            onRegenerate = { onRegenerateTurn(idx) },
+                                            onSelectVersion = { ver -> onSelectTurnVersion(idx, ver) },
+                                            onThinkHarder = { onThinkHarder(turn.prompt) },
+                                            onReusePrompt = { onDraftChange(turn.prompt) }
+                                        )
                                     }
                                     item(key = "chat_bottom_anchor") {
-                                        Spacer(Modifier.height(12.dp))
+                                        Spacer(Modifier.height(4.dp))
                                     }
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
@@ -1510,9 +1580,10 @@ private fun ChatHomeScaffold(
                                             .clip(CircleShape)
                                             .clickable {
                                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                onStickToBottom()
+                                                onStickToBottomChange(true)
                                                 coroutineScope.launch {
-                                                    listState.animateScrollToItem(turnsToRender.size)
+                                                    val total = listState.layoutInfo.totalItemsCount
+                                                    if (total > 0) listState.animateScrollToItem(total - 1)
                                                 }
                                             }
                                     ) {
