@@ -300,8 +300,10 @@ fun AutoDismissConfirmDialog(
         textContentColor = onSurfaceVariant,
         title = { Text("Disable all internet warnings?", fontWeight = FontWeight.SemiBold) },
         text = {
+            val settingsName = stringResource(R.string.settings_title)
+            val dataName = stringResource(R.string.settings_section_data)
             Text(
-                "Are you sure? Kairo will no longer ask for confirmation before opening external links or making out-of-app internet requests. You can re-enable warnings anytime in Settings → Data & Permissions."
+                "Are you sure? Kairo will no longer ask for confirmation before opening external links or making out-of-app internet requests. You can re-enable warnings anytime in $settingsName → $dataName."
             )
         },
         confirmButton = {

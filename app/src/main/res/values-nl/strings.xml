@@ -413,7 +413,7 @@
     <string name="easter_on_device">Alle gedachten blijven op je toestel ✦</string>
     <string name="easter_toast">✦ Kairo Engine • Op toestel • Door DaManMikey</string>
     <string name="speech_unavailable_toast">Spraakherkenning niet beschikbaar</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- Heldere modulaire architectuur en herstelde AI-engine, Cloud-AI &amp; MCP-instellingen\n- Verfijnde One UI / Material-schermen met Z Flip7 Cover Screen-ondersteuning\n- Volledige vertaling voor Software-update, Overlay, Widgets en Rondleiding</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Vloeiende blur-reveal animatie &amp; letter-voor-letter haptische feedback\n- Uitklapbaar ‘Denken &amp; stappen’-menu voor toolstappen en redenering\n- Zwevende One UI-knoppen bij scrollen in Chat en Instellingen\n- Geheugen &amp; Verbindingen in Instellingen opgelost, wekker-queries voor Google Play en Power Pack uid 0 + Shizuku</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Welkom bij Kairo</string>
@@ -460,7 +460,7 @@
     <string name="settings_state_off">Uit</string>
     <string name="settings_cat_plugins_sub">%1$d geïnstalleerd (%2$d actief)</string>
     <string name="settings_cat_plugins_none">Thema\'s, taalpakketten &amp; add-on APK\'s</string>
-    <string name="settings_cat_updates_sub">v%1$s • App- &amp; plugin-updates, changelog</string>
+    <string name="settings_cat_updates_sub">v%1$s • Software-updates, changelog &amp; info</string>
     <string name="settings_privacy_local_card_title">Privéopslag op apparaat</string>
     <string name="settings_privacy_local_card_body">Opgeslagen chats, herinneringen en API-sleutels blijven lokaal op je apparaat en worden uitgesloten van cloudback-ups.</string>
     <string name="settings_setup_card_title">Introductie &amp; Info</string>

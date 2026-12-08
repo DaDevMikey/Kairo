@@ -413,7 +413,7 @@
     <string name="easter_on_device">Alle Gedanken bleiben auf dem Gerät ✦</string>
     <string name="easter_toast">✦ Kairo Engine • Auf Gerät • Von DaManMikey</string>
     <string name="speech_unavailable_toast">Spracherkennung nicht verfügbar</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- Klare modulare Architektur und wiederhergestellte Engine-, Cloud-KI- &amp; MCP-Einstellungen\n- Optimiertes One UI / Material Design inkl. Z Flip7 Cover-Screen-Unterstützung\n- Vollständige Übersetzungen für Software-Update, Overlay, Widgets und App-Tour</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Flüssige Blur-Reveal-Animation &amp; Buchstaben-Haptik beim Tippen\n- Einklappbares „Denken &amp; Schritte“-Dropdown für Tool-Aufrufe\n- Schwebende One UI-Buttons beim Scrollen in Chat &amp; Einstellungen\n- Behobene Speicher- &amp; Verbindungs-Sheets in den Einstellungen, Wecker-Abfragen sowie Power Pack uid 0 + Shizuku</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Willkommen bei Kairo</string>
@@ -460,7 +460,7 @@
     <string name="settings_state_off">Aus</string>
     <string name="settings_cat_plugins_sub">%1$d installiert (%2$d aktiv)</string>
     <string name="settings_cat_plugins_none">Designs, Sprachpakete &amp; Add-on-APKs</string>
-    <string name="settings_cat_updates_sub">v%1$s • App- &amp; Plugin-Updates, Changelog</string>
+    <string name="settings_cat_updates_sub">v%1$s • Software-Updates, Changelog &amp; Info</string>
     <string name="settings_privacy_local_card_title">Privater Gerätespeicher</string>
     <string name="settings_privacy_local_card_body">Gespeicherte Chats, Erinnerungen und API-Schlüssel bleiben lokal und sind von Cloud-Backups ausgeschlossen.</string>
     <string name="settings_setup_card_title">Einführung &amp; Info</string>

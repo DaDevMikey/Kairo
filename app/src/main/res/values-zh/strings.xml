@@ -413,7 +413,7 @@
     <string name="easter_on_device">所有思考只留在本地 ✦</string>
     <string name="easter_toast">✦ Kairo 引擎 • 本地运行 • 作者 DaManMikey</string>
     <string name="speech_unavailable_toast">语音识别不可用</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- 模块化架构重构，恢复 AI 引擎、云端 AI 与 MCP 服务器配置\n- 精致化 One UI / Material 界面，优化 Z Flip7 外屏适配\n- 软件更新、悬浮窗、小组件和交互导览全量多语言支持</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- 流畅的预设速率模糊渐显动画与逐字触觉反馈\n- 可折叠的“思考与步骤”下拉菜单，展示工具调用与推理过程\n- 聊天与设置滚动时的悬浮 One UI 顶部按钮\n- 修复设置中的记忆与连接弹窗、Google Play 闹钟权限查询以及 Power Pack 的 uid 0 与 Shizuku 支持</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">欢迎使用 Kairo</string>
@@ -460,7 +460,7 @@
     <string name="settings_state_off">关闭</string>
     <string name="settings_cat_plugins_sub">已安装 %1$d 个（已启用 %2$d 个）</string>
     <string name="settings_cat_plugins_none">主题、语言包与扩展 APK</string>
-    <string name="settings_cat_updates_sub">v%1$s • 应用与插件更新、更新日志</string>
+    <string name="settings_cat_updates_sub">v%1$s • 软件更新、更新日志与关于</string>
     <string name="settings_privacy_local_card_title">本地私密存储</string>
     <string name="settings_privacy_local_card_body">聊天记录、长期记忆与密钥仅保留在本机，并已排除在云备份之外。</string>
     <string name="settings_setup_card_title">引导与信息</string>

@@ -413,7 +413,7 @@
     <string name="easter_on_device">Все мысли остаются на устройстве ✦</string>
     <string name="easter_toast">✦ Движок Kairo • На устройстве • От DaManMikey</string>
     <string name="speech_unavailable_toast">Распознавание речи недоступно</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- Модульная архитектура и восстановленные настройки движка, Cloud AI и MCP\n- Обновлённый интерфейс One UI / Material с поддержкой внешнего экрана Z Flip7\n- Полная локализация экрана обновлений, оверлея, виджетов и обзора</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Плавная анимация появления текста и посимвольный тактильный отклик\n- Выпадающий список «Размышления и шаги» для инструментов ИИ\n- Плавающие кнопки One UI при прокрутке в чате и настройках\n- Исправлены экраны «Память» и «Подключения» в настройках, будильники для Google Play, а также uid 0 и Shizuku в Power Pack</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Добро пожаловать в Kairo</string>
@@ -460,7 +460,7 @@
     <string name="settings_state_off">Выкл.</string>
     <string name="settings_cat_plugins_sub">Установлено: %1$d (активно: %2$d)</string>
     <string name="settings_cat_plugins_none">Темы, языковые пакеты и дополнения</string>
-    <string name="settings_cat_updates_sub">v%1$s • Обновления приложения и плагинов</string>
+    <string name="settings_cat_updates_sub">v%1$s • Обновления ПО, изменения и о приложении</string>
     <string name="settings_privacy_local_card_title">Локальное хранилище</string>
     <string name="settings_privacy_local_card_body">Чаты, память и ключи хранятся только на устройстве и исключены из облачных резервных копий.</string>
     <string name="settings_setup_card_title">Обучение и информация</string>
