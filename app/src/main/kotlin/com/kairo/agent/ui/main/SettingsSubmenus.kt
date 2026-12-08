@@ -465,6 +465,8 @@ internal fun AssistantSettingsSubmenu(
 internal fun DataPermissionsSubmenu(
     memoriesCount: Int,
     suppressedWarningsCount: Int,
+    autoDismissWarnings: Boolean = false,
+    onToggleAutoDismissWarnings: (Boolean) -> Unit = {},
     onRestoreWarnings: () -> Unit,
     onOpenMemory: () -> Unit,
     onOpenConnections: () -> Unit,
@@ -477,6 +479,16 @@ internal fun DataPermissionsSubmenu(
     val successColor = Color(0xFF81C995)
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
     val warningsRestoredMsg = stringResource(R.string.warnings_restored_toast)
+    var showConfirmAutoDismiss by remember { mutableStateOf(false) }
+    if (showConfirmAutoDismiss) {
+        com.kairo.agent.ui.components.AutoDismissConfirmDialog(
+            onConfirm = {
+                showConfirmAutoDismiss = false
+                onToggleAutoDismissWarnings(true)
+            },
+            onDismiss = { showConfirmAutoDismiss = false }
+        )
+    }
 
     Surface(
         color = palette.surface,
@@ -548,6 +560,19 @@ internal fun DataPermissionsSubmenu(
             }
         }
     }
+
+    SettingsToggleRow(
+        title = "Auto-dismiss internet warnings",
+        subtitle = "Skip confirmation prompts before opening links or making online requests",
+        checked = autoDismissWarnings,
+        onCheckedChange = { enable ->
+            if (enable) {
+                showConfirmAutoDismiss = true
+            } else {
+                onToggleAutoDismissWarnings(false)
+            }
+        }
+    )
 
     Surface(
         color = palette.surface,

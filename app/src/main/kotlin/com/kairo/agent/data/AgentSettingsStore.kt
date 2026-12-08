@@ -44,7 +44,8 @@ data class AgentSettings(
     val preferredLanguage: String = "en",
     val suppressedExternalWarnings: Set<String> = emptySet(),
     val disabledConnections: Set<String> = emptySet(),
-    val showDebugShortcut: Boolean = false
+    val showDebugShortcut: Boolean = false,
+    val autoDismissExternalWarnings: Boolean = false
 )
 
 /**
@@ -90,7 +91,8 @@ class AgentSettingsStore(context: Context) {
         disabledConnections = prefs.getStringSet(KEY_DISABLED_CONNECTIONS, emptySet())
             ?.toSet()
             .orEmpty(),
-        showDebugShortcut = prefs.getBoolean(KEY_SHOW_DEBUG_SHORTCUT, false)
+        showDebugShortcut = prefs.getBoolean(KEY_SHOW_DEBUG_SHORTCUT, false),
+        autoDismissExternalWarnings = prefs.getBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, false)
     )
 
     fun save(settings: AgentSettings) {
@@ -122,6 +124,7 @@ class AgentSettingsStore(context: Context) {
             .putStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, settings.suppressedExternalWarnings.toSet())
             .putStringSet(KEY_DISABLED_CONNECTIONS, settings.disabledConnections.toSet())
             .putBoolean(KEY_SHOW_DEBUG_SHORTCUT, settings.showDebugShortcut)
+            .putBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, settings.autoDismissExternalWarnings)
             .apply()
     }
 
@@ -153,5 +156,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_SUPPRESSED_EXTERNAL_WARNINGS = "suppressed_external_warnings"
         const val KEY_DISABLED_CONNECTIONS = "disabled_connections"
         const val KEY_SHOW_DEBUG_SHORTCUT = "show_debug_shortcut"
+        const val KEY_AUTO_DISMISS_EXT_WARNINGS = "auto_dismiss_external_warnings"
     }
 }

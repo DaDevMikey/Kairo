@@ -398,6 +398,7 @@ internal fun ConnectionsSheet(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(max = 540.dp)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp)
                 .navigationBarsPadding(),
@@ -434,15 +435,6 @@ internal fun ConnectionsSheet(
                 pendingDisclosure = Triple(contactsDiscTitle, contactsDiscBody, onGrantContacts)
             }
             ConnectionPermRow(
-                title = stringResource(R.string.conn_perm_calling),
-                subtitle = stringResource(R.string.conn_perm_calling_sub),
-                granted = callGranted,
-                enabled = "calling" !in disabledConnections,
-                onToggleEnabled = { onToggleConnectionEnabled("calling", it) }
-            ) {
-                pendingDisclosure = Triple(callDiscTitle, callDiscBody, onGrantCall)
-            }
-            ConnectionPermRow(
                 title = stringResource(R.string.conn_perm_notifications),
                 subtitle = stringResource(R.string.conn_perm_notifications_sub),
                 granted = notifGranted,
@@ -459,20 +451,6 @@ internal fun ConnectionsSheet(
                 onToggleEnabled = { onToggleConnectionEnabled("health", it) }
             ) {
                 pendingDisclosure = Triple(healthDiscTitle, healthDiscBody, onGrantHealthConnect)
-            }
-            ConnectionPermRow(
-                title = stringResource(R.string.conn_perm_brightness),
-                subtitle = stringResource(R.string.conn_perm_brightness_sub),
-                granted = writeSettingsGranted,
-                enabled = "brightness" !in disabledConnections,
-                onToggleEnabled = { onToggleConnectionEnabled("brightness", it) }
-            ) {
-                pendingDisclosure = Triple(brightDiscTitle, brightDiscBody) {
-                    val pkgIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}"))
-                    val fallbackIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
-                    val target = if (pkgIntent.resolveActivity(ctx.packageManager) != null) pkgIntent else fallbackIntent
-                    ctx.startActivity(target)
-                }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))

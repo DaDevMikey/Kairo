@@ -466,6 +466,10 @@ fun SettingsScreen(
                     SettingsCategory.DATA_PERMISSIONS -> DataPermissionsSubmenu(
                         memoriesCount = state.memories.size,
                         suppressedWarningsCount = state.settings.suppressedExternalWarnings.size,
+                        autoDismissWarnings = state.settings.autoDismissExternalWarnings,
+                        onToggleAutoDismissWarnings = { enabled ->
+                            onUpdateSettings(state.settings.copy(autoDismissExternalWarnings = enabled))
+                        },
                         onRestoreWarnings = {
                             resetSuppressedExternalWarnings(ctx)
                             onUpdateSettings(state.settings.copy(suppressedExternalWarnings = emptySet()))

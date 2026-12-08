@@ -68,6 +68,7 @@ enum class ExternalAccessKind {
     ONLINE_RELEASE_NOTES,
     PLUGIN_UPDATES,
     PLUGIN_AUTO_UPDATE_TOGGLE,
+    APK_DOWNLOAD,
     STARTUP_UPDATE_TOGGLE,
     MCP_CONNECTION,
     EXTERNAL_LINK
@@ -114,6 +115,10 @@ fun requestExternalAccessOrRun(
     request: ExternalAccessRequest,
     onShowDialog: (ExternalAccessRequest) -> Unit
 ) {
+    if (AgentSettingsStore(context).load().autoDismissExternalWarnings) {
+        request.onConfirm()
+        return
+    }
     val canSuppress = request.kind != ExternalAccessKind.STARTUP_UPDATE_TOGGLE &&
         request.kind != ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE
     if (canSuppress && isExternalWarningSuppressed(context, request.kind.name)) {
@@ -142,12 +147,33 @@ fun ExternalAccessWarningDialog(
     val allowSuppress = request.kind != ExternalAccessKind.STARTUP_UPDATE_TOGGLE &&
         request.kind != ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE
     var dontShowAgain by remember(request) { mutableStateOf(false) }
+    var autoDismissAll by remember(request) { mutableStateOf(false) }
+    var showConfirmAutoDismiss by remember(request) { mutableStateOf(false) }
 
     LaunchedEffect(request) {
-        if (allowSuppress && isExternalWarningSuppressed(context, request.kind.name)) {
+        if (AgentSettingsStore(context).load().autoDismissExternalWarnings ||
+            (allowSuppress && isExternalWarningSuppressed(context, request.kind.name))
+        ) {
             onDismiss()
             request.onConfirm()
         }
+    }
+
+    if (showConfirmAutoDismiss) {
+        AutoDismissConfirmDialog(
+            onConfirm = {
+                showConfirmAutoDismiss = false
+                autoDismissAll = true
+                val store = AgentSettingsStore(context)
+                store.save(store.load().copy(autoDismissExternalWarnings = true))
+                onDismiss()
+                request.onConfirm()
+            },
+            onDismiss = {
+                showConfirmAutoDismiss = false
+                autoDismissAll = false
+            }
+        )
     }
 
     val (titleRes, bodyRes) = when (request.kind) {
@@ -155,6 +181,7 @@ fun ExternalAccessWarningDialog(
         ExternalAccessKind.ONLINE_RELEASE_NOTES -> R.string.ext_warn_release_notes_title to R.string.ext_warn_release_notes_body
         ExternalAccessKind.PLUGIN_UPDATES -> R.string.ext_warn_plugin_updates_title to R.string.ext_warn_plugin_updates_body
         ExternalAccessKind.PLUGIN_AUTO_UPDATE_TOGGLE -> R.string.ext_warn_plugin_auto_title to R.string.ext_warn_plugin_auto_body
+        ExternalAccessKind.APK_DOWNLOAD -> R.string.ext_warn_apk_download_title to R.string.ext_warn_apk_download_body
         ExternalAccessKind.STARTUP_UPDATE_TOGGLE -> R.string.ext_warn_startup_title to R.string.ext_warn_startup_body
         ExternalAccessKind.MCP_CONNECTION -> R.string.ext_warn_mcp_title to R.string.ext_warn_mcp_body
         ExternalAccessKind.EXTERNAL_LINK -> R.string.ext_warn_link_title to R.string.ext_warn_link_body
@@ -169,7 +196,7 @@ fun ExternalAccessWarningDialog(
         textContentColor = onSurfaceVariant,
         icon = {
             Icon(
-                imageVector = Icons.Default.Language,
+                imageVector = if (request.kind == ExternalAccessKind.APK_DOWNLOAD) Icons.Default.Download else Icons.Default.Language,
                 contentDescription = null,
                 tint = palette.accent,
                 modifier = Modifier.size(28.dp)
@@ -225,6 +252,17 @@ fun ExternalAccessWarningDialog(
                         checked = dontShowAgain,
                         onCheckedChange = { dontShowAgain = it }
                     )
+                    DontShowAgainCheckboxRow(
+                        checked = autoDismissAll,
+                        label = "Auto-dismiss all internet warnings",
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                showConfirmAutoDismiss = true
+                            } else {
+                                autoDismissAll = false
+                            }
+                        }
+                    )
                 }
             }
         },
@@ -248,8 +286,41 @@ fun ExternalAccessWarningDialog(
 }
 
 @Composable
+fun AutoDismissConfirmDialog(
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surface,
+        titleContentColor = onSurface,
+        textContentColor = onSurfaceVariant,
+        title = { Text("Disable all internet warnings?", fontWeight = FontWeight.SemiBold) },
+        text = {
+            Text(
+                "Are you sure? Kairo will no longer ask for confirmation before opening external links or making out-of-app internet requests. You can re-enable warnings anytime in Settings → Data & Permissions."
+            )
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text("Confirm")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.cancel), color = onSurfaceVariant)
+            }
+        }
+    )
+}
+
+@Composable
 private fun DontShowAgainCheckboxRow(
     checked: Boolean,
+    label: String? = null,
     onCheckedChange: (Boolean) -> Unit
 ) {
     val palette = LocalKairoPalette.current
@@ -269,7 +340,7 @@ private fun DontShowAgainCheckboxRow(
             colors = CheckboxDefaults.colors(checkedColor = palette.accent)
         )
         Text(
-            text = stringResource(R.string.dont_show_again_label),
+            text = label ?: stringResource(R.string.dont_show_again_label),
             color = onSurfaceVariant,
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.weight(1f)
