@@ -10,6 +10,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -82,55 +84,69 @@ fun RichResponseText(
                                 lines.forEachIndexed { lineIdx, line ->
                                     val trimmed = line.trimStart()
                                     if (trimmed.isNotEmpty()) {
-                                        StreamingRevealLine(
-                                            lineKey = segIndex to lineIdx,
-                                            isStreaming = isStreaming
-                                        ) { revealModifier ->
-                                            when {
-                                                trimmed.startsWith("### ") -> {
-                                                    Text(
-                                                        text = formatInlineMarkdown(trimmed.removePrefix("### "), headingAccent, inlineCodeBg),
-                                                        color = resolvedTextColor,
-                                                        style = MaterialTheme.typography.titleSmall,
-                                                        fontWeight = FontWeight.SemiBold,
-                                                        modifier = revealModifier.padding(top = 4.dp)
-                                                    )
-                                                }
-                                                trimmed.startsWith("## ") -> {
-                                                    Text(
-                                                        text = formatInlineMarkdown(trimmed.removePrefix("## "), headingAccent, inlineCodeBg),
-                                                        color = headingAccent,
-                                                        style = MaterialTheme.typography.titleMedium,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = revealModifier.padding(top = 6.dp)
-                                                    )
-                                                }
-                                                trimmed.startsWith("# ") -> {
-                                                    Text(
-                                                        text = formatInlineMarkdown(trimmed.removePrefix("# "), headingAccent, inlineCodeBg),
-                                                        color = headingAccent,
-                                                        style = MaterialTheme.typography.titleLarge,
-                                                        fontWeight = FontWeight.Bold,
-                                                        modifier = revealModifier.padding(top = 6.dp)
-                                                    )
-                                                }
-                                                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
-                                                    val bulletText = "• " + trimmed.drop(2)
-                                                    Text(
-                                                        text = formatInlineMarkdown(bulletText, headingAccent, inlineCodeBg),
-                                                        color = resolvedTextColor,
-                                                        style = MaterialTheme.typography.bodyMedium,
-                                                        modifier = revealModifier.padding(start = 6.dp)
-                                                    )
-                                                }
-                                                else -> {
-                                                    Text(
-                                                        text = formatInlineMarkdown(line, headingAccent, inlineCodeBg),
-                                                        color = resolvedTextColor,
-                                                        style = MaterialTheme.typography.bodyLarge,
-                                                        modifier = revealModifier
-                                                    )
-                                                }
+                                        when {
+                                            trimmed.startsWith("### ") -> {
+                                                StreamingTextLine(
+                                                    lineKey = segIndex to lineIdx,
+                                                    rawText = trimmed.removePrefix("### "),
+                                                    color = resolvedTextColor,
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    headingAccent = headingAccent,
+                                                    inlineCodeBg = inlineCodeBg,
+                                                    isStreaming = isStreaming,
+                                                    modifier = Modifier.padding(top = 4.dp)
+                                                )
+                                            }
+                                            trimmed.startsWith("## ") -> {
+                                                StreamingTextLine(
+                                                    lineKey = segIndex to lineIdx,
+                                                    rawText = trimmed.removePrefix("## "),
+                                                    color = headingAccent,
+                                                    style = MaterialTheme.typography.titleMedium,
+                                                    fontWeight = FontWeight.Bold,
+                                                    headingAccent = headingAccent,
+                                                    inlineCodeBg = inlineCodeBg,
+                                                    isStreaming = isStreaming,
+                                                    modifier = Modifier.padding(top = 6.dp)
+                                                )
+                                            }
+                                            trimmed.startsWith("# ") -> {
+                                                StreamingTextLine(
+                                                    lineKey = segIndex to lineIdx,
+                                                    rawText = trimmed.removePrefix("# "),
+                                                    color = headingAccent,
+                                                    style = MaterialTheme.typography.titleLarge,
+                                                    fontWeight = FontWeight.Bold,
+                                                    headingAccent = headingAccent,
+                                                    inlineCodeBg = inlineCodeBg,
+                                                    isStreaming = isStreaming,
+                                                    modifier = Modifier.padding(top = 6.dp)
+                                                )
+                                            }
+                                            trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                                                val bulletText = "• " + trimmed.drop(2)
+                                                StreamingTextLine(
+                                                    lineKey = segIndex to lineIdx,
+                                                    rawText = bulletText,
+                                                    color = resolvedTextColor,
+                                                    style = MaterialTheme.typography.bodyMedium,
+                                                    headingAccent = headingAccent,
+                                                    inlineCodeBg = inlineCodeBg,
+                                                    isStreaming = isStreaming,
+                                                    modifier = Modifier.padding(start = 6.dp)
+                                                )
+                                            }
+                                            else -> {
+                                                StreamingTextLine(
+                                                    lineKey = segIndex to lineIdx,
+                                                    rawText = line,
+                                                    color = resolvedTextColor,
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    headingAccent = headingAccent,
+                                                    inlineCodeBg = inlineCodeBg,
+                                                    isStreaming = isStreaming
+                                                )
                                             }
                                         }
                                     }
@@ -150,18 +166,57 @@ fun RichResponseText(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StreamingRevealLine(
+private fun StreamingTextLine(
     lineKey: Any,
+    rawText: String,
+    color: Color,
+    style: androidx.compose.ui.text.TextStyle,
+    headingAccent: Color,
+    inlineCodeBg: Color,
     isStreaming: Boolean,
+    fontWeight: FontWeight? = null,
+    modifier: Modifier = Modifier
+) {
+    if (!isStreaming) {
+        Text(
+            text = formatInlineMarkdown(rawText, headingAccent, inlineCodeBg),
+            color = color,
+            style = style,
+            fontWeight = fontWeight,
+            modifier = modifier
+        )
+        return
+    }
+    val words = remember(rawText) { rawText.split(' ') }
+    FlowRow(modifier = modifier.fillMaxWidth()) {
+        words.forEachIndexed { wordIdx, word ->
+            val piece = if (wordIdx < words.lastIndex) "$word " else word
+            StreamingRevealWord(wordKey = lineKey to wordIdx) { revealModifier ->
+                Text(
+                    text = formatInlineMarkdown(piece, headingAccent, inlineCodeBg),
+                    color = color,
+                    style = style,
+                    fontWeight = fontWeight,
+                    modifier = revealModifier
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreamingRevealWord(
+    wordKey: Any,
     content: @Composable (Modifier) -> Unit
 ) {
-    val progress = remember(lineKey) { Animatable(if (isStreaming) 0f else 1f) }
-    LaunchedEffect(lineKey) {
+    val progress = remember(wordKey) { Animatable(0f) }
+    LaunchedEffect(wordKey) {
         if (progress.value < 1f) {
             progress.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 340, easing = FastOutSlowInEasing)
             )
         }
     }
@@ -170,7 +225,7 @@ private fun StreamingRevealLine(
     val revealModifier = Modifier
         .graphicsLayer {
             alpha = p
-            translationX = (1f - p) * 20f
+            translationX = (1f - p) * 14f
         }
         .then(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && p < 0.99f && blurDp > 0.2.dp) {

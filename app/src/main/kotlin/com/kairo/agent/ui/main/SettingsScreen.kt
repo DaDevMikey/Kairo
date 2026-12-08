@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.PrivacyTip
@@ -109,7 +110,8 @@ private data class SettingsCategoryItem(
     val title: String,
     val subtitle: String,
     val accentSubtitle: Color? = null,
-    val badgeText: String? = null
+    val badgeText: String? = null,
+    val onClickOverride: (() -> Unit)? = null
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -654,16 +656,33 @@ private fun SettingsHubContent(
         onSelectCategory = onSelectCategory
     )
 
-    SettingsCategoryGroup(
-        title = stringResource(R.string.settings_group_app),
-        items = listOf(
+    val appItems = buildList {
+        add(
             SettingsCategoryItem(
                 category = SettingsCategory.UPDATES_ABOUT,
                 icon = Icons.Default.SystemUpdate,
                 title = stringResource(R.string.settings_cat_updates_about),
                 subtitle = updatesSummary
             )
-        ),
+        )
+        if (state.settings.showDebugShortcut) {
+            add(
+                SettingsCategoryItem(
+                    category = SettingsCategory.UPDATES_ABOUT,
+                    icon = Icons.Default.BugReport,
+                    title = "Debug Tools",
+                    subtitle = "DebugMainActivity • UI tests & plugin tools",
+                    onClickOverride = {
+                        ctx.startActivity(android.content.Intent(ctx, com.kairo.agent.DebugMainActivity::class.java))
+                    }
+                )
+            )
+        }
+    }
+
+    SettingsCategoryGroup(
+        title = stringResource(R.string.settings_group_app),
+        items = appItems,
         onSelectCategory = onSelectCategory
     )
 }
@@ -704,7 +723,7 @@ private fun SettingsCategoryGroup(
                             .heightIn(min = 66.dp)
                             .clickable {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelectCategory(item.category)
+                                item.onClickOverride?.invoke() ?: onSelectCategory(item.category)
                             }
                             .padding(horizontal = 16.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,

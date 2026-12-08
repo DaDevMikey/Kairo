@@ -460,7 +460,7 @@
     <string name="settings_state_off">关闭</string>
     <string name="settings_cat_plugins_sub">已安装 %1$d 个（已启用 %2$d 个）</string>
     <string name="settings_cat_plugins_none">主题、语言包与扩展插件</string>
-    <string name="settings_cat_updates_sub">v%1$s • 检查更新、引导与设置向导</string>
+    <string name="settings_cat_updates_sub">v%1$s • 应用与插件更新、更新日志</string>
     <string name="settings_privacy_local_card_title">本地私密存储</string>
     <string name="settings_privacy_local_card_body">聊天记录、长期记忆与密钥仅保留在本机，并已排除在云备份之外。</string>
     <string name="settings_setup_card_title">引导与信息</string>
