@@ -250,6 +250,33 @@ private fun DebugWorkbenchScreen(
                             Text("Restart Setup")
                         }
                     }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = { ctx.startActivity(Intent(ctx, SettingsActivity::class.java)) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("SettingsActivity") }
+                        OutlinedButton(
+                            onClick = { ctx.startActivity(Intent(ctx, AboutActivity::class.java)) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("AboutActivity") }
+                    }
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (AppEdition.allowInAppApkDownload) {
+                            OutlinedButton(
+                                onClick = {
+                                    runCatching {
+                                        val clazz = Class.forName("com.kairo.agent.UpdatesActivity")
+                                        ctx.startActivity(Intent(ctx, clazz))
+                                    }
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("UpdatesActivity") }
+                        }
+                        OutlinedButton(
+                            onClick = { ctx.startActivity(Intent(ctx, AssistantOverlayActivity::class.java)) },
+                            modifier = Modifier.weight(1f)
+                        ) { Text("OverlayActivity") }
+                    }
                     if (pendingMap.isNotEmpty()) {
                         Text(
                             text = "Pending tracked updates: " + pendingMap.entries.joinToString { "${it.key} -> v${it.value}" },
