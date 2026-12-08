@@ -219,6 +219,16 @@ class PowerPackPluginService : Service() {
                 onFailure = { err -> false to (err.message ?: "GitHub release check failed") }
             )
         }
+        "shizuku_connect" -> {
+            when (ShizukuBridge.status()) {
+                ShizukuStatus.READY -> true to "Shizuku connected (UID ${ShizukuBridge.getUid() ?: "?"})"
+                ShizukuStatus.NEEDS_PERMISSION -> {
+                    ShizukuBridge.requestPermission()
+                    true to "Requested Shizuku permission — approve in popup"
+                }
+                ShizukuStatus.UNAVAILABLE -> false to "Shizuku is not running on device"
+            }
+        }
         "refresh_status" -> true to "Environment status refreshed"
         else -> false to "Unknown setting action: $key"
     }
@@ -231,6 +241,18 @@ class PowerPackPluginService : Service() {
         val accToggle = accEnabled && isFeatureEnabled("toggle_accessibility")
         val installToggle = canInstall && isFeatureEnabled("toggle_unknown_sources")
         val hasSu = ShellRunner.hasSuBinary()
+        val isDirectUid0 = ShellRunner.isDirectRootUid()
+        val shizukuStatus = ShizukuBridge.status()
+        val shizukuLabel = when (shizukuStatus) {
+            ShizukuStatus.READY -> "Ready (UID ${ShizukuBridge.getUid() ?: "?"})"
+            ShizukuStatus.NEEDS_PERMISSION -> "Permission needed"
+            ShizukuStatus.UNAVAILABLE -> "Not running"
+        }
+        val suLabel = when {
+            isDirectUid0 -> "Working (uid 0)"
+            hasSu -> "Working (su)"
+            else -> "Not detected"
+        }
         val pythonPath = NativePythonRunner.findPythonBinary()
 
         val arr = JSONArray()
@@ -281,14 +303,20 @@ class PowerPackPluginService : Service() {
         addItem(
             key = "runtime_env",
             type = "info",
-            title = "Shell & Python 3 Runtime",
-            subtitle = "Shell: ${if (hasSu) "su (root) + sh" else "sh (standard)"} • Python: ${pythonPath ?: "not detected (install Termux/python3)"}"
+            title = "Shell, Root & Shizuku",
+            subtitle = "su/root: $suLabel • Shizuku: $shizukuLabel\nPython: ${pythonPath ?: "not detected (install Termux/python3)"}"
+        )
+        addItem(
+            key = "shizuku_connect",
+            type = "action",
+            title = "Shizuku Connection",
+            subtitle = "Status: $shizukuLabel — tap to check or request permission"
         )
         addItem(
             key = "check_release",
             type = "action",
-            title = "Check Latest GitHub Release",
-            subtitle = "Verify GitHub API reachability and latest Kairo release tag"
+            title = "Check Latest Power Pack Release",
+            subtitle = "Check GitHub for the latest Kairo Power Pack plugin version"
         )
         return arr.toString()
     }

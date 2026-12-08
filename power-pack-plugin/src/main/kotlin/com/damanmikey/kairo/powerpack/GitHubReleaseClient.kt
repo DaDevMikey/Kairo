@@ -101,6 +101,7 @@ internal object GitHubReleaseClient {
 
         val declaredPowerPackVersion = POWER_PACK_VERSION_REGEX.find(body)?.groupValues?.getOrNull(1)
             ?.takeIf { it.isNotBlank() }
+            ?: if (powerPackAsset != null) tagName.removePrefix("v").removePrefix("V").takeIf { it.isNotBlank() } else null
         val hasNewer = declaredPowerPackVersion?.let { isNewerSemver(latest = it, current = currentVersion) }
             ?: false
 
