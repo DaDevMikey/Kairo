@@ -161,8 +161,8 @@
     <string name="conn_perm_notifications_sub">Summarize unread messages</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Steps, heart rate, sleep, distance, calories &amp; workouts</string>
-    <string name="conn_perm_brightness">System Brightness</string>
-    <string name="conn_perm_brightness_sub">Adjust screen brightness</string>
+    <string name="conn_perm_brightness">System Controls</string>
+    <string name="conn_perm_brightness_sub">Adjust system settings &amp; screen brightness</string>
     <string name="connected_apps_title">Connected Apps &amp; Actions</string>
     <string name="connected_apps_body">• Split-Screen Multitasking (open two apps side-by-side)\n• Spotify &amp; System Media Controls (play, pause, next, prev)\n• WhatsApp, SMS, Phone &amp; Email\n• Maps Navigation, Nearby Search &amp; YouTube\n• Clock Alarms/Timers, Calendar Events &amp; Play Store\n• Home Screen &amp; Cover-Screen Widgets</string>
 

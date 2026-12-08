@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">汇总未读消息</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">步数、心率、睡眠、距离、卡路里和锻炼</string>
-    <string name="conn_perm_brightness">屏幕亮度</string>
-    <string name="conn_perm_brightness_sub">调节屏幕亮度</string>
+    <string name="conn_perm_brightness">系统控制</string>
+    <string name="conn_perm_brightness_sub">调整系统设置与屏幕亮度</string>
     <string name="connected_apps_title">已连接的应用和操作</string>
     <string name="connected_apps_body">• 分屏多任务\n• Spotify 和系统媒体控制\n• WhatsApp、短信、电话和邮件\n• 地图、搜索和 YouTube\n• 闹钟、计时器、日历和应用商店\n• 主屏幕和外屏小组件</string>
     <string name="disclosure_mic_title">麦克风访问</string>

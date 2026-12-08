@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">Ongelezen berichten samenvatten</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Stappen, hartslag, slaap, afstand, calorieën &amp; workouts</string>
-    <string name="conn_perm_brightness">Schermhelderheid</string>
-    <string name="conn_perm_brightness_sub">Schermhelderheid aanpassen</string>
+    <string name="conn_perm_brightness">Systeembediening</string>
+    <string name="conn_perm_brightness_sub">Systeeminstellingen &amp; helderheid aanpassen</string>
     <string name="connected_apps_title">Verbonden Apps &amp; Acties</string>
     <string name="connected_apps_body">• Gesplitst scherm (twee apps naast elkaar)\n• Spotify &amp; systeemmediabesturing\n• WhatsApp, sms, telefoon &amp; e-mail\n• Maps, omgeving &amp; YouTube\n• Alarm, timer, agenda &amp; Play Store\n• Widgets op startscherm &amp; coverscreen</string>
     <string name="disclosure_mic_title">Microfoontoegang</string>

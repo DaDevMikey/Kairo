@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">Ungelesene Nachrichten zusammenfassen</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Schritte, Herzrate, Schlaf, Distanz, Kalorien &amp; Training</string>
-    <string name="conn_perm_brightness">Bildschirmhelligkeit</string>
-    <string name="conn_perm_brightness_sub">Bildschirmhelligkeit anpassen</string>
+    <string name="conn_perm_brightness">Systemsteuerung</string>
+    <string name="conn_perm_brightness_sub">Systemeinstellungen &amp; Helligkeit anpassen</string>
     <string name="connected_apps_title">Verbundene Apps &amp; Aktionen</string>
     <string name="connected_apps_body">• Split-Screen (zwei Apps nebeneinander)\n• Spotify &amp; Mediensteuerung\n• WhatsApp, SMS, Telefon &amp; E-Mail\n• Maps, Suche &amp; YouTube\n• Alarm, Timer, Kalender &amp; Play Store\n• Widgets auf Start- und Coverscreen</string>
     <string name="disclosure_mic_title">Mikrofonzugriff</string>

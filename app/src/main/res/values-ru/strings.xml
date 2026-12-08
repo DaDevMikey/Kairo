@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">Сводка непрочитанных сообщений</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Шаги, пульс, сон, дистанция, калории и тренировки</string>
-    <string name="conn_perm_brightness">Яркость экрана</string>
-    <string name="conn_perm_brightness_sub">Регулировать яркость экрана</string>
+    <string name="conn_perm_brightness">Системное управление</string>
+    <string name="conn_perm_brightness_sub">Системные настройки и яркость экрана</string>
     <string name="connected_apps_title">Подключённые приложения и действия</string>
     <string name="connected_apps_body">• Разделённый экран\n• Spotify и медиауправление\n• WhatsApp, SMS, телефон и email\n• Карты, поиск и YouTube\n• Будильник, таймер, календарь и Play Store\n• Виджеты главного и внешнего экрана</string>
     <string name="disclosure_mic_title">Доступ к микрофону</string>

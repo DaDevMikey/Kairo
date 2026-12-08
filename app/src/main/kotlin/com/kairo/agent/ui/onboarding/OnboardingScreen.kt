@@ -392,6 +392,28 @@ fun OnboardingScreen(
                                                 }
                                             )
                                         }
+                                        var confirmAutoDismiss by remember { mutableStateOf(false) }
+                                        if (confirmAutoDismiss) {
+                                            com.kairo.agent.ui.components.AutoDismissConfirmDialog(
+                                                onConfirm = {
+                                                    confirmAutoDismiss = false
+                                                    onUpdateSettings(settings.copy(autoDismissExternalWarnings = true))
+                                                },
+                                                onDismiss = { confirmAutoDismiss = false }
+                                            )
+                                        }
+                                        SetupToggle(
+                                            title = "Auto-dismiss internet warnings",
+                                            subtitle = "Skip confirmation prompts before opening links or online checks",
+                                            checked = settings.autoDismissExternalWarnings,
+                                            onCheckedChange = { enable ->
+                                                if (enable) {
+                                                    confirmAutoDismiss = true
+                                                } else {
+                                                    onUpdateSettings(settings.copy(autoDismissExternalWarnings = false))
+                                                }
+                                            }
+                                        )
                                         com.kairo.agent.ui.main.AppLanguagePickerRow(
                                             selectedAppLang = settings.appLanguage,
                                             selectedModelLang = settings.preferredLanguage,

@@ -32,8 +32,11 @@ import com.kairo.agent.ui.components.ExternalAccessKind
 import com.kairo.agent.ui.components.ExternalAccessRequest
 import com.kairo.agent.ui.components.ExternalAccessWarningDialog
 import com.kairo.agent.ui.components.requestExternalAccessOrRun
+import com.kairo.agent.data.ChatExportFormatter
+import com.kairo.agent.data.ExportFormat
 import com.kairo.agent.ui.main.ConnectionsSheet
 import com.kairo.agent.ui.main.MainScreenViewModel
+import com.kairo.agent.ui.main.MemorySheet
 import com.kairo.agent.ui.main.ReleaseNotesSheet
 import com.kairo.agent.ui.main.SettingsCategory
 import com.kairo.agent.ui.main.SettingsScreen
@@ -65,6 +68,7 @@ class SettingsActivity : ComponentActivity() {
                     var pendingNetworkRequest by remember { mutableStateOf<ExternalAccessRequest?>(null) }
                     var showReleaseNotesSheet by remember { mutableStateOf(false) }
                     var showConnectionsSheet by remember { mutableStateOf(false) }
+                    var showMemorySheet by remember { mutableStateOf(false) }
                     var liveSheetFraction by remember { mutableFloatStateOf(0f) }
 
                     val connPermLauncher = rememberLauncherForActivityResult(
@@ -120,7 +124,7 @@ class SettingsActivity : ComponentActivity() {
                                 else wakePermissionLauncher.launch(needed.toTypedArray())
                             }
                         },
-                        onOpenMemory = { finish() },
+                        onOpenMemory = { showMemorySheet = true },
                         onOpenConnections = { showConnectionsSheet = true },
                         onOpenReleaseNotes = { showReleaseNotesSheet = true },
                         onCheckUpdates = {
@@ -170,6 +174,25 @@ class SettingsActivity : ComponentActivity() {
                         onOpenAssistantSettings = { openDefaultAssistantSettings(context) },
                         initialCategory = initialCategory
                     )
+
+                    if (showMemorySheet) {
+                        MemorySheet(
+                            state = state,
+                            onAddMemory = viewModel::addMemory,
+                            onDeleteMemory = viewModel::deleteMemory,
+                            onClearMemories = viewModel::clearMemories,
+                            onExportMemories = { fmt ->
+                                val content = ChatExportFormatter.formatMemories(state.memories, fmt)
+                                val send = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, content)
+                                }
+                                runCatching { startActivity(Intent.createChooser(send, getString(R.string.memory_sheet_title))) }
+                            },
+                            onSheetFraction = { liveSheetFraction = it },
+                            onDismiss = { showMemorySheet = false }
+                        )
+                    }
 
                     if (showConnectionsSheet) {
                         ConnectionsSheet(

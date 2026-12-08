@@ -474,6 +474,10 @@ fun SettingsScreen(
                     SettingsCategory.DATA_PERMISSIONS -> DataPermissionsSubmenu(
                         memoriesCount = state.memories.size,
                         suppressedWarningsCount = state.settings.suppressedExternalWarnings.size,
+                        autoDismissWarnings = state.settings.autoDismissExternalWarnings,
+                        onToggleAutoDismissWarnings = { enabled ->
+                            onUpdateSettings(state.settings.copy(autoDismissExternalWarnings = enabled))
+                        },
                         onRestoreWarnings = {
                             resetSuppressedExternalWarnings(ctx)
                             onUpdateSettings(state.settings.copy(suppressedExternalWarnings = emptySet()))
@@ -690,7 +694,7 @@ private fun SettingsHubContent(
     }
     val updateAvailable = state.updateStatus as? UpdateCheckResult.UpdateAvailable
     val updatesSummary = if (updateAvailable != null) {
-        stringResource(R.string.update_available_label, updateAvailable.latestVersion)
+        stringResource(R.string.update_available_label, updateAvailable.latestVersion.removePrefix("v").removePrefix("V"))
     } else {
         stringResource(R.string.settings_cat_updates_sub, appVersion)
     }
