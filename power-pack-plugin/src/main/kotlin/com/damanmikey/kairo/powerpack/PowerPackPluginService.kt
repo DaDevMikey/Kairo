@@ -200,8 +200,22 @@ class PowerPackPluginService : Service() {
             }
         }
         "check_release" -> {
-            GitHubReleaseClient.fetchLatestRelease().fold(
-                onSuccess = { rel -> true to "Latest: ${rel.tagName} (${rel.apkAssets.size} APKs)" },
+            val currentVer = runCatching {
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.0"
+            }.getOrDefault("1.6.0")
+            GitHubReleaseClient.fetchLatestRelease(currentVersion = currentVer).fold(
+                onSuccess = { rel ->
+                    val latestPlugin = rel.powerPackVersion
+                    val msg = when {
+                        rel.hasNewerPowerPack && latestPlugin != null ->
+                            "Power Pack v$latestPlugin available (installed v$currentVer)"
+                        latestPlugin != null ->
+                            "Power Pack is up to date (v$currentVer)"
+                        else ->
+                            "Power Pack plugin APK not found in latest release"
+                    }
+                    true to msg
+                },
                 onFailure = { err -> false to (err.message ?: "GitHub release check failed") }
             )
         }

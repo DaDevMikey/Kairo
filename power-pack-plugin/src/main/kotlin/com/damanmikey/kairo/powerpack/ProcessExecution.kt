@@ -116,23 +116,37 @@ internal object ShellRunner {
         "/data/adb/magisk/su"
     )
 
+    @Volatile
+    private var resolvedSuPath: String? = null
+
     fun isDirectRootUid(): Boolean = runCatching { android.os.Process.myUid() == 0 }.getOrDefault(false)
+
+    private fun probeSuBinary(candidate: String): Boolean = runCatching {
+        val probe = BoundedProcessExecutor.run(
+            command = listOf(candidate, "-c", "id"),
+            label = "Probe su",
+            timeoutMs = 1_500L
+        )
+        probe.success && probe.output.contains("uid=0")
+    }.getOrDefault(false)
 
     fun hasSuBinary(suPaths: List<String> = SU_CANDIDATES): Boolean {
         if (isDirectRootUid()) return true
-        if (suPaths.any { File(it).let { f -> f.exists() && f.canExecute() } }) return true
-        val pathEnv = System.getenv("PATH").orEmpty()
-        if (pathEnv.split(':').any { dir -> dir.isNotBlank() && File(dir, "su").let { f -> f.exists() && f.canExecute() } }) {
-            return true
+        resolvedSuPath?.let { cached ->
+            if (probeSuBinary(cached)) return true
         }
-        return runCatching {
-            val probe = BoundedProcessExecutor.run(
-                command = listOf("su", "-c", "id"),
-                label = "Probe su",
-                timeoutMs = 1_500L
-            )
-            probe.success && probe.output.contains("uid=0")
-        }.getOrDefault(false)
+        val pathEnv = System.getenv("PATH").orEmpty()
+        val pathCandidates = pathEnv.split(':')
+            .filter { it.isNotBlank() }
+            .map { "${it.trimEnd('/')}/su" }
+        val allCandidates = (suPaths + pathCandidates + "su").distinct()
+        for (candidate in allCandidates) {
+            if (probeSuBinary(candidate)) {
+                resolvedSuPath = candidate
+                return true
+            }
+        }
+        return false
     }
 
     fun run(
@@ -154,8 +168,9 @@ internal object ShellRunner {
             )
         }
         if (wantPrivileged && hasSuBinary(suPaths)) {
+            val suBin = resolvedSuPath ?: "su"
             return BoundedProcessExecutor.run(
-                command = listOf("su", "-c", clean),
+                command = listOf(suBin, "-c", clean),
                 label = "Ran su command",
                 timeoutMs = timeoutMs
             )
