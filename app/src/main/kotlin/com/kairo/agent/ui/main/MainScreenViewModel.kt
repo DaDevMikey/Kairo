@@ -771,6 +771,22 @@ class MainScreenViewModel(
         }
     }
 
+    companion object {
+        fun create(context: android.content.Context): MainScreenViewModel {
+            val appCtx = context.applicationContext
+            val memoryStore = MemoryStore(appCtx)
+            return MainScreenViewModel(
+                chatHistoryStore = ChatHistoryStore(appCtx),
+                memoryStore = memoryStore,
+                agentTools = AndroidAgentTools(appCtx, memoryStore),
+                settingsStore = AgentSettingsStore(appCtx),
+                compatibilityChecker = CompatibilityChecker(appCtx),
+                updateChecker = UpdateChecker(appCtx),
+                macroStore = MacroStore(appCtx)
+            )
+        }
+    }
+
     fun downloadModel() {
         viewModelScope.launch {
             val profile = _state.value.settings.aiCoreModelProfile

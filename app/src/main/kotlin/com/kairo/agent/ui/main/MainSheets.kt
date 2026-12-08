@@ -149,27 +149,6 @@ internal fun ModelStatusSheet(
                 TextButton(onClick = onRefreshStatus) { Text(stringResource(R.string.refresh), color = palette.accent) }
             }
 
-            val privacyText = when (state.settings.backendMode) {
-                EngineBackendMode.CLOUD_AI -> stringResource(R.string.privacy_badge_cloud_mode)
-                EngineBackendMode.LOCAL_HTTP -> stringResource(R.string.privacy_badge_local_server)
-                else -> stringResource(R.string.privacy_badge_local_mode)
-            }
-            val privacyColor = if (state.settings.backendMode == EngineBackendMode.CLOUD_AI) {
-                Color(0xFFF28B82)
-            } else {
-                successColor
-            }
-            Surface(color = palette.bg, shape = kairoCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(Icons.Default.Policy, contentDescription = null, tint = privacyColor, modifier = Modifier.size(16.dp))
-                    Text(privacyText, color = privacyColor, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Medium)
-                }
-            }
-
             if (state.settings.backendMode == EngineBackendMode.CLOUD_AI) {
                 Surface(color = Color(0xFF4A1E24), shape = kairoCornerShape(14.dp)) {
                     Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

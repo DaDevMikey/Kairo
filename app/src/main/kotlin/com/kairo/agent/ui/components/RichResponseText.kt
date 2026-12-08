@@ -1,6 +1,10 @@
 package com.kairo.agent.ui.components
 
+import android.os.Build
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -22,10 +26,13 @@ import androidx.compose.material3.MaterialTheme
 import com.kairo.agent.ui.components.KairoSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -53,7 +60,7 @@ fun RichResponseText(
     text: String,
     modifier: Modifier = Modifier,
     textColor: Color = Color.Unspecified,
-    @Suppress("UNUSED_PARAMETER") isStreaming: Boolean = false
+    isStreaming: Boolean = false
 ) {
     val palette = LocalKairoPalette.current
     val resolvedTextColor = if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else textColor
@@ -66,57 +73,65 @@ fun RichResponseText(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            segments.forEach { segment ->
+            segments.forEachIndexed { segIndex, segment ->
                 when (segment) {
                     is ResponseSegment.Prose -> {
                         if (segment.text.isNotBlank()) {
                             val lines = segment.text.lines()
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                lines.forEach { line ->
+                                lines.forEachIndexed { lineIdx, line ->
                                     val trimmed = line.trimStart()
-                                    when {
-                                        trimmed.startsWith("### ") -> {
-                                            Text(
-                                                text = formatInlineMarkdown(trimmed.removePrefix("### "), headingAccent, inlineCodeBg),
-                                                color = resolvedTextColor,
-                                                style = MaterialTheme.typography.titleSmall,
-                                                fontWeight = FontWeight.SemiBold,
-                                                modifier = Modifier.padding(top = 4.dp)
-                                            )
-                                        }
-                                        trimmed.startsWith("## ") -> {
-                                            Text(
-                                                text = formatInlineMarkdown(trimmed.removePrefix("## "), headingAccent, inlineCodeBg),
-                                                color = headingAccent,
-                                                style = MaterialTheme.typography.titleMedium,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(top = 6.dp)
-                                            )
-                                        }
-                                        trimmed.startsWith("# ") -> {
-                                            Text(
-                                                text = formatInlineMarkdown(trimmed.removePrefix("# "), headingAccent, inlineCodeBg),
-                                                color = headingAccent,
-                                                style = MaterialTheme.typography.titleLarge,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier.padding(top = 6.dp)
-                                            )
-                                        }
-                                        trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
-                                            val bulletText = "• " + trimmed.drop(2)
-                                            Text(
-                                                text = formatInlineMarkdown(bulletText, headingAccent, inlineCodeBg),
-                                                color = resolvedTextColor,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                modifier = Modifier.padding(start = 6.dp)
-                                            )
-                                        }
-                                        trimmed.isNotEmpty() -> {
-                                            Text(
-                                                text = formatInlineMarkdown(line, headingAccent, inlineCodeBg),
-                                                color = resolvedTextColor,
-                                                style = MaterialTheme.typography.bodyLarge
-                                            )
+                                    if (trimmed.isNotEmpty()) {
+                                        StreamingRevealLine(
+                                            lineKey = segIndex to lineIdx,
+                                            isStreaming = isStreaming
+                                        ) { revealModifier ->
+                                            when {
+                                                trimmed.startsWith("### ") -> {
+                                                    Text(
+                                                        text = formatInlineMarkdown(trimmed.removePrefix("### "), headingAccent, inlineCodeBg),
+                                                        color = resolvedTextColor,
+                                                        style = MaterialTheme.typography.titleSmall,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        modifier = revealModifier.padding(top = 4.dp)
+                                                    )
+                                                }
+                                                trimmed.startsWith("## ") -> {
+                                                    Text(
+                                                        text = formatInlineMarkdown(trimmed.removePrefix("## "), headingAccent, inlineCodeBg),
+                                                        color = headingAccent,
+                                                        style = MaterialTheme.typography.titleMedium,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = revealModifier.padding(top = 6.dp)
+                                                    )
+                                                }
+                                                trimmed.startsWith("# ") -> {
+                                                    Text(
+                                                        text = formatInlineMarkdown(trimmed.removePrefix("# "), headingAccent, inlineCodeBg),
+                                                        color = headingAccent,
+                                                        style = MaterialTheme.typography.titleLarge,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = revealModifier.padding(top = 6.dp)
+                                                    )
+                                                }
+                                                trimmed.startsWith("- ") || trimmed.startsWith("* ") -> {
+                                                    val bulletText = "• " + trimmed.drop(2)
+                                                    Text(
+                                                        text = formatInlineMarkdown(bulletText, headingAccent, inlineCodeBg),
+                                                        color = resolvedTextColor,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        modifier = revealModifier.padding(start = 6.dp)
+                                                    )
+                                                }
+                                                else -> {
+                                                    Text(
+                                                        text = formatInlineMarkdown(line, headingAccent, inlineCodeBg),
+                                                        color = resolvedTextColor,
+                                                        style = MaterialTheme.typography.bodyLarge,
+                                                        modifier = revealModifier
+                                                    )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -133,6 +148,38 @@ fun RichResponseText(
             }
         }
     }
+}
+
+@Composable
+private fun StreamingRevealLine(
+    lineKey: Any,
+    isStreaming: Boolean,
+    content: @Composable (Modifier) -> Unit
+) {
+    val progress = remember(lineKey) { Animatable(if (isStreaming) 0f else 1f) }
+    LaunchedEffect(lineKey) {
+        if (progress.value < 1f) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing)
+            )
+        }
+    }
+    val p = progress.value
+    val blurDp = ((1f - p) * 10f).dp
+    val revealModifier = Modifier
+        .graphicsLayer {
+            alpha = p
+            translationX = (1f - p) * 20f
+        }
+        .then(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && p < 0.99f && blurDp > 0.2.dp) {
+                Modifier.blur(blurDp)
+            } else {
+                Modifier
+            }
+        )
+    content(revealModifier)
 }
 
 @Composable
