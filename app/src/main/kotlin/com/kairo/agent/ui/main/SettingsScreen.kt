@@ -526,9 +526,19 @@ fun SettingsScreen(
                             }
                         },
                         onOpenPluginRelease = { updateInfo ->
+                            com.kairo.agent.update.PendingUpdateTracker.recordPendingDownload(
+                                ctx,
+                                updateInfo.packageName,
+                                updateInfo.latestVersion
+                            )
                             onOpenUrl(updateInfo.releaseUrl)
                         },
                         onDownloadPluginUpdate = { plugin, updateInfo ->
+                            com.kairo.agent.update.PendingUpdateTracker.recordPendingDownload(
+                                ctx,
+                                plugin.packageName,
+                                updateInfo.latestVersion
+                            )
                             val apkUrl = updateInfo.apkUrl
                             if (!AppEdition.allowInAppApkDownload || apkUrl.isNullOrBlank()) {
                                 onOpenUrl(updateInfo.releaseUrl)

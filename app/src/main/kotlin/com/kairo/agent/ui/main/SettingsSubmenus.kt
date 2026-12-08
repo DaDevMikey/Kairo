@@ -946,17 +946,21 @@ internal fun PluginsSettingsSubmenu(
                                                     Row(
                                                         modifier = Modifier
                                                             .fillMaxWidth()
-                                                            .clickable { onTogglePluginScope(plugin, scopeItem, !granted) },
-                                                        verticalAlignment = Alignment.CenterVertically
+                                                            .clickable { onTogglePluginScope(plugin, scopeItem, !granted) }
+                                                            .padding(vertical = 2.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween
                                                     ) {
-                                                        Checkbox(
-                                                            checked = granted,
-                                                            onCheckedChange = { next -> onTogglePluginScope(plugin, scopeItem, next) }
-                                                        )
                                                         Text(
                                                             text = scopeItem.label,
                                                             color = onSurface,
-                                                            style = MaterialTheme.typography.bodySmall
+                                                            style = MaterialTheme.typography.bodySmall,
+                                                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                                                        )
+                                                        Switch(
+                                                            checked = granted,
+                                                            onCheckedChange = { next -> onTogglePluginScope(plugin, scopeItem, next) },
+                                                            label = scopeItem.label
                                                         )
                                                     }
                                                 }
@@ -1047,16 +1051,24 @@ internal fun UpdatesAboutSubmenu(
     onRequestStartupUpdatesWarning: (() -> Unit) -> Unit,
     onCheckUpdates: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
-    onReplayTour: () -> Unit,
-    onRerunSetup: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onReplayTour: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onRerunSetup: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenUrl: (String) -> Unit
 ) {
+    val ctx = LocalContext.current
     val palette = LocalKairoPalette.current
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val successColor = Color(0xFF81C995)
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
+    var debugTapCount by remember { mutableIntStateOf(0) }
+    val appVersionLabel = remember(ctx) {
+        runCatching {
+            val info = ctx.packageManager.getPackageInfo(ctx.packageName, 0)
+            "v${info.versionName ?: "1.6.1"} (${androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(info)})"
+        }.getOrDefault("v1.6.1")
+    }
 
     Surface(
         color = palette.surface,
@@ -1129,12 +1141,6 @@ internal fun UpdatesAboutSubmenu(
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
-            OutlinedButton(onClick = onReplayTour, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.replay_tour), color = onSurface)
-            }
-            OutlinedButton(onClick = onRerunSetup, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.rerun_setup), color = palette.accent)
-            }
             OutlinedButton(onClick = onOpenAbout, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
                 Spacer(Modifier.width(8.dp))
@@ -1148,6 +1154,27 @@ internal fun UpdatesAboutSubmenu(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.support_paypal), color = palette.accent)
             }
+            Text(
+                text = "Kairo $appVersionLabel",
+                style = MaterialTheme.typography.labelSmall,
+                color = onSurfaceVariant,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(kairoCornerShape(8.dp))
+                    .clickable {
+                        val next = debugTapCount + 1
+                        if (next >= 7) {
+                            debugTapCount = 0
+                            ctx.startActivity(Intent(ctx, com.kairo.agent.DebugMainActivity::class.java))
+                        } else {
+                            debugTapCount = next
+                            if (next >= 4) {
+                                Toast.makeText(ctx, "${7 - next} taps to open DebugMainActivity", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    .padding(vertical = 4.dp)
+            )
         }
     }
 

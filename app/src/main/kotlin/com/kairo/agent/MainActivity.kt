@@ -18,6 +18,7 @@ import com.kairo.agent.ui.theme.GemmATheme
 
 class MainActivity : ComponentActivity() {
     private var requestedSettingsCategory by mutableStateOf<SettingsCategory?>(null)
+    private var requestedDebugAction by mutableStateOf<String?>(null)
 
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(com.kairo.agent.data.LocaleHelper.wrapContext(newBase))
@@ -42,7 +43,9 @@ class MainActivity : ComponentActivity() {
                 ) {
                     MainNavigation(
                         requestedSettingsCategory = requestedSettingsCategory,
-                        onSettingsCategoryConsumed = { requestedSettingsCategory = null }
+                        onSettingsCategoryConsumed = { requestedSettingsCategory = null },
+                        requestedDebugAction = requestedDebugAction,
+                        onDebugActionConsumed = { requestedDebugAction = null }
                     )
                 }
             }
@@ -56,12 +59,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun consumeNavigationExtras(intent: Intent?) {
-        val rawCat = intent?.getStringExtra(EXTRA_OPEN_SETTINGS_CATEGORY) ?: return
-        intent.removeExtra(EXTRA_OPEN_SETTINGS_CATEGORY)
-        requestedSettingsCategory = runCatching { SettingsCategory.valueOf(rawCat) }.getOrNull()
+        intent?.getStringExtra(EXTRA_OPEN_SETTINGS_CATEGORY)?.let { rawCat ->
+            intent.removeExtra(EXTRA_OPEN_SETTINGS_CATEGORY)
+            requestedSettingsCategory = runCatching { SettingsCategory.valueOf(rawCat) }.getOrNull()
+        }
+        intent?.getStringExtra(EXTRA_DEBUG_ACTION)?.let { action ->
+            intent.removeExtra(EXTRA_DEBUG_ACTION)
+            requestedDebugAction = action
+        }
     }
 
     companion object {
         const val EXTRA_OPEN_SETTINGS_CATEGORY = "open_settings_category"
+        const val EXTRA_DEBUG_ACTION = "debug_action"
+        const val DEBUG_ACTION_REPLAY_TOUR = "replay_tour"
+        const val DEBUG_ACTION_RERUN_SETUP = "rerun_setup"
     }
 }

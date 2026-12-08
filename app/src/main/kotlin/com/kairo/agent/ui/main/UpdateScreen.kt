@@ -474,6 +474,11 @@ fun UpdateScreen(
                                                             downloadedBytes = 0L
                                                             totalBytes = 0L
                                                             downloadError = null
+                                                            com.kairo.agent.update.PendingUpdateTracker.recordPendingDownload(
+                                                                context,
+                                                                context.packageName,
+                                                                upd.latestVersion
+                                                            )
                                                             scope.launch {
                                                                 val res = checker.downloadApkFile(
                                                                     apkUrl = url,

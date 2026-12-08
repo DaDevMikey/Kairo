@@ -224,7 +224,9 @@ fun MainScreen(
     onItemClick: (NavKey) -> Unit,
     modifier: Modifier = Modifier,
     requestedSettingsCategory: SettingsCategory? = null,
-    onSettingsCategoryConsumed: () -> Unit = {}
+    onSettingsCategoryConsumed: () -> Unit = {},
+    requestedDebugAction: String? = null,
+    onDebugActionConsumed: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var pendingExternalAccess by remember { mutableStateOf<ExternalAccessRequest?>(null) }
@@ -420,6 +422,7 @@ fun MainScreen(
 
     LifecycleResumeEffect(Unit) {
         viewModel.reloadSettings()
+        viewModel.verifyPendingUpdatesOnForeground(context)
         viewModel.consumeOverlayHandoff()
         viewModel.refreshChats()
         viewModel.refreshMemories()
@@ -644,6 +647,8 @@ fun MainScreen(
                 onOpenAssistantSettings = { openDefaultAssistantSettings(context) },
                 requestedSettingsCategory = requestedSettingsCategory,
                 onSettingsCategoryConsumed = onSettingsCategoryConsumed,
+                requestedDebugAction = requestedDebugAction,
+                onDebugActionConsumed = onDebugActionConsumed,
                 modifier = modifier
             )
         }
@@ -705,6 +710,8 @@ internal fun MainScreenContent(
     onOpenAssistantSettings: () -> Unit,
     requestedSettingsCategory: SettingsCategory? = null,
     onSettingsCategoryConsumed: () -> Unit = {},
+    requestedDebugAction: String? = null,
+    onDebugActionConsumed: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -782,6 +789,20 @@ internal fun MainScreenContent(
         )
     }
     var introTourStep by remember { mutableIntStateOf(0) }
+    LaunchedEffect(requestedDebugAction) {
+        when (requestedDebugAction) {
+            com.kairo.agent.MainActivity.DEBUG_ACTION_REPLAY_TOUR -> {
+                activeRoute = MainRoute.CHAT
+                introTourStep = 0
+                showIntroTour = true
+                onDebugActionConsumed()
+            }
+            com.kairo.agent.MainActivity.DEBUG_ACTION_RERUN_SETUP -> {
+                onReloadSettings()
+                onDebugActionConsumed()
+            }
+        }
+    }
 
     val pkgInfo = remember(context) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()

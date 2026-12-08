@@ -273,6 +273,46 @@ class MainScreenViewModel(
         }
     }
 
+    fun verifyPendingUpdatesOnForeground(context: android.content.Context) {
+        val pending = com.kairo.agent.update.PendingUpdateTracker.getPendingDownloads(context)
+        val currentPluginUpdates = _state.value.pluginUpdates
+        val currentAppUpdate = _state.value.updateStatus as? UpdateCheckResult.UpdateAvailable
+        if (pending.isEmpty() && currentPluginUpdates.isEmpty() && currentAppUpdate == null) return
+
+        var pluginChanged = false
+        val remainingPlugins = currentPluginUpdates.toMutableMap()
+
+        pending.forEach { (pkg, targetVersion) ->
+            val installed = com.kairo.agent.update.PendingUpdateTracker.getInstalledVersionName(context, pkg)
+            if (installed != null && com.kairo.agent.update.PendingUpdateTracker.isInstalledAtLeast(context, pkg, targetVersion)) {
+                com.kairo.agent.update.PendingUpdateTracker.markVerifiedInstalled(context, pkg, installed)
+                if (remainingPlugins.remove(pkg) != null) pluginChanged = true
+            }
+        }
+        currentPluginUpdates.forEach { (pkg, info) ->
+            if (com.kairo.agent.update.PendingUpdateTracker.isInstalledAtLeast(context, pkg, info.latestVersion)) {
+                remainingPlugins.remove(pkg)
+                pluginChanged = true
+            }
+        }
+
+        val appResolved = currentAppUpdate != null &&
+            com.kairo.agent.update.PendingUpdateTracker.isInstalledAtLeast(
+                context,
+                context.packageName,
+                currentAppUpdate.latestVersion
+            )
+
+        if (pluginChanged || appResolved) {
+            _state.update {
+                it.copy(
+                    pluginUpdates = remainingPlugins,
+                    updateStatus = if (appResolved) null else it.updateStatus
+                )
+            }
+        }
+    }
+
     fun fetchReleaseNotes() {
         val checker = updateChecker ?: return
         viewModelScope.launch {

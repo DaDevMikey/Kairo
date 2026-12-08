@@ -542,3 +542,46 @@ private fun parseSemverParts(version: String): List<Int> =
         .substringBefore('-')
         .split('.')
         .map { it.toIntOrNull() ?: 0 }
+
+/**
+ * Tracks downloaded/opened update targets so every foreground resume verifies whether
+ * the installed package version now matches the target release version.
+ */
+object PendingUpdateTracker {
+    private const val PREFS_NAME = "kairo_pending_installs"
+    private const val PREFIX_PENDING = "pending_"
+    private const val PREFIX_LAST_INSTALLED = "last_installed_"
+
+    fun recordPendingDownload(context: Context, packageName: String, targetVersion: String) {
+        val clean = targetVersion.trim().removePrefix("v").removePrefix("V")
+        if (packageName.isBlank() || clean.isBlank()) return
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(PREFIX_PENDING + packageName, clean)
+            .apply()
+    }
+
+    fun getPendingDownloads(context: Context): Map<String, String> {
+        val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.all.entries
+            .filter { (k, v) -> k.startsWith(PREFIX_PENDING) && v is String && v.isNotBlank() }
+            .associate { (k, v) -> k.removePrefix(PREFIX_PENDING) to (v as String) }
+    }
+
+    fun getInstalledVersionName(context: Context, packageName: String): String? = runCatching {
+        context.packageManager.getPackageInfo(packageName, 0).versionName
+    }.getOrNull()?.trim()?.takeIf { it.isNotBlank() }
+
+    fun isInstalledAtLeast(context: Context, packageName: String, targetVersion: String): Boolean {
+        val installed = getInstalledVersionName(context, packageName) ?: return false
+        return !isNewerSemver(latest = targetVersion, current = installed)
+    }
+
+    fun markVerifiedInstalled(context: Context, packageName: String, installedVersion: String) {
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .remove(PREFIX_PENDING + packageName)
+            .putString(PREFIX_LAST_INSTALLED + packageName, installedVersion)
+            .apply()
+    }
+}

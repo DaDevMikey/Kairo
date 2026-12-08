@@ -77,10 +77,17 @@ fun GemmATheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
+    overrideThemePlugin: com.kairo.agent.data.KairoPlugin? = null,
+    useActivePlugin: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
-    val activePlugin = rememberActiveThemePlugin()
+    val discoveredPlugin = rememberActiveThemePlugin()
+    val activePlugin = when {
+        !useActivePlugin -> null
+        overrideThemePlugin != null -> overrideThemePlugin
+        else -> discoveredPlugin
+    }
     val baseScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
