@@ -140,8 +140,11 @@ fun SettingsScreen(
     initialCategory: SettingsCategory? = null
 ) {
     var currentCategory by rememberSaveable(initialCategory) { mutableStateOf(initialCategory) }
+    var selectedInlinePluginPkg by rememberSaveable { mutableStateOf<String?>(null) }
     val handleBack: () -> Unit = {
-        if (currentCategory != null) {
+        if (selectedInlinePluginPkg != null) {
+            selectedInlinePluginPkg = null
+        } else if (currentCategory != null) {
             currentCategory = null
         } else {
             onBack()
@@ -309,13 +312,15 @@ fun SettingsScreen(
         )
     }
 
+    val selectedInlinePlugin = selectedInlinePluginPkg?.let { pkg -> plugins.firstOrNull { it.packageName == pkg } }
+
     val topTitle = when (currentCategory) {
         null -> stringResource(R.string.settings_title)
         SettingsCategory.ENGINE -> stringResource(R.string.settings_section_engine)
         SettingsCategory.ASSISTANT -> stringResource(R.string.settings_cat_assistant)
         SettingsCategory.DATA_PERMISSIONS -> stringResource(R.string.settings_section_data)
         SettingsCategory.REMOTE -> stringResource(R.string.remote_section_title)
-        SettingsCategory.PLUGINS -> stringResource(R.string.plugins_section_title)
+        SettingsCategory.PLUGINS -> selectedInlinePlugin?.name ?: stringResource(R.string.plugins_section_title)
         SettingsCategory.UPDATES_ABOUT -> stringResource(R.string.settings_cat_updates_about)
     }
 
@@ -453,7 +458,16 @@ fun SettingsScreen(
                         onUpdateSettings = onUpdateSettings
                     )
 
-                    SettingsCategory.PLUGINS -> PluginsSettingsSubmenu(
+                    SettingsCategory.PLUGINS -> if (selectedInlinePlugin != null) {
+                        PluginInlineSettingsSubmenu(
+                            plugin = selectedInlinePlugin,
+                            onOpenStandalone = {
+                                if (!PluginManager.launchPluginConfigureActivity(ctx, selectedInlinePlugin)) {
+                                    Toast.makeText(ctx, pluginOpenFailedMsg, Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                    } else PluginsSettingsSubmenu(
                         plugins = plugins,
                         pluginRevision = pluginRevision,
                         pluginUpdates = state.pluginUpdates,
@@ -505,7 +519,9 @@ fun SettingsScreen(
                             }
                         },
                         onOpenPluginConfigure = { plugin ->
-                            if (!PluginManager.launchPluginConfigureActivity(ctx, plugin)) {
+                            if (plugin.supportsInlineSettings) {
+                                selectedInlinePluginPkg = plugin.packageName
+                            } else if (!PluginManager.launchPluginConfigureActivity(ctx, plugin)) {
                                 Toast.makeText(ctx, pluginOpenFailedMsg, Toast.LENGTH_SHORT).show()
                             }
                         },

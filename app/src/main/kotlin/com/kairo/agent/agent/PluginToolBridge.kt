@@ -17,20 +17,43 @@ import com.kairo.agent.data.PluginManager
 import com.kairo.agent.data.PluginToolSpec
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.coroutines.resume
 
+data class PluginSettingItem(
+    val key: String,
+    val type: String, // "toggle", "action", "info"
+    val title: String,
+    val subtitle: String = "",
+    val checked: Boolean = false
+)
+
+data class PluginSettingsActionResult(
+    val success: Boolean,
+    val summary: String,
+    val items: List<PluginSettingItem> = emptyList()
+)
+
 /**
- * Dynamic IPC tool registry & executor for standalone `com.kairo.agent.PLUGIN` Addon APKs.
- * Uses Android bound `Messenger` IPC (`MSG_EXECUTE_TOOL`) with explicit user-granted scopes.
+ * Dynamic IPC tool & inline-settings bridge for standalone `com.kairo.agent.PLUGIN` Addon APKs.
+ * Uses Android bound `Messenger` IPC with explicit user-granted scopes.
  */
 object PluginToolBridge {
     const val MSG_EXECUTE_TOOL = 1001
     const val MSG_TOOL_RESULT = 1002
+    const val MSG_GET_SETTINGS_SCHEMA = 1003
+    const val MSG_SETTINGS_SCHEMA = 1004
+    const val MSG_RUN_SETTING_ACTION = 1005
+    const val MSG_SETTING_ACTION_RESULT = 1006
 
     const val EXTRA_TOOL_NAME = "tool"
     const val EXTRA_ARGS_JSON = "args_json"
     const val EXTRA_GRANTED_SCOPES = "granted_scopes"
+
+    const val EXTRA_SETTINGS_JSON = "settings_json"
+    const val EXTRA_SETTING_KEY = "setting_key"
+    const val EXTRA_SETTING_CHECKED = "setting_checked"
 
     const val EXTRA_RESULT_SUCCESS = "success"
     const val EXTRA_RESULT_SUMMARY = "summary"
@@ -65,42 +88,139 @@ object PluginToolBridge {
             )
         }
 
+        val grantedKeys = ArrayList(PluginManager.getGrantedScopes(context, plugin).map { it.key })
+        val payload = Bundle().apply {
+            putString(EXTRA_TOOL_NAME, spec.name)
+            putString(EXTRA_ARGS_JSON, args.toString())
+            putStringArrayList(EXTRA_GRANTED_SCOPES, grantedKeys)
+        }
+        return sendIpcRequest(
+            context = context,
+            plugin = plugin,
+            requestWhat = MSG_EXECUTE_TOOL,
+            expectedReplyWhat = MSG_TOOL_RESULT,
+            payload = payload,
+            onReply = { data ->
+                val ok = data.getBoolean(EXTRA_RESULT_SUCCESS, true)
+                val summary = data.getString(EXTRA_RESULT_SUMMARY)?.takeIf { it.isNotBlank() }
+                    ?: "${plugin.name}: ${spec.name}"
+                val output = data.getString(EXTRA_RESULT_OUTPUT)?.takeIf { it.isNotBlank() }
+                    ?: summary
+                AgentActionResult(executed = true, summary = summary, resultData = output, success = ok)
+            },
+            onError = { shortMsg, detail ->
+                AgentActionResult(executed = true, summary = shortMsg, resultData = detail, success = false)
+            }
+        )
+    }
+
+    suspend fun fetchPluginSettings(
+        context: Context,
+        plugin: KairoPlugin
+    ): PluginSettingsActionResult = sendIpcRequest(
+        context = context,
+        plugin = plugin,
+        requestWhat = MSG_GET_SETTINGS_SCHEMA,
+        expectedReplyWhat = MSG_SETTINGS_SCHEMA,
+        payload = Bundle(),
+        onReply = { data ->
+            val ok = data.getBoolean(EXTRA_RESULT_SUCCESS, true)
+            val summary = data.getString(EXTRA_RESULT_SUMMARY).orEmpty()
+            val items = parseSettingsItemsJson(data.getString(EXTRA_SETTINGS_JSON))
+            PluginSettingsActionResult(success = ok, summary = summary, items = items)
+        },
+        onError = { shortMsg, _ ->
+            PluginSettingsActionResult(success = false, summary = shortMsg)
+        }
+    )
+
+    suspend fun runPluginSettingAction(
+        context: Context,
+        plugin: KairoPlugin,
+        key: String,
+        checked: Boolean = false
+    ): PluginSettingsActionResult {
+        val payload = Bundle().apply {
+            putString(EXTRA_SETTING_KEY, key)
+            putBoolean(EXTRA_SETTING_CHECKED, checked)
+        }
+        return sendIpcRequest(
+            context = context,
+            plugin = plugin,
+            requestWhat = MSG_RUN_SETTING_ACTION,
+            expectedReplyWhat = MSG_SETTING_ACTION_RESULT,
+            payload = payload,
+            onReply = { data ->
+                val ok = data.getBoolean(EXTRA_RESULT_SUCCESS, true)
+                val summary = data.getString(EXTRA_RESULT_SUMMARY).orEmpty()
+                val items = parseSettingsItemsJson(data.getString(EXTRA_SETTINGS_JSON))
+                PluginSettingsActionResult(success = ok, summary = summary, items = items)
+            },
+            onError = { shortMsg, _ ->
+                PluginSettingsActionResult(success = false, summary = shortMsg)
+            }
+        )
+    }
+
+    internal fun parseSettingsItemsJson(raw: String?): List<PluginSettingItem> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val key = obj.optString("key").trim()
+                    val title = obj.optString("title").trim()
+                    if (key.isNotEmpty() && title.isNotEmpty()) {
+                        add(
+                            PluginSettingItem(
+                                key = key,
+                                type = obj.optString("type").trim().ifBlank { "action" },
+                                title = title,
+                                subtitle = obj.optString("subtitle").trim(),
+                                checked = obj.optBoolean("checked", false)
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private suspend fun <T> sendIpcRequest(
+        context: Context,
+        plugin: KairoPlugin,
+        requestWhat: Int,
+        expectedReplyWhat: Int,
+        payload: Bundle,
+        onReply: (Bundle) -> T,
+        onError: (shortSummary: String, detail: String) -> T
+    ): T {
         val serviceClass = plugin.serviceClassName
         if (serviceClass.isNullOrBlank()) {
-            return AgentActionResult(
-                executed = true,
-                summary = "${plugin.name} has no exported tool service",
-                resultData = "Plugin '${plugin.name}' declared '${spec.name}' without an exported service.",
-                success = false
+            return onError(
+                "${plugin.name} has no exported service",
+                "Plugin '${plugin.name}' does not expose a bound service."
             )
         }
 
-        val grantedKeys = ArrayList(PluginManager.getGrantedScopes(context, plugin).map { it.key })
         val appContext = context.applicationContext
         val bindIntent = Intent(PluginManager.ACTION_KAIRO_PLUGIN).apply {
             component = ComponentName(plugin.packageName, serviceClass)
         }
 
         val result = withTimeoutOrNull(TIMEOUT_MS) {
-            suspendCancellableCoroutine<AgentActionResult> { cont ->
+            suspendCancellableCoroutine<T> { cont ->
                 var connection: ServiceConnection? = null
-                fun finishOnce(res: AgentActionResult) {
+                fun finishOnce(value: T) {
                     connection?.let { conn -> runCatching { appContext.unbindService(conn) } }
-                    if (cont.isActive) cont.resume(res)
+                    if (cont.isActive) cont.resume(value)
                 }
 
                 val replyMessenger = Messenger(
                     Handler(Looper.getMainLooper()) { msg ->
-                        if (msg.what == MSG_TOOL_RESULT) {
-                            val data = msg.data
-                            val ok = data.getBoolean(EXTRA_RESULT_SUCCESS, true)
-                            val summary = data.getString(EXTRA_RESULT_SUMMARY)
-                                ?.takeIf { it.isNotBlank() }
-                                ?: "${plugin.name}: ${spec.name}"
-                            val output = data.getString(EXTRA_RESULT_OUTPUT)
-                                ?.takeIf { it.isNotBlank() }
-                                ?: summary
-                            finishOnce(AgentActionResult(executed = true, summary = summary, resultData = output, success = ok))
+                        if (msg.what == expectedReplyWhat) {
+                            finishOnce(onReply(msg.data ?: Bundle()))
                             true
                         } else {
                             false
@@ -111,70 +231,31 @@ object PluginToolBridge {
                 val conn = object : ServiceConnection {
                     override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
                         if (binder == null) {
-                            finishOnce(
-                                AgentActionResult(
-                                    executed = true,
-                                    summary = "${plugin.name} returned null binder",
-                                    resultData = "Failed to connect to ${plugin.name}.",
-                                    success = false
-                                )
-                            )
+                            finishOnce(onError("${plugin.name} returned null binder", "Failed to connect to ${plugin.name}."))
                             return
                         }
                         runCatching {
                             val serviceMessenger = Messenger(binder)
-                            val requestMsg = Message.obtain(null, MSG_EXECUTE_TOOL).apply {
+                            val requestMsg = Message.obtain(null, requestWhat).apply {
                                 replyTo = replyMessenger
-                                data = Bundle().apply {
-                                    putString(EXTRA_TOOL_NAME, spec.name)
-                                    putString(EXTRA_ARGS_JSON, args.toString())
-                                    putStringArrayList(EXTRA_GRANTED_SCOPES, grantedKeys)
-                                }
+                                data = payload
                             }
                             serviceMessenger.send(requestMsg)
                         }.onFailure { err ->
-                            finishOnce(
-                                AgentActionResult(
-                                    executed = true,
-                                    summary = "${plugin.name} IPC failed",
-                                    resultData = err.localizedMessage ?: "IPC call failed",
-                                    success = false
-                                )
-                            )
+                            finishOnce(onError("${plugin.name} IPC failed", err.localizedMessage ?: "IPC call failed"))
                         }
                     }
 
                     override fun onServiceDisconnected(name: ComponentName?) {
-                        finishOnce(
-                            AgentActionResult(
-                                executed = true,
-                                summary = "${plugin.name} disconnected",
-                                resultData = "Plugin service disconnected unexpectedly.",
-                                success = false
-                            )
-                        )
+                        finishOnce(onError("${plugin.name} disconnected", "Plugin service disconnected unexpectedly."))
                     }
 
                     override fun onBindingDied(name: ComponentName?) {
-                        finishOnce(
-                            AgentActionResult(
-                                executed = true,
-                                summary = "${plugin.name} binding died",
-                                resultData = "Plugin service connection died unexpectedly.",
-                                success = false
-                            )
-                        )
+                        finishOnce(onError("${plugin.name} binding died", "Plugin service binding died unexpectedly."))
                     }
 
                     override fun onNullBinding(name: ComponentName?) {
-                        finishOnce(
-                            AgentActionResult(
-                                executed = true,
-                                summary = "${plugin.name} returned null binder",
-                                resultData = "${plugin.name} refused IPC binding.",
-                                success = false
-                            )
-                        )
+                        finishOnce(onError("${plugin.name} returned null binder", "${plugin.name} refused IPC binding."))
                     }
                 }
                 connection = conn
@@ -186,23 +267,14 @@ object PluginToolBridge {
                     appContext.bindService(bindIntent, conn, buildPluginBindFlags())
                 }.getOrDefault(false)
                 if (!bound) {
-                    finishOnce(
-                        AgentActionResult(
-                            executed = true,
-                            summary = "Could not bind ${plugin.name}",
-                            resultData = "Android denied binding to ${plugin.packageName}/$serviceClass.",
-                            success = false
-                        )
-                    )
+                    finishOnce(onError("Could not bind ${plugin.name}", "Android denied binding to ${plugin.packageName}/$serviceClass."))
                 }
             }
         }
 
-        return result ?: AgentActionResult(
-            executed = true,
-            summary = "${plugin.name} timed out",
-            resultData = "Plugin tool '${spec.name}' did not respond within ${TIMEOUT_MS / 1000}s.",
-            success = false
+        return result ?: onError(
+            "${plugin.name} timed out",
+            "Plugin '${plugin.name}' did not respond within ${TIMEOUT_MS / 1000}s."
         )
     }
 }

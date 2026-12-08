@@ -45,4 +45,4 @@ plugins {
 
 rootProject.name = "GemmA"
 
-include(":app", ":oneui-theme-plugin", ":chinese-lang-plugin", ":power-pack-plugin")
+include(":app")

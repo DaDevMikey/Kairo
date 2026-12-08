@@ -69,7 +69,8 @@ data class KairoPlugin(
     val requestedScopes: Set<PluginScope> = emptySet(),
     val serviceClassName: String? = null,
     val uiEngine: String? = null,
-    val configActivityClassName: String? = null
+    val configActivityClassName: String? = null,
+    val supportsInlineSettings: Boolean = false
 ) {
     val category: PluginCategory
         get() = PluginCategory.fromType(type)
@@ -294,7 +295,9 @@ object PluginManager {
             configActivityClassName = resolvePluginActivityClassName(
                 packageName = packageName,
                 rawActivity = meta.getString("kairo.plugin.config_activity")
-            ) ?: fallbackConfigActivityClassName
+            ) ?: fallbackConfigActivityClassName,
+            supportsInlineSettings = meta.getString("kairo.plugin.settings_json") != null ||
+                (serviceClassName != null && category == PluginCategory.ADDON)
         )
     }
 

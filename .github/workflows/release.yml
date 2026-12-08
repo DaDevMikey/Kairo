@@ -17,6 +17,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Checkout standalone plugin branches
+        run: |
+          mkdir -p plugins-ci
+          for P in oneui-theme-plugin chinese-lang-plugin power-pack-plugin; do
+            git fetch origin "$P"
+            git worktree add "plugins-ci/$P" "origin/$P"
+          done
+
       - name: Set up JDK 17
         uses: actions/setup-java@v5
         with:
@@ -27,13 +35,17 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Make gradlew executable
-        run: chmod +x gradlew
+        run: chmod +x gradlew plugins-ci/*/gradlew
 
       - name: Run unit tests and build release APKs
         env:
           GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER || github.actor }}
           GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
-        run: ./gradlew testDebugUnitTest :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease :power-pack-plugin:assembleRelease --no-daemon
+        run: |
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease --no-daemon
+          (cd plugins-ci/oneui-theme-plugin && ./gradlew :oneui-theme-plugin:assembleRelease --no-daemon)
+          (cd plugins-ci/chinese-lang-plugin && ./gradlew :chinese-lang-plugin:assembleRelease --no-daemon)
+          (cd plugins-ci/power-pack-plugin && ./gradlew :power-pack-plugin:testDebugUnitTest :power-pack-plugin:assembleRelease --no-daemon)
 
       - name: Upload Release APKs to Release
         if: github.event_name == 'release'
@@ -42,9 +54,9 @@ jobs:
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "Kairo-${TAG_NAME}.apk"
-          cp oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk "Kairo-OneUI-Theme-Plugin.apk"
-          cp chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk "Kairo-Chinese-Lang-Plugin.apk"
-          cp power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk "Kairo-Power-Pack-Plugin.apk"
+          cp plugins-ci/oneui-theme-plugin/oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk "Kairo-OneUI-Theme-Plugin.apk"
+          cp plugins-ci/chinese-lang-plugin/chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk "Kairo-Chinese-Lang-Plugin.apk"
+          cp plugins-ci/power-pack-plugin/power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk "Kairo-Power-Pack-Plugin.apk"
           EXISTING=$(gh release view "${TAG_NAME}" --json assets --jq '.assets[].name' 2>/dev/null || true)
           for f in "Kairo-${TAG_NAME}.apk" "Kairo-OneUI-Theme-Plugin.apk" "Kairo-Chinese-Lang-Plugin.apk" "Kairo-Power-Pack-Plugin.apk"; do
             if echo "${EXISTING}" | grep -qx "${f}"; then
@@ -60,6 +72,6 @@ jobs:
           name: Kairo-release-apks
           path: |
             app/build/outputs/apk/release/app-release.apk
-            oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk
-            chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk
-            power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk
+            plugins-ci/oneui-theme-plugin/oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk
+            plugins-ci/chinese-lang-plugin/chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk
+            plugins-ci/power-pack-plugin/power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -251,6 +252,10 @@ class AssistantOverlayActivity : ComponentActivity() {
     }
 
     private fun handleMicClick() {
+        if ("mic" in AgentSettingsStore(this).load().disabledConnections) {
+            Toast.makeText(this, getString(R.string.conn_mic_disabled_msg), Toast.LENGTH_SHORT).show()
+            return
+        }
         val granted = ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         if (granted) voiceController.toggleListening()
         else requestAudioPermission.launch(Manifest.permission.RECORD_AUDIO)

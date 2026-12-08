@@ -421,6 +421,23 @@ class AndroidAgentTools(
         attachedImage: Bitmap? = null,
         rootPowerMode: Boolean = false
     ): AgentActionResult {
+        val disabledConnKey = when (tool) {
+            "get_current_location" -> "location"
+            "find_contact" -> "contacts"
+            "call_person", "dial_phone" -> "calling"
+            "get_notifications" -> "notifications"
+            "get_health_summary" -> "health"
+            "set_brightness" -> "brightness"
+            else -> null
+        }
+        if (disabledConnKey != null && disabledConnKey in com.kairo.agent.data.AgentSettingsStore(context).load().disabledConnections) {
+            return AgentActionResult(
+                executed = true,
+                summary = "Connection disabled in Kairo ($disabledConnKey)",
+                resultData = "The $disabledConnKey connection is currently disabled in Kairo's Connections settings.",
+                success = false
+            )
+        }
         val result = when (tool) {
             // Device & system controls
             "get_device_status" -> deviceTools.getDeviceStatus()

@@ -98,6 +98,7 @@ import com.kairo.agent.ui.components.GemmASparkleIcon
 import com.kairo.agent.ui.components.InAppLegalDoc
 import com.kairo.agent.ui.components.InAppLegalDocumentDialog
 import com.kairo.agent.ui.components.ReactiveAuroraBackground
+import com.kairo.agent.update.AppEdition
 import kotlinx.coroutines.delay
 
 private val FrostedCardBg = Color(0xBD16181D)
@@ -371,24 +372,26 @@ fun OnboardingScreen(
                                             checked = settings.miniModeOverlay,
                                             onCheckedChange = { onUpdateSettings(settings.copy(miniModeOverlay = it)) }
                                         )
-                                        SetupToggle(
-                                            title = stringResource(R.string.check_updates_startup_title),
-                                            subtitle = stringResource(R.string.check_updates_startup_sub),
-                                            checked = settings.checkUpdatesOnStartup,
-                                            onCheckedChange = { enable ->
-                                                if (enable) {
-                                                    pendingExternalAccess = ExternalAccessRequest(
-                                                        kind = ExternalAccessKind.STARTUP_UPDATE_TOGGLE,
-                                                        urlOrHost = "api.github.com",
-                                                        onConfirm = {
-                                                            onUpdateSettings(settings.copy(checkUpdatesOnStartup = true))
-                                                        }
-                                                    )
-                                                } else {
-                                                    onUpdateSettings(settings.copy(checkUpdatesOnStartup = false))
+                                        if (AppEdition.allowInAppApkDownload) {
+                                            SetupToggle(
+                                                title = stringResource(R.string.check_updates_startup_title),
+                                                subtitle = stringResource(R.string.check_updates_startup_sub),
+                                                checked = settings.checkUpdatesOnStartup,
+                                                onCheckedChange = { enable ->
+                                                    if (enable) {
+                                                        pendingExternalAccess = ExternalAccessRequest(
+                                                            kind = ExternalAccessKind.STARTUP_UPDATE_TOGGLE,
+                                                            urlOrHost = "api.github.com",
+                                                            onConfirm = {
+                                                                onUpdateSettings(settings.copy(checkUpdatesOnStartup = true))
+                                                            }
+                                                        )
+                                                    } else {
+                                                        onUpdateSettings(settings.copy(checkUpdatesOnStartup = false))
+                                                    }
                                                 }
-                                            }
-                                        )
+                                            )
+                                        }
                                         com.kairo.agent.ui.main.AppLanguagePickerRow(
                                             selectedAppLang = settings.appLanguage,
                                             selectedModelLang = settings.preferredLanguage,
@@ -464,8 +467,8 @@ fun OnboardingScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     listOf(
-                                        EngineBackendMode.AUTO to stringResource(R.string.setup_backend_auto),
                                         EngineBackendMode.AICORE to stringResource(R.string.setup_backend_aicore),
+                                        EngineBackendMode.AUTO to stringResource(R.string.setup_backend_auto),
                                         EngineBackendMode.LOCAL_HTTP to stringResource(R.string.setup_backend_local)
                                     ).forEach { (mode, label) ->
                                         FilterChip(
