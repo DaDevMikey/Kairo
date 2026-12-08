@@ -34,6 +34,8 @@ import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Refresh
@@ -74,7 +76,6 @@ import com.kairo.agent.ui.components.KairoSurface as Surface
 import com.kairo.agent.ui.components.ResponseShineSweep
 import com.kairo.agent.ui.components.RichResponseText
 import com.kairo.agent.ui.components.StarDustParticles
-import com.kairo.agent.ui.components.StreamingHapticsEffect
 import com.kairo.agent.ui.components.ThinkingDotsIndicator
 import com.kairo.agent.ui.components.copyTextToClipboard
 import com.kairo.agent.ui.components.kairoCornerShape
@@ -375,13 +376,79 @@ internal fun ConversationTurnItem(
                     }
                 }
 
+                val hasThinking = turn.thinkingSteps.isNotEmpty() || turn.thinkingText.isNotBlank()
+                if (hasThinking) {
+                    var thinkingExpanded by remember(turn.id) { mutableStateOf(false) }
+                    Surface(
+                        color = palette.pill,
+                        shape = kairoCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(kairoCornerShape(12.dp))
+                            .clickable { thinkingExpanded = !thinkingExpanded }
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Psychology,
+                                        contentDescription = null,
+                                        tint = palette.accent,
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                    val stepLabel = if (turn.thinkingSteps.isNotEmpty()) {
+                                        "Thinking & steps (${turn.thinkingSteps.size})"
+                                    } else {
+                                        "Thinking"
+                                    }
+                                    Text(
+                                        text = stepLabel,
+                                        color = onSurface,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (thinkingExpanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                                    contentDescription = null,
+                                    tint = onSurfaceVariant,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            AnimatedVisibility(visible = thinkingExpanded) {
+                                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    turn.thinkingSteps.forEach { step ->
+                                        Text(
+                                            text = "• $step",
+                                            color = onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                    if (turn.thinkingText.isNotBlank()) {
+                                        Text(
+                                            text = turn.thinkingText,
+                                            color = onSurfaceVariant,
+                                            style = MaterialTheme.typography.bodySmall
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 var wasStreaming by remember(turn.id) { mutableStateOf(turn.isStreaming) }
                 var shineTrigger by remember(turn.id) { mutableStateOf(false) }
-                StreamingHapticsEffect(
-                    isStreaming = turn.isStreaming,
-                    textLength = turn.response.length,
-                    enabled = typingHapticsEnabled
-                )
                 LaunchedEffect(turn.id, turn.isStreaming) {
                     if (wasStreaming && !turn.isStreaming && turn.response.isNotEmpty()) {
                         shineTrigger = true
@@ -400,9 +467,10 @@ internal fun ConversationTurnItem(
                         ThinkingDotsIndicator()
                     } else {
                         RichResponseText(
-                            text = if (turn.isStreaming) "${turn.response} ▌" else turn.response,
+                            text = turn.response,
                             textColor = onSurface,
                             isStreaming = turn.isStreaming,
+                            typingHapticsEnabled = typingHapticsEnabled,
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
                         )
                     }

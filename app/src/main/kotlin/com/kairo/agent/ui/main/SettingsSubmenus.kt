@@ -1154,15 +1154,6 @@ internal fun UpdatesAboutSubmenu(
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.support_paypal), color = palette.accent)
             }
-            SettingsToggleRow(
-                title = "Always show Debug Tools shortcut",
-                subtitle = "Pin a DebugMainActivity shortcut on the main Settings screen",
-                checked = state.settings.showDebugShortcut,
-                onCheckedChange = { enabled ->
-                    onUpdateSettings(state.settings.copy(showDebugShortcut = enabled))
-                },
-                inCard = false
-            )
             Text(
                 text = "Kairo $appVersionLabel",
                 style = MaterialTheme.typography.labelSmall,
