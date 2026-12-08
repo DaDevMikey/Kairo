@@ -129,4 +129,14 @@ class AgentToolPrivacyTest {
         assertTrue((flags34 and Context.BIND_AUTO_CREATE) != 0)
         assertTrue((flags34 and Context.BIND_ALLOW_ACTIVITY_STARTS) != 0)
     }
+
+    @Test
+    fun `stripStreamingToolCallMarkup hides partial trailing tags fenced blocks and gemma call tokens`() {
+        assertEquals("", stripStreamingToolCallMarkup("<tool"))
+        assertEquals("", stripStreamingToolCallMarkup("<tool_call"))
+        assertEquals("", stripStreamingToolCallMarkup("<memory"))
+        assertEquals("", stripStreamingToolCallMarkup("<ctrl99"))
+        assertEquals("Sure, checking now.", stripStreamingToolCallMarkup("Sure, checking now.\n```json\n<tool_call>{\"tool\":\"get_device_status\",\"args\":{}}</tool_call>\n```"))
+        assertEquals("Checking battery", stripStreamingToolCallMarkup("Checking battery call:get_device_status{\"foo\":"))
+    }
 }

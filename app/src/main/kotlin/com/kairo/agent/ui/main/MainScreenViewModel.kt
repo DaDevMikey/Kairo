@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ConversationTurn(
+    val id: String = java.util.UUID.randomUUID().toString(),
     val prompt: String,
     val response: String,
     val image: Bitmap? = null,
@@ -503,6 +504,22 @@ class MainScreenViewModel(
         }
     }
 
+    private fun finalizeInFlightTurns(turns: List<ConversationTurn>): List<ConversationTurn> =
+        turns.map { t ->
+            if (t.isStreaming) {
+                val kept = t.response.trim()
+                val nextVersions = if (kept.isNotEmpty()) (t.versions + kept).distinct() else t.versions
+                t.copy(
+                    isStreaming = false,
+                    response = kept,
+                    versions = nextVersions,
+                    selectedVersionIndex = (nextVersions.size - 1).coerceAtLeast(0)
+                )
+            } else {
+                t
+            }
+        }
+
     fun sendPrompt(
         userPrompt: String,
         image: Bitmap? = null,
@@ -525,49 +542,55 @@ class MainScreenViewModel(
             else -> null
         }
         if (easterReply != null) {
+            activeJob?.cancel()
+            activeJob = null
             _state.update {
                 it.copy(
-                    activeTurns = it.activeTurns + ConversationTurn(
+                    activeTurns = finalizeInFlightTurns(it.activeTurns) + ConversationTurn(
                         prompt = effectivePrompt,
                         response = easterReply,
                         actionSummary = "Easter egg unlocked",
                         actionSuccess = true,
                         isStreaming = false
-                    )
+                    ),
+                    isGenerating = false,
+                    pendingToolConfirmation = null
                 )
             }
             return
         }
 
         activeJob?.cancel()
-        val existingTurns = _state.value.activeTurns
+        val existingTurns = finalizeInFlightTurns(_state.value.activeTurns)
         val regenIdx = replaceTurnIndex?.takeIf { it in existingTurns.indices }
         val historySnapshot = (if (regenIdx != null) existingTurns.take(regenIdx) else existingTurns)
             .filter { !it.isStreaming && it.response.isNotBlank() }
             .map { it.prompt to it.response }
-        val turnIndex = regenIdx ?: existingTurns.size
+        val targetTurnId = if (regenIdx != null) existingTurns[regenIdx].id else java.util.UUID.randomUUID().toString()
         val currentPersona = _state.value.selectedPersona
         val currentSettings = _state.value.settings
         val isIncognito = _state.value.incognitoMode
 
-        _state.update {
-            val updatedList = if (regenIdx != null) {
-                it.activeTurns.toMutableList().apply {
-                    this[turnIndex] = this[turnIndex].copy(
+        _state.update { state ->
+            val cleanTurns = finalizeInFlightTurns(state.activeTurns)
+            val updatedList = if (regenIdx != null && regenIdx in cleanTurns.indices) {
+                cleanTurns.toMutableList().apply {
+                    this[regenIdx] = this[regenIdx].copy(
                         response = "",
                         isStreaming = true,
                         actionSummary = null
                     )
                 }
             } else {
-                it.activeTurns + ConversationTurn(
+                cleanTurns + ConversationTurn(
+                    id = targetTurnId,
                     prompt = effectivePrompt,
                     response = "",
                     image = image,
                     isStreaming = true
                 )
             }
-            it.copy(
+            state.copy(
                 activeTurns = updatedList,
                 isGenerating = true,
                 statusDetail = null
@@ -583,10 +606,11 @@ class MainScreenViewModel(
                     .catch { error ->
                         _state.update { state ->
                             val updatedTurns = state.activeTurns.toMutableList()
-                            if (turnIndex in updatedTurns.indices) {
-                                updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(
+                            val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                            if (idx >= 0) {
+                                updatedTurns[idx] = updatedTurns[idx].copy(
                                     isStreaming = false,
-                                    response = updatedTurns[turnIndex].response.ifEmpty {
+                                    response = updatedTurns[idx].response.ifEmpty {
                                         error.localizedMessage ?: "Failed to generate response."
                                     }
                                 )
@@ -599,8 +623,9 @@ class MainScreenViewModel(
                             val finalReply = rawBuilder.toString().trim()
                             _state.update { state ->
                                 val updatedTurns = state.activeTurns.toMutableList()
-                                if (turnIndex in updatedTurns.indices) {
-                                    updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(response = finalReply, isStreaming = false)
+                                val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                                if (idx >= 0) {
+                                    updatedTurns[idx] = updatedTurns[idx].copy(response = finalReply, isStreaming = false)
                                 }
                                 state.copy(activeTurns = updatedTurns, isGenerating = false)
                             }
@@ -612,8 +637,9 @@ class MainScreenViewModel(
                         rawBuilder.append(chunk)
                         _state.update { state ->
                             val updatedTurns = state.activeTurns.toMutableList()
-                            if (turnIndex in updatedTurns.indices) {
-                                updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(response = rawBuilder.toString())
+                            val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                            if (idx >= 0) {
+                                updatedTurns[idx] = updatedTurns[idx].copy(response = rawBuilder.toString())
                             }
                             state.copy(activeTurns = updatedTurns)
                         }
@@ -659,10 +685,11 @@ class MainScreenViewModel(
                 .catch { error ->
                     _state.update { state ->
                         val updatedTurns = state.activeTurns.toMutableList()
-                        if (turnIndex in updatedTurns.indices) {
-                            updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(
+                        val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                        if (idx >= 0) {
+                            updatedTurns[idx] = updatedTurns[idx].copy(
                                 isStreaming = false,
-                                response = updatedTurns[turnIndex].response.ifEmpty {
+                                response = updatedTurns[idx].response.ifEmpty {
                                     error.localizedMessage ?: "Failed to generate response."
                                 }
                             )
@@ -680,8 +707,9 @@ class MainScreenViewModel(
                             val hw = compatibilityChecker?.getHardwareState()
                             _state.update { state ->
                                 val updatedTurns = state.activeTurns.toMutableList()
-                                if (turnIndex in updatedTurns.indices) {
-                                    updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(response = event.text)
+                                val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                                if (idx >= 0) {
+                                    updatedTurns[idx] = updatedTurns[idx].copy(response = event.text)
                                 }
                                 state.copy(
                                     activeTurns = updatedTurns,
@@ -695,8 +723,9 @@ class MainScreenViewModel(
                         is AgentStreamEvent.RunningTool -> {
                             _state.update { state ->
                                 val updatedTurns = state.activeTurns.toMutableList()
-                                if (turnIndex in updatedTurns.indices) {
-                                    updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(
+                                val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                                if (idx >= 0) {
+                                    updatedTurns[idx] = updatedTurns[idx].copy(
                                         actionSummary = "Running ${event.toolName.replace('_', ' ')}...",
                                         actionSuccess = true
                                     )
@@ -707,8 +736,9 @@ class MainScreenViewModel(
                         is AgentStreamEvent.ToolCompleted -> {
                             _state.update { state ->
                                 val updatedTurns = state.activeTurns.toMutableList()
-                                if (turnIndex in updatedTurns.indices) {
-                                    updatedTurns[turnIndex] = updatedTurns[turnIndex].copy(
+                                val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                                if (idx >= 0) {
+                                    updatedTurns[idx] = updatedTurns[idx].copy(
                                         actionSummary = event.summary,
                                         actionSuccess = event.success
                                     )
@@ -719,10 +749,11 @@ class MainScreenViewModel(
                         is AgentStreamEvent.Finished -> {
                             _state.update { state ->
                                 val updatedTurns = state.activeTurns.toMutableList()
-                                if (turnIndex in updatedTurns.indices) {
-                                    val prevTurn = updatedTurns[turnIndex]
+                                val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
+                                if (idx >= 0) {
+                                    val prevTurn = updatedTurns[idx]
                                     val newVersions = (prevTurn.versions + event.finalText).distinct()
-                                    updatedTurns[turnIndex] = prevTurn.copy(
+                                    updatedTurns[idx] = prevTurn.copy(
                                         response = event.finalText,
                                         responseImage = event.attachedImage,
                                         actionSummary = event.actionSummary,

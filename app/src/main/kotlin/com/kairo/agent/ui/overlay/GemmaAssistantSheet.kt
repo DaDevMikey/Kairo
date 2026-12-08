@@ -196,7 +196,11 @@ fun GemmaAssistantSheet(
 
     LaunchedEffect(Unit) { sheetVisible = true }
     LaunchedEffect(partialTranscript) { if (partialTranscript.isNotEmpty()) draft = partialTranscript }
-    LaunchedEffect(responseText) { scrollState.animateScrollTo(scrollState.maxValue) }
+    LaunchedEffect(responseText, scrollState.maxValue) {
+        if (isGenerating || responseText.isNotEmpty()) {
+            scrollState.scrollTo(scrollState.maxValue)
+        }
+    }
 
     val isActive = isGenerating || isListening
     val isCompactMini = miniMode && responseText.isEmpty() && !isGenerating && attachedImage == null && actionSummary == null
