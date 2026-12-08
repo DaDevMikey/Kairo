@@ -742,8 +742,10 @@ internal fun MainScreenContent(
     var settingsInitialCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
     LaunchedEffect(requestedSettingsCategory) {
         if (requestedSettingsCategory != null) {
-            settingsInitialCategory = requestedSettingsCategory
-            activeRoute = MainRoute.SETTINGS
+            context.startActivity(
+                Intent(context, com.kairo.agent.SettingsActivity::class.java)
+                    .putExtra(com.kairo.agent.SettingsActivity.EXTRA_CATEGORY, requestedSettingsCategory.name)
+            )
             onSettingsCategoryConsumed()
         }
     }
@@ -1011,8 +1013,7 @@ internal fun MainScreenContent(
                         onOpenSettings = {
                             keyboardController?.hide()
                             focusManager.clearFocus()
-                            settingsInitialCategory = null
-                            activeRoute = MainRoute.SETTINGS
+                            context.startActivity(Intent(context, com.kairo.agent.SettingsActivity::class.java))
                         },
                         onOpenManageMacros = {
                             keyboardController?.hide()
@@ -1130,8 +1131,10 @@ internal fun MainScreenContent(
             onWarmupModel = onWarmupModel,
             onOpenAssistantSettings = onOpenAssistantSettings,
             onOpenEngineSettings = {
-                settingsInitialCategory = SettingsCategory.ENGINE
-                activeRoute = MainRoute.SETTINGS
+                context.startActivity(
+                    Intent(context, com.kairo.agent.SettingsActivity::class.java)
+                        .putExtra(com.kairo.agent.SettingsActivity.EXTRA_CATEGORY, SettingsCategory.ENGINE.name)
+                )
             },
             onSheetFraction = { liveSheetFraction = it },
             onDismiss = { showModelSheet = false }
@@ -1989,7 +1992,7 @@ private fun TwoLineMenuIcon() {
     }
 }
 
-private fun openDefaultAssistantSettings(context: Context) {
+internal fun openDefaultAssistantSettings(context: Context) {
     val voiceIntent = Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
     val fallbackIntent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
     context.startActivity(if (voiceIntent.resolveActivity(context.packageManager) != null) voiceIntent else fallbackIntent)

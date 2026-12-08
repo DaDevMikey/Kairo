@@ -119,11 +119,23 @@ internal fun MainDrawerContent(
                 .systemBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
+            val isScrolled = drawerScrollState.value > 0
+            val headerShape = RoundedCornerShape(26.dp)
             Column(
                 modifier = Modifier
-                    .weight(1f)
                     .fillMaxWidth()
-                    .verticalScroll(drawerScrollState)
+                    .then(
+                        if (oneUi && isScrolled) {
+                            Modifier
+                                .padding(bottom = 8.dp)
+                                .clip(headerShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.95f), headerShape)
+                                .oneUiSurfaceRim(26.dp)
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -157,7 +169,7 @@ internal fun MainDrawerContent(
                             onValueChange = { drawerSearchQuery = it },
                             hint = stringResource(R.string.drawer_search_placeholder),
                             modifier = Modifier
-                                .padding(bottom = 10.dp)
+                                .padding(top = 6.dp, bottom = 6.dp)
                                 .focusRequester(searchFocusRequester)
                         )
                     } else {
@@ -180,20 +192,30 @@ internal fun MainDrawerContent(
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(bottom = 10.dp)
+                                .padding(top = 6.dp, bottom = 6.dp)
                                 .focusRequester(searchFocusRequester),
                             shape = kairoCornerShape(16.dp)
                         )
                     }
                 }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(drawerScrollState)
+            ) {
 
                 Spacer(Modifier.height(6.dp))
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val btnShape = if (oneUi) RoundedCornerShape(24.dp) else RoundedCornerShape(50)
                     Surface(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(50))
+                            .clip(btnShape)
+                            .then(if (oneUi) Modifier.oneUiSurfaceRim(24.dp) else Modifier)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = ripple(color = palette.accent)
@@ -201,7 +223,7 @@ internal fun MainDrawerContent(
                                 onNewChat()
                                 onCloseDrawer()
                             },
-                        shape = RoundedCornerShape(50),
+                        shape = btnShape,
                         color = palette.pill
                     ) {
                         Row(
@@ -215,7 +237,8 @@ internal fun MainDrawerContent(
                     }
                     Surface(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(50))
+                            .clip(btnShape)
+                            .then(if (oneUi) Modifier.oneUiSurfaceRim(24.dp) else Modifier)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = ripple(color = palette.accent)
@@ -223,7 +246,7 @@ internal fun MainDrawerContent(
                                 onNewIncognitoChat()
                                 onCloseDrawer()
                             },
-                        shape = RoundedCornerShape(50),
+                        shape = btnShape,
                         color = Color(0xFF282235)
                     ) {
                         Row(
@@ -249,16 +272,17 @@ internal fun MainDrawerContent(
                 }
 
                 // Styled consistently with DrawerMenuRow (One UI pill card when SESL9 is active)
+                val wakeShape = if (oneUi) RoundedCornerShape(24.dp) else kairoCornerShape(12.dp)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .then(if (oneUi) Modifier.padding(vertical = 3.dp) else Modifier)
-                        .clip(kairoCornerShape(if (oneUi) 22.dp else 12.dp))
+                        .clip(wakeShape)
                         .then(
                             if (oneUi) {
                                 Modifier
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
-                                    .oneUiSurfaceRim(22.dp)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, wakeShape)
+                                    .oneUiSurfaceRim(24.dp)
                                     .heightIn(min = 52.dp)
                             } else {
                                 Modifier
@@ -442,16 +466,17 @@ private fun DrawerMenuRow(
     val palette = LocalKairoPalette.current
     val oneUi = LocalSesl9Enabled.current
     val onSurface = MaterialTheme.colorScheme.onSurface
+    val rowShape = if (oneUi) RoundedCornerShape(24.dp) else kairoCornerShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (oneUi) Modifier.padding(vertical = 3.dp) else Modifier)
-            .clip(kairoCornerShape(if (oneUi) 22.dp else 12.dp))
+            .clip(rowShape)
             .then(
                 if (oneUi) {
                     Modifier
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(22.dp))
-                        .oneUiSurfaceRim(22.dp)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, rowShape)
+                        .oneUiSurfaceRim(24.dp)
                         .heightIn(min = 52.dp)
                 } else {
                     Modifier

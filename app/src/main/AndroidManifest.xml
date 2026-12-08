@@ -72,12 +72,22 @@
 
         <activity
             android:name=".AboutActivity"
-            android:exported="false"
+            android:exported="true"
+            android:theme="@style/Theme.GemmA" />
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:theme="@style/Theme.GemmA" />
+
+        <activity
+            android:name=".UpdatesActivity"
+            android:exported="true"
             android:theme="@style/Theme.GemmA" />
 
         <activity
             android:name=".DebugMainActivity"
-            android:exported="false"
+            android:exported="true"
             android:theme="@style/Theme.GemmA" />
 
         <activity
