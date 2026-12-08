@@ -10,7 +10,7 @@ android {
   namespace = "com.kairo.agent"
   compileSdk = 37
   defaultConfig {
-    applicationId = "com.kairo.agent"
+    applicationId = "com.kairo.agent.play"
     minSdk = 26
     targetSdk = 36
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"

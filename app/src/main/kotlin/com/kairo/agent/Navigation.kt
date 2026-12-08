@@ -10,7 +10,9 @@ import com.kairo.agent.ui.main.SettingsCategory
 @Composable
 fun MainNavigation(
   requestedSettingsCategory: SettingsCategory? = null,
-  onSettingsCategoryConsumed: () -> Unit = {}
+  onSettingsCategoryConsumed: () -> Unit = {},
+  requestedDebugAction: String? = null,
+  onDebugActionConsumed: () -> Unit = {}
 ) {
   val backStack = rememberNavBackStack(Main)
 
@@ -23,7 +25,9 @@ fun MainNavigation(
           MainScreen(
             onItemClick = { navKey -> backStack.add(navKey) },
             requestedSettingsCategory = requestedSettingsCategory,
-            onSettingsCategoryConsumed = onSettingsCategoryConsumed
+            onSettingsCategoryConsumed = onSettingsCategoryConsumed,
+            requestedDebugAction = requestedDebugAction,
+            onDebugActionConsumed = onDebugActionConsumed
           )
         }
       },

@@ -513,9 +513,19 @@ fun SettingsScreen(
                             }
                         },
                         onOpenPluginRelease = { updateInfo ->
+                            com.kairo.agent.update.PendingUpdateTracker.recordPendingDownload(
+                                ctx,
+                                updateInfo.packageName,
+                                updateInfo.latestVersion
+                            )
                             onOpenUrl(updateInfo.releaseUrl)
                         },
-                        onDownloadPluginUpdate = { _, updateInfo ->
+                        onDownloadPluginUpdate = { plugin, updateInfo ->
+                            com.kairo.agent.update.PendingUpdateTracker.recordPendingDownload(
+                                ctx,
+                                plugin.packageName,
+                                updateInfo.latestVersion
+                            )
                             onOpenUrl(updateInfo.releaseUrl)
                         },
                         onTogglePluginScope = { plugin, scopeItem, granted ->
