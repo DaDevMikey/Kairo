@@ -585,4 +585,10 @@
     <string name="tool_hint_calculate">数学计算与单位换算</string>
     <string name="tool_hint_open_app">打开已安装的应用</string>
     <string name="tool_hint_split_screen">分屏并排打开两个应用</string>
+    <string name="conn_disabled">已停用</string>
+    <string name="conn_mic_disabled_msg">麦克风已在连接设置中停用</string>
+    <string name="plugin_inline_loading">正在加载插件设置…</string>
+    <string name="plugin_inline_empty">此插件未返回内置设置。</string>
+    <string name="plugin_inline_open_standalone">打开独立窗口</string>
+    <string name="plugin_inline_run">运行</string>
 </resources>

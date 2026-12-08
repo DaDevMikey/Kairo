@@ -40,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SheetState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -344,6 +345,8 @@ internal fun ModelStatusSheet(
 @Composable
 internal fun ConnectionsSheet(
     healthConnectGranted: Boolean,
+    disabledConnections: Set<String> = emptySet(),
+    onToggleConnectionEnabled: (String, Boolean) -> Unit = { _, _ -> },
     onMicClick: () -> Unit,
     onGrantLocation: () -> Unit,
     onGrantContacts: () -> Unit,
@@ -417,19 +420,49 @@ internal fun ConnectionsSheet(
             Text(stringResource(R.string.connections_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(stringResource(R.string.connections_body), style = MaterialTheme.typography.bodySmall, color = onSurfaceVariant)
 
-            ConnectionPermRow(stringResource(R.string.conn_perm_microphone), stringResource(R.string.conn_perm_microphone_sub), micGranted) {
+            ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_microphone),
+                subtitle = stringResource(R.string.conn_perm_microphone_sub),
+                granted = micGranted,
+                enabled = "mic" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("mic", it) }
+            ) {
                 pendingDisclosure = Triple(micDiscTitle, micDiscBody, onMicClick)
             }
-            ConnectionPermRow(stringResource(R.string.conn_perm_location), stringResource(R.string.conn_perm_location_sub), locationGranted) {
+            ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_location),
+                subtitle = stringResource(R.string.conn_perm_location_sub),
+                granted = locationGranted,
+                enabled = "location" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("location", it) }
+            ) {
                 pendingDisclosure = Triple(locDiscTitle, locDiscBody, onGrantLocation)
             }
-            ConnectionPermRow(stringResource(R.string.conn_perm_contacts), stringResource(R.string.conn_perm_contacts_sub), contactsGranted) {
+            ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_contacts),
+                subtitle = stringResource(R.string.conn_perm_contacts_sub),
+                granted = contactsGranted,
+                enabled = "contacts" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("contacts", it) }
+            ) {
                 pendingDisclosure = Triple(contactsDiscTitle, contactsDiscBody, onGrantContacts)
             }
-            ConnectionPermRow(stringResource(R.string.conn_perm_notifications), stringResource(R.string.conn_perm_notifications_sub), notifGranted) {
+            ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_notifications),
+                subtitle = stringResource(R.string.conn_perm_notifications_sub),
+                granted = notifGranted,
+                enabled = "notifications" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("notifications", it) }
+            ) {
                 pendingDisclosure = Triple(notifDiscTitle, notifDiscBody, onOpenNotificationAccess)
             }
-            ConnectionPermRow(stringResource(R.string.conn_perm_health), stringResource(R.string.conn_perm_health_sub), healthConnectGranted) {
+            ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_health),
+                subtitle = stringResource(R.string.conn_perm_health_sub),
+                granted = healthConnectGranted,
+                enabled = "health" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("health", it) }
+            ) {
                 pendingDisclosure = Triple(healthDiscTitle, healthDiscBody, onGrantHealthConnect)
             }
 
@@ -450,6 +483,8 @@ private fun ConnectionPermRow(
     title: String,
     subtitle: String,
     granted: Boolean,
+    enabled: Boolean = true,
+    onToggleEnabled: (Boolean) -> Unit = {},
     onAction: () -> Unit
 ) {
     val palette = LocalKairoPalette.current
@@ -467,9 +502,16 @@ private fun ConnectionPermRow(
                 Text(subtitle, style = MaterialTheme.typography.labelSmall, color = onSurfaceVariant)
             }
             if (granted) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successColor, modifier = Modifier.size(16.dp))
-                    Text(stringResource(R.string.perm_granted), color = successColor, style = MaterialTheme.typography.labelMedium)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (enabled) {
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = successColor, modifier = Modifier.size(16.dp))
+                    } else {
+                        Text(stringResource(R.string.conn_disabled), color = onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                    }
+                    Switch(
+                        checked = enabled,
+                        onCheckedChange = onToggleEnabled
+                    )
                 }
             } else {
                 FilledTonalButton(onClick = onAction) { Text(stringResource(R.string.perm_allow)) }

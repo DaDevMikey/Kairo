@@ -585,4 +585,10 @@
     <string name="tool_hint_calculate">Вычисления и конвертация единиц</string>
     <string name="tool_hint_open_app">Открыть установленное приложение</string>
     <string name="tool_hint_split_screen">Открыть два приложения рядом</string>
+    <string name="conn_disabled">Отключено</string>
+    <string name="conn_mic_disabled_msg">Микрофон отключен в разделе «Подключения»</string>
+    <string name="plugin_inline_loading">Загрузка настроек плагина…</string>
+    <string name="plugin_inline_empty">Плагин не вернул встроенные настройки.</string>
+    <string name="plugin_inline_open_standalone">Открыть отдельное окно</string>
+    <string name="plugin_inline_run">Запустить</string>
 </resources>

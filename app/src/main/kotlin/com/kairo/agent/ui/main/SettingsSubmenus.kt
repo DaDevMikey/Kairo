@@ -36,10 +36,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,6 +58,8 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import com.kairo.agent.R
 import com.kairo.agent.agent.McpClientManager
+import com.kairo.agent.agent.PluginSettingItem
+import com.kairo.agent.agent.PluginToolBridge
 import com.kairo.agent.agent.isLoopbackServerUrl
 import com.kairo.agent.data.AgentSettings
 import com.kairo.agent.data.EngineBackendMode
@@ -716,7 +722,7 @@ internal fun PluginsSettingsSubmenu(
                                 PluginManager.getMissingScopes(ctx, plugin)
                             }
                             val canConfigure = remember(plugin.packageName, pluginRevision) {
-                                PluginManager.resolveConfigureIntent(ctx, plugin) != null
+                                plugin.supportsInlineSettings || PluginManager.resolveConfigureIntent(ctx, plugin) != null
                             }
                             val updateInfo = pluginUpdates[plugin.packageName]
                             Column(
@@ -1021,5 +1027,163 @@ internal fun SettingsToggleRow(
             Text(subtitle, color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         Switch(checked = checked, onCheckedChange = toggleChecked, label = title)
+    }
+}
+
+@Composable
+internal fun PluginInlineSettingsSubmenu(
+    plugin: KairoPlugin,
+    onOpenStandalone: () -> Unit
+) {
+    val ctx = LocalContext.current
+    val palette = LocalKairoPalette.current
+    val scope = rememberCoroutineScope()
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+
+    var refreshNonce by remember(plugin.packageName) { mutableIntStateOf(0) }
+    var isLoading by remember(plugin.packageName) { mutableStateOf(true) }
+    var items by remember(plugin.packageName) { mutableStateOf<List<PluginSettingItem>>(emptyList()) }
+    var loadError by remember(plugin.packageName) { mutableStateOf<String?>(null) }
+    var busyKey by remember(plugin.packageName) { mutableStateOf<String?>(null) }
+
+    val hasStandalone = remember(plugin.packageName) {
+        PluginManager.resolveConfigureIntent(ctx, plugin) != null
+    }
+
+    LifecycleResumeEffect(plugin.packageName) {
+        refreshNonce++
+        onPauseOrDispose {}
+    }
+
+    LaunchedEffect(plugin.packageName, refreshNonce) {
+        isLoading = items.isEmpty()
+        loadError = null
+        val res = PluginToolBridge.fetchPluginSettings(ctx, plugin)
+        if (res.success) {
+            items = res.items
+        } else {
+            loadError = res.summary.ifBlank { "Unable to connect to plugin" }
+        }
+        isLoading = false
+    }
+
+    Text(
+        text = "${plugin.name} • v${plugin.versionName}",
+        style = MaterialTheme.typography.bodySmall,
+        color = onSurfaceVariant
+    )
+
+    if (isLoading) {
+        Surface(color = palette.surface, shape = kairoCornerShape(palette.cornerDp.dp), modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.plugin_inline_loading), color = onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    } else if (loadError != null || items.isEmpty()) {
+        Surface(color = palette.surface, shape = kairoCornerShape(palette.cornerDp.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    text = loadError ?: stringResource(R.string.plugin_inline_empty),
+                    color = onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+        }
+    } else {
+        items.forEach { item ->
+            val runAction: (Boolean) -> Unit = { checked ->
+                if (busyKey == null) {
+                    busyKey = item.key
+                    scope.launch {
+                        val res = PluginToolBridge.runPluginSettingAction(ctx, plugin, item.key, checked)
+                        if (res.items.isNotEmpty()) {
+                            items = res.items
+                        }
+                        if (res.summary.isNotBlank()) {
+                            Toast.makeText(ctx, res.summary, Toast.LENGTH_SHORT).show()
+                        }
+                        if (!res.success && res.items.isEmpty()) {
+                            loadError = res.summary
+                        }
+                        busyKey = null
+                    }
+                }
+            }
+
+            when (item.type) {
+                "toggle" -> {
+                    SettingsToggleRow(
+                        title = item.title,
+                        subtitle = item.subtitle,
+                        checked = item.checked,
+                        onCheckedChange = { next -> runAction(next) }
+                    )
+                }
+                "action" -> {
+                    Surface(
+                        color = palette.surface,
+                        shape = kairoCornerShape(palette.cornerDp.dp),
+                        modifier = Modifier.fillMaxWidth().oneUiSurfaceRim(palette.cornerDp.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = busyKey == null) { runAction(true) }
+                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                                Text(item.title, color = onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                                if (item.subtitle.isNotBlank()) {
+                                    Text(item.subtitle, color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                            if (busyKey == item.key) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            } else {
+                                FilledTonalButton(onClick = { runAction(true) }) {
+                                    Text(stringResource(R.string.plugin_inline_run))
+                                }
+                            }
+                        }
+                    }
+                }
+                else -> {
+                    Surface(
+                        color = palette.surface,
+                        shape = kairoCornerShape(palette.cornerDp.dp),
+                        modifier = Modifier.fillMaxWidth().oneUiSurfaceRim(palette.cornerDp.dp)
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(item.title, color = onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            if (item.subtitle.isNotBlank()) {
+                                Text(item.subtitle, color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (hasStandalone) {
+        OutlinedButton(
+            onClick = onOpenStandalone,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.accent)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.plugin_inline_open_standalone), color = palette.accent)
+        }
     }
 }

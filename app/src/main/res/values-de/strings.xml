@@ -585,4 +585,10 @@
     <string name="tool_hint_calculate">Mathe &amp; Einheitenumrechnung</string>
     <string name="tool_hint_open_app">Installierte App öffnen</string>
     <string name="tool_hint_split_screen">Zwei Apps nebeneinander öffnen</string>
+    <string name="conn_disabled">Deaktiviert</string>
+    <string name="conn_mic_disabled_msg">Mikrofon ist unter Verbindungen deaktiviert</string>
+    <string name="plugin_inline_loading">Plugin-Einstellungen werden geladen…</string>
+    <string name="plugin_inline_empty">Dieses Plugin hat keine Inline-Einstellungen bereitgestellt.</string>
+    <string name="plugin_inline_open_standalone">Eigenes Fenster öffnen</string>
+    <string name="plugin_inline_run">Ausführen</string>
 </resources>

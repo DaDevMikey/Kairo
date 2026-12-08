@@ -24,7 +24,7 @@ data class AgentSettings(
     val showNerdStats: Boolean = true,
     val typingHapticsEnabled: Boolean = true,
     val miniModeOverlay: Boolean = false,
-    val backendMode: EngineBackendMode = EngineBackendMode.AUTO,
+    val backendMode: EngineBackendMode = EngineBackendMode.AICORE,
     val aiCoreModelProfile: AiCoreModelProfile = AiCoreModelProfile.AUTO,
     val localEndpointUrl: String = "http://127.0.0.1:8080/v1/chat/completions",
     val localModelName: String = "gemma-4",
@@ -42,7 +42,8 @@ data class AgentSettings(
     val remoteControlPin: String = "",
     val appLanguage: String = "en",
     val preferredLanguage: String = "en",
-    val suppressedExternalWarnings: Set<String> = emptySet()
+    val suppressedExternalWarnings: Set<String> = emptySet(),
+    val disabledConnections: Set<String> = emptySet()
 )
 
 /**
@@ -59,8 +60,8 @@ class AgentSettingsStore(context: Context) {
         typingHapticsEnabled = prefs.getBoolean(KEY_TYPING_HAPTICS, true),
         miniModeOverlay = prefs.getBoolean(KEY_MINI_MODE, false),
         backendMode = runCatching {
-            EngineBackendMode.valueOf(prefs.getString(KEY_BACKEND, EngineBackendMode.AUTO.name) ?: EngineBackendMode.AUTO.name)
-        }.getOrDefault(EngineBackendMode.AUTO),
+            EngineBackendMode.valueOf(prefs.getString(KEY_BACKEND, EngineBackendMode.AICORE.name) ?: EngineBackendMode.AICORE.name)
+        }.getOrDefault(EngineBackendMode.AICORE),
         aiCoreModelProfile = runCatching {
             AiCoreModelProfile.valueOf(prefs.getString(KEY_AICORE_PROFILE, AiCoreModelProfile.AUTO.name) ?: AiCoreModelProfile.AUTO.name)
         }.getOrDefault(AiCoreModelProfile.AUTO),
@@ -83,6 +84,9 @@ class AgentSettingsStore(context: Context) {
         appLanguage = prefs.getString(KEY_APP_LANG, "en") ?: "en",
         preferredLanguage = prefs.getString(KEY_LANG, "en") ?: "en",
         suppressedExternalWarnings = prefs.getStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, emptySet())
+            ?.toSet()
+            .orEmpty(),
+        disabledConnections = prefs.getStringSet(KEY_DISABLED_CONNECTIONS, emptySet())
             ?.toSet()
             .orEmpty()
     )
@@ -114,6 +118,7 @@ class AgentSettingsStore(context: Context) {
             .putString(KEY_APP_LANG, settings.appLanguage)
             .putString(KEY_LANG, settings.preferredLanguage)
             .putStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, settings.suppressedExternalWarnings.toSet())
+            .putStringSet(KEY_DISABLED_CONNECTIONS, settings.disabledConnections.toSet())
             .apply()
     }
 
@@ -143,5 +148,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_APP_LANG = "app_language"
         const val KEY_LANG = "preferred_language"
         const val KEY_SUPPRESSED_EXTERNAL_WARNINGS = "suppressed_external_warnings"
+        const val KEY_DISABLED_CONNECTIONS = "disabled_connections"
     }
 }

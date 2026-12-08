@@ -269,6 +269,7 @@ fun MainScreen(
     }
     val voiceState by voiceController.state.collectAsStateWithLifecycle()
     val speechUnavailableMsg = stringResource(R.string.speech_unavailable_toast)
+    val micDisabledMsg = stringResource(R.string.conn_mic_disabled_msg)
     val stoppedStatusMsg = stringResource(R.string.generation_stopped_status)
 
     LaunchedEffect(voiceState.voiceError) {
@@ -556,6 +557,8 @@ fun MainScreen(
                 onToggleWakeWord = { enable ->
                     if (!enable) {
                         WakeWordService.stop(context)
+                    } else if ("mic" in state.settings.disabledConnections) {
+                        Toast.makeText(context, micDisabledMsg, Toast.LENGTH_SHORT).show()
                     } else {
                         val needed = buildList {
                             if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
@@ -579,21 +582,25 @@ fun MainScreen(
                 onFetchReleaseNotes = viewModel::fetchReleaseNotes,
                 onOpenUrl = ::requestOpenExternalUrl,
                 onMicClick = {
-                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                    if (!granted) {
-                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                    if ("mic" in state.settings.disabledConnections) {
+                        Toast.makeText(context, micDisabledMsg, Toast.LENGTH_SHORT).show()
                     } else {
-                        if (wakeWordRunning) WakeWordService.stop(context)
-                        if (SpeechRecognizer.isRecognitionAvailable(context)) {
-                            voiceController.toggleListening()
+                        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+                        if (!granted) {
+                            micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         } else {
-                            val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                            }
-                            runCatching { speechIntentLauncher.launch(speechIntent) }
-                                .onFailure {
-                                    Toast.makeText(context, speechUnavailableMsg, Toast.LENGTH_SHORT).show()
+                            if (wakeWordRunning) WakeWordService.stop(context)
+                            if (SpeechRecognizer.isRecognitionAvailable(context)) {
+                                voiceController.toggleListening()
+                            } else {
+                                val speechIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                                 }
+                                runCatching { speechIntentLauncher.launch(speechIntent) }
+                                    .onFailure {
+                                        Toast.makeText(context, speechUnavailableMsg, Toast.LENGTH_SHORT).show()
+                                    }
+                            }
                         }
                     }
                 },
@@ -1075,6 +1082,18 @@ internal fun MainScreenContent(
     if (showConnectionsSheet) {
         ConnectionsSheet(
             healthConnectGranted = state.healthConnectGranted,
+            disabledConnections = state.settings.disabledConnections,
+            onToggleConnectionEnabled = { key, enabled ->
+                val updated = if (enabled) {
+                    state.settings.disabledConnections - key
+                } else {
+                    state.settings.disabledConnections + key
+                }
+                onUpdateSettings(state.settings.copy(disabledConnections = updated))
+                if (key == "mic" && !enabled && wakeWordEnabled) {
+                    onToggleWakeWord(false)
+                }
+            },
             onMicClick = onMicClick,
             onGrantLocation = onGrantLocation,
             onGrantContacts = onGrantContacts,
