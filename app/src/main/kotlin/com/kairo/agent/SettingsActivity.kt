@@ -32,6 +32,7 @@ import com.kairo.agent.ui.components.ExternalAccessKind
 import com.kairo.agent.ui.components.ExternalAccessRequest
 import com.kairo.agent.ui.components.ExternalAccessWarningDialog
 import com.kairo.agent.ui.components.requestExternalAccessOrRun
+import com.kairo.agent.ui.main.ConnectionsSheet
 import com.kairo.agent.ui.main.MainScreenViewModel
 import com.kairo.agent.ui.main.ReleaseNotesSheet
 import com.kairo.agent.ui.main.SettingsCategory
@@ -63,7 +64,12 @@ class SettingsActivity : ComponentActivity() {
                     val wakeWordRunning by WakeWordService.isRunning.collectAsStateWithLifecycle()
                     var pendingNetworkRequest by remember { mutableStateOf<ExternalAccessRequest?>(null) }
                     var showReleaseNotesSheet by remember { mutableStateOf(false) }
+                    var showConnectionsSheet by remember { mutableStateOf(false) }
                     var liveSheetFraction by remember { mutableFloatStateOf(0f) }
+
+                    val connPermLauncher = rememberLauncherForActivityResult(
+                        ActivityResultContracts.RequestMultiplePermissions()
+                    ) { _ -> }
 
                     val wakePermissionLauncher = rememberLauncherForActivityResult(
                         ActivityResultContracts.RequestMultiplePermissions()
@@ -115,7 +121,7 @@ class SettingsActivity : ComponentActivity() {
                             }
                         },
                         onOpenMemory = { finish() },
-                        onOpenConnections = { finish() },
+                        onOpenConnections = { showConnectionsSheet = true },
                         onOpenReleaseNotes = { showReleaseNotesSheet = true },
                         onCheckUpdates = {},
                         onReplayTour = {
@@ -150,6 +156,47 @@ class SettingsActivity : ComponentActivity() {
                         onOpenAssistantSettings = { openDefaultAssistantSettings(context) },
                         initialCategory = initialCategory
                     )
+
+                    if (showConnectionsSheet) {
+                        ConnectionsSheet(
+                            healthConnectGranted = state.healthConnectGranted,
+                            disabledConnections = state.settings.disabledConnections,
+                            onToggleConnectionEnabled = { key, enabled ->
+                                val updated = if (enabled) {
+                                    state.settings.disabledConnections - key
+                                } else {
+                                    state.settings.disabledConnections + key
+                                }
+                                viewModel.updateSettings(state.settings.copy(disabledConnections = updated))
+                                if (key == "mic" && !enabled && wakeWordRunning) {
+                                    WakeWordService.stop(context)
+                                }
+                            },
+                            onMicClick = { connPermLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) },
+                            onGrantLocation = {
+                                connPermLauncher.launch(
+                                    arrayOf(
+                                        Manifest.permission.ACCESS_FINE_LOCATION,
+                                        Manifest.permission.ACCESS_COARSE_LOCATION
+                                    )
+                                )
+                            },
+                            onGrantContacts = { connPermLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS)) },
+                            onGrantCall = { connPermLauncher.launch(arrayOf(Manifest.permission.CALL_PHONE)) },
+                            onOpenNotificationAccess = {
+                                runCatching {
+                                    startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                                }
+                            },
+                            onGrantHealthConnect = {
+                                runCatching {
+                                    startActivity(Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"))
+                                }
+                            },
+                            onSheetFraction = { liveSheetFraction = it },
+                            onDismiss = { showConnectionsSheet = false }
+                        )
+                    }
 
                     if (showReleaseNotesSheet) {
                         ReleaseNotesSheet(

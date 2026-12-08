@@ -169,6 +169,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.NavKey
 import com.kairo.agent.AboutActivity
 import com.kairo.agent.R
+import com.kairo.agent.ui.theme.oneUiSurfaceRim
 import com.kairo.agent.agent.AgentPersona
 import com.kairo.agent.agent.AndroidAgentTools
 import com.kairo.agent.agent.ScreenContextHolder
@@ -1239,6 +1240,7 @@ private fun ChatHomeScaffold(
                 state = state,
                 wakeWordEnabled = wakeWordEnabled,
                 drawerScrollState = drawerScrollState,
+                isDrawerOpen = drawerState.isOpen,
                 onCloseDrawer = onCloseDrawer,
                 onNewChat = onNewChat,
                 onNewIncognitoChat = onNewIncognitoChat,
@@ -1274,39 +1276,57 @@ private fun ChatHomeScaffold(
                     .systemBarsPadding()
                     .imePadding()
             ) {
-                val topBarFrost = state.activeTurns.isNotEmpty() && listState.canScrollBackward
+                val topBarFloating = state.activeTurns.isNotEmpty() && listState.canScrollBackward
+                val floatingPillColor = palette.surface.copy(alpha = 0.94f)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (topBarFrost) Modifier.background(palette.bg.copy(alpha = 0.88f)) else Modifier
-                        )
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        IconButton(onClick = onOpenDrawer) { TwoLineMenuIcon() }
-                        Row(
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (topBarFloating) {
+                            Surface(
+                                color = floatingPillColor,
+                                shape = CircleShape,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .oneUiSurfaceRim(20.dp)
+                            ) {
+                                IconButton(onClick = onOpenDrawer) { TwoLineMenuIcon() }
+                            }
+                        } else {
+                            IconButton(onClick = onOpenDrawer) { TwoLineMenuIcon() }
+                        }
+                        Surface(
+                            color = if (topBarFloating) floatingPillColor else Color.Transparent,
+                            shape = RoundedCornerShape(50),
+                            shadowElevation = if (topBarFloating) 4.dp else 0.dp,
                             modifier = Modifier
+                                .then(if (topBarFloating) Modifier.oneUiSurfaceRim(24.dp) else Modifier)
                                 .clip(RoundedCornerShape(50))
                                 .clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = ripple(color = palette.accent),
                                     onClick = onOpenModelSheet
                                 )
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            val modelSubtitle = when (state.settings.backendMode) {
-                                EngineBackendMode.CLOUD_AI -> "Cloud • ${state.settings.cloudModelName}"
-                                EngineBackendMode.LOCAL_HTTP -> state.settings.localModelName
-                                else -> "Gemma 4"
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                val modelSubtitle = when (state.settings.backendMode) {
+                                    EngineBackendMode.CLOUD_AI -> "Cloud • ${state.settings.cloudModelName}"
+                                    EngineBackendMode.LOCAL_HTTP -> state.settings.localModelName
+                                    else -> "Gemma 4"
+                                }
+                                Text(stringResource(R.string.assistant_title), color = onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
+                                Text(modelSubtitle, color = onSurfaceVariant, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.model_status_cd), tint = onSurfaceVariant, modifier = Modifier.size(18.dp))
                             }
-                            Text(stringResource(R.string.assistant_title), color = onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
-                            Text(modelSubtitle, color = onSurfaceVariant, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Icon(Icons.Default.KeyboardArrowDown, contentDescription = stringResource(R.string.model_status_cd), tint = onSurfaceVariant, modifier = Modifier.size(18.dp))
                         }
                     }
 
@@ -1337,12 +1357,31 @@ private fun ChatHomeScaffold(
                                 )
                             }
                         }
-                        IconButton(onClick = {
-                            onNextGreetingSeed()
-                            onResetSparkleTaps()
-                            onNewChat()
-                        }) {
-                            Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.new_chat), tint = onSurface, modifier = Modifier.size(21.dp))
+                        if (topBarFloating) {
+                            Surface(
+                                color = floatingPillColor,
+                                shape = CircleShape,
+                                shadowElevation = 4.dp,
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .oneUiSurfaceRim(20.dp)
+                            ) {
+                                IconButton(onClick = {
+                                    onNextGreetingSeed()
+                                    onResetSparkleTaps()
+                                    onNewChat()
+                                }) {
+                                    Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.new_chat), tint = onSurface, modifier = Modifier.size(21.dp))
+                                }
+                            }
+                        } else {
+                            IconButton(onClick = {
+                                onNextGreetingSeed()
+                                onResetSparkleTaps()
+                                onNewChat()
+                            }) {
+                                Icon(Icons.Default.Edit, contentDescription = stringResource(R.string.new_chat), tint = onSurface, modifier = Modifier.size(21.dp))
+                            }
                         }
                     }
                 }
@@ -1564,26 +1603,12 @@ private fun ChatHomeScaffold(
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(18.dp)
+                                            .height(14.dp)
                                             .align(Alignment.TopCenter)
                                             .blur(edgeScrimBlur)
                                             .background(
                                                 androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                    listOf(palette.bg.copy(alpha = 0.92f), Color.Transparent)
-                                                )
-                                            )
-                                    )
-                                }
-                                if (listState.canScrollForward) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .height(20.dp)
-                                            .align(Alignment.BottomCenter)
-                                            .blur(edgeScrimBlur)
-                                            .background(
-                                                androidx.compose.ui.graphics.Brush.verticalGradient(
-                                                    listOf(Color.Transparent, palette.bg.copy(alpha = 0.92f))
+                                                    listOf(palette.bg.copy(alpha = 0.72f), Color.Transparent)
                                                 )
                                             )
                                     )

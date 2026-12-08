@@ -81,6 +81,7 @@ import com.kairo.agent.ui.components.KairoSurface as Surface
 import com.kairo.agent.ui.components.RichResponseText
 import com.kairo.agent.ui.components.kairoCornerShape
 import com.kairo.agent.ui.theme.LocalKairoPalette
+import com.kairo.agent.update.AppEdition
 import com.kairo.agent.update.UpdateChecker
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -329,7 +330,7 @@ internal fun ConnectionsSheet(
     onMicClick: () -> Unit,
     onGrantLocation: () -> Unit,
     onGrantContacts: () -> Unit,
-    @Suppress("UNUSED_PARAMETER") onGrantCall: () -> Unit = {},
+    onGrantCall: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onGrantHealthConnect: () -> Unit,
     onSheetFraction: (Float) -> Unit,
@@ -343,7 +344,9 @@ internal fun ConnectionsSheet(
     val contactsGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
     val locationGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val notifGranted = NotificationCatchUpStore.isAccessGranted(ctx)
+    val callGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+    val notifGranted = runCatching { NotificationCatchUpStore.isAccessGranted(ctx) }.getOrDefault(false)
+    val writeSettingsGranted = runCatching { Settings.System.canWrite(ctx) }.getOrDefault(false)
 
     var pendingDisclosure by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     pendingDisclosure?.let { (title, body, proceed) ->
@@ -374,10 +377,14 @@ internal fun ConnectionsSheet(
     val locDiscBody = stringResource(R.string.disclosure_location_body)
     val contactsDiscTitle = stringResource(R.string.disclosure_contacts_title)
     val contactsDiscBody = stringResource(R.string.disclosure_contacts_body)
+    val callDiscTitle = stringResource(R.string.disclosure_calling_title)
+    val callDiscBody = stringResource(R.string.disclosure_calling_body)
     val notifDiscTitle = stringResource(R.string.disclosure_notif_title)
     val notifDiscBody = stringResource(R.string.disclosure_notif_body)
     val healthDiscTitle = stringResource(R.string.disclosure_health_title)
     val healthDiscBody = stringResource(R.string.disclosure_health_body)
+    val brightDiscTitle = stringResource(R.string.disclosure_brightness_title)
+    val brightDiscBody = stringResource(R.string.disclosure_brightness_body)
 
     ModalBottomSheet(
         sheetState = sheetState,
@@ -427,6 +434,15 @@ internal fun ConnectionsSheet(
                 pendingDisclosure = Triple(contactsDiscTitle, contactsDiscBody, onGrantContacts)
             }
             ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_calling),
+                subtitle = stringResource(R.string.conn_perm_calling_sub),
+                granted = callGranted,
+                enabled = "calling" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("calling", it) }
+            ) {
+                pendingDisclosure = Triple(callDiscTitle, callDiscBody, onGrantCall)
+            }
+            ConnectionPermRow(
                 title = stringResource(R.string.conn_perm_notifications),
                 subtitle = stringResource(R.string.conn_perm_notifications_sub),
                 granted = notifGranted,
@@ -443,6 +459,20 @@ internal fun ConnectionsSheet(
                 onToggleEnabled = { onToggleConnectionEnabled("health", it) }
             ) {
                 pendingDisclosure = Triple(healthDiscTitle, healthDiscBody, onGrantHealthConnect)
+            }
+            ConnectionPermRow(
+                title = stringResource(R.string.conn_perm_brightness),
+                subtitle = stringResource(R.string.conn_perm_brightness_sub),
+                granted = writeSettingsGranted,
+                enabled = "brightness" !in disabledConnections,
+                onToggleEnabled = { onToggleConnectionEnabled("brightness", it) }
+            ) {
+                pendingDisclosure = Triple(brightDiscTitle, brightDiscBody) {
+                    val pkgIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                    val fallbackIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS)
+                    val target = if (pkgIntent.resolveActivity(ctx.packageManager) != null) pkgIntent else fallbackIntent
+                    ctx.startActivity(target)
+                }
             }
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, modifier = Modifier.padding(vertical = 4.dp))
@@ -617,8 +647,16 @@ internal fun ReleaseNotesSheet(
                                 if (bodyToRender.isNotBlank()) {
                                     RichResponseText(text = bodyToRender, textColor = onSurface)
                                 }
-                                TextButton(onClick = { onOpenUrl(rel.htmlUrl) }) {
-                                    Text(stringResource(R.string.btn_open_github_releases), color = palette.accent)
+                                if (AppEdition.allowInAppApkDownload && rel.apkUrl != null) {
+                                    TextButton(onClick = { onOpenUrl(rel.apkUrl) }) {
+                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(stringResource(R.string.btn_download_apk), color = palette.accent)
+                                    }
+                                } else {
+                                    TextButton(onClick = { onOpenUrl(rel.htmlUrl) }) {
+                                        Text(stringResource(R.string.btn_open_github_releases), color = palette.accent)
+                                    }
                                 }
                             }
                         }

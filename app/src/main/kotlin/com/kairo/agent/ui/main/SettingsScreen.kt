@@ -318,6 +318,12 @@ fun SettingsScreen(
         SettingsCategory.UPDATES_ABOUT -> stringResource(R.string.settings_cat_updates_about)
     }
 
+    LaunchedEffect(currentCategory) {
+        scrollBehavior.state.heightOffset = 0f
+    }
+
+    val isTopBarFloating = oneUi && scrollBehavior.state.collapsedFraction > 0.35f
+
     val predictiveBackModifier = Modifier
         .graphicsLayer {
             val scale = 1f - (backProgress * 0.08f)
@@ -338,15 +344,37 @@ fun SettingsScreen(
     ) {
         if (oneUi) {
             LargeTopAppBar(
-                title = { Text(topTitle) },
+                title = {
+                    Text(
+                        text = topTitle,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
                 navigationIcon = {
-                    IconButton(onClick = handleBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                    if (isTopBarFloating) {
+                        Surface(
+                            color = palette.surface.copy(alpha = 0.94f),
+                            shape = androidx.compose.foundation.shape.CircleShape,
+                            shadowElevation = 4.dp,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .size(40.dp)
+                                .oneUiSurfaceRim(20.dp)
+                        ) {
+                            IconButton(onClick = handleBack) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                            }
+                        }
+                    } else {
+                        IconButton(onClick = handleBack) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.back))
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = palette.bg,
-                    scrolledContainerColor = palette.bg,
+                    scrolledContainerColor = Color.Transparent,
                     navigationIconContentColor = onSurface,
                     titleContentColor = onSurface
                 ),
