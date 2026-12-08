@@ -24,6 +24,7 @@ import com.kairo.agent.engine.CompatibilityChecker
 import com.kairo.agent.engine.CompatibilityReport
 import com.kairo.agent.engine.GemmaAssistantEngine
 import com.kairo.agent.engine.ModelAvailability
+import com.kairo.agent.ui.components.extractThinkingFromResponse
 import com.kairo.agent.ui.components.isWarningKeySuppressed
 import com.kairo.agent.ui.components.toolConfirmationWarningKey
 import com.kairo.agent.update.GitHubReleaseNote
@@ -49,6 +50,8 @@ data class ConversationTurn(
     val responseImage: Bitmap? = null,
     val actionSummary: String? = null,
     val actionSuccess: Boolean = true,
+    val thinkingSteps: List<String> = emptyList(),
+    val thinkingText: String = "",
     val isStreaming: Boolean = false,
     val versions: List<String> = if (response.isNotEmpty()) listOf(response) else emptyList(),
     val selectedVersionIndex: Int = 0
@@ -687,7 +690,12 @@ class MainScreenViewModel(
                                 val updatedTurns = state.activeTurns.toMutableList()
                                 val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
                                 if (idx >= 0) {
-                                    updatedTurns[idx] = updatedTurns[idx].copy(response = event.text)
+                                    val extracted = extractThinkingFromResponse(event.text)
+                                    val prev = updatedTurns[idx]
+                                    updatedTurns[idx] = prev.copy(
+                                        response = extracted.visibleResponse,
+                                        thinkingText = extracted.thinkingText.ifBlank { prev.thinkingText }
+                                    )
                                 }
                                 state.copy(
                                     activeTurns = updatedTurns,
@@ -703,9 +711,17 @@ class MainScreenViewModel(
                                 val updatedTurns = state.activeTurns.toMutableList()
                                 val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
                                 if (idx >= 0) {
-                                    updatedTurns[idx] = updatedTurns[idx].copy(
-                                        actionSummary = "Running ${event.toolName.replace('_', ' ')}...",
-                                        actionSuccess = true
+                                    val prev = updatedTurns[idx]
+                                    val stepLabel = "Running ${event.toolName.replace('_', ' ')}…"
+                                    val nextSteps = if (prev.thinkingSteps.lastOrNull() == stepLabel) {
+                                        prev.thinkingSteps
+                                    } else {
+                                        prev.thinkingSteps + stepLabel
+                                    }
+                                    updatedTurns[idx] = prev.copy(
+                                        actionSummary = stepLabel,
+                                        actionSuccess = true,
+                                        thinkingSteps = nextSteps
                                     )
                                 }
                                 state.copy(activeTurns = updatedTurns)
@@ -716,9 +732,12 @@ class MainScreenViewModel(
                                 val updatedTurns = state.activeTurns.toMutableList()
                                 val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
                                 if (idx >= 0) {
-                                    updatedTurns[idx] = updatedTurns[idx].copy(
+                                    val prev = updatedTurns[idx]
+                                    val stepLabel = "${if (event.success) "✓" else "✕"} ${event.summary}"
+                                    updatedTurns[idx] = prev.copy(
                                         actionSummary = event.summary,
-                                        actionSuccess = event.success
+                                        actionSuccess = event.success,
+                                        thinkingSteps = prev.thinkingSteps + stepLabel
                                     )
                                 }
                                 state.copy(activeTurns = updatedTurns)
@@ -730,9 +749,12 @@ class MainScreenViewModel(
                                 val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
                                 if (idx >= 0) {
                                     val prevTurn = updatedTurns[idx]
-                                    val newVersions = (prevTurn.versions + event.finalText).distinct()
+                                    val extracted = extractThinkingFromResponse(event.finalText)
+                                    val finalVisible = extracted.visibleResponse.ifBlank { event.finalText }
+                                    val newVersions = (prevTurn.versions + finalVisible).distinct()
                                     updatedTurns[idx] = prevTurn.copy(
-                                        response = event.finalText,
+                                        response = finalVisible,
+                                        thinkingText = extracted.thinkingText.ifBlank { prevTurn.thinkingText },
                                         responseImage = event.attachedImage,
                                         actionSummary = event.actionSummary,
                                         actionSuccess = event.actionSuccess,

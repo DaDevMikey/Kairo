@@ -171,6 +171,8 @@ private fun DebugWorkbenchScreen(
         pkgInfo?.let { androidx.core.content.pm.PackageInfoCompat.getLongVersionCode(it) } ?: 0L
     }
     var pendingMap by remember(ctx) { mutableStateOf(PendingUpdateTracker.getPendingDownloads(ctx)) }
+    val settingsStore = remember(ctx) { AgentSettingsStore(ctx) }
+    var showDebugShortcut by remember(ctx) { mutableStateOf(settingsStore.load().showDebugShortcut) }
 
     // Plugin Sandbox state
     val addonPlugins = remember(allPlugins) { allPlugins.filter { it.category == PluginCategory.ADDON } }
@@ -232,6 +234,32 @@ private fun DebugWorkbenchScreen(
                         color = onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                            Text(
+                                text = "Show Debug shortcut in Settings",
+                                color = onSurface,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium
+                            )
+                            Text(
+                                text = "Pin a quick Debug Tools entry on the main Settings screen",
+                                color = onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                        Switch(
+                            checked = showDebugShortcut,
+                            onCheckedChange = { enabled ->
+                                showDebugShortcut = enabled
+                                settingsStore.save(settingsStore.load().copy(showDebugShortcut = enabled))
+                            }
+                        )
+                    }
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = { onTriggerMainDebugAction(MainActivity.DEBUG_ACTION_REPLAY_TOUR) },
