@@ -261,16 +261,7 @@ fun MainScreen(
     }
 
     val viewModel: MainScreenViewModel = viewModel {
-        val memoryStore = MemoryStore(context)
-        MainScreenViewModel(
-            chatHistoryStore = ChatHistoryStore(context),
-            memoryStore = memoryStore,
-            agentTools = AndroidAgentTools(context, memoryStore),
-            settingsStore = AgentSettingsStore(context),
-            compatibilityChecker = CompatibilityChecker(context),
-            updateChecker = UpdateChecker(context),
-            macroStore = MacroStore(context)
-        )
+        MainScreenViewModel.create(context)
     }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val wakeWordRunning by WakeWordService.isRunning.collectAsStateWithLifecycle()
@@ -1323,8 +1314,14 @@ private fun ChatHomeScaffold(
                     .systemBarsPadding()
                     .imePadding()
             ) {
+                val topBarFrost = state.activeTurns.isNotEmpty() && listState.canScrollBackward
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (topBarFrost) Modifier.background(palette.bg.copy(alpha = 0.88f)) else Modifier
+                        )
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
@@ -1601,6 +1598,35 @@ private fun ChatHomeScaffold(
                                     item(key = "chat_bottom_anchor") {
                                         Spacer(Modifier.height(4.dp))
                                     }
+                                }
+                                val edgeScrimBlur = if (listState.isScrollInProgress && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 2.dp else 0.dp
+                                if (listState.canScrollBackward) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(18.dp)
+                                            .align(Alignment.TopCenter)
+                                            .blur(edgeScrimBlur)
+                                            .background(
+                                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                    listOf(palette.bg.copy(alpha = 0.92f), Color.Transparent)
+                                                )
+                                            )
+                                    )
+                                }
+                                if (listState.canScrollForward) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(20.dp)
+                                            .align(Alignment.BottomCenter)
+                                            .blur(edgeScrimBlur)
+                                            .background(
+                                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                                    listOf(Color.Transparent, palette.bg.copy(alpha = 0.92f))
+                                                )
+                                            )
+                                    )
                                 }
                                 androidx.compose.animation.AnimatedVisibility(
                                     visible = showJumpToBottom,
