@@ -108,11 +108,32 @@ internal object ShellRunner {
         "/system/bin/su",
         "/system/xbin/su",
         "/sbin/su",
-        "/su/bin/su"
+        "/su/bin/su",
+        "/debug_ramdisk/su",
+        "/vendor/bin/su",
+        "/data/adb/ksu/bin/su",
+        "/data/adb/ap/bin/su",
+        "/data/adb/magisk/su"
     )
 
-    fun hasSuBinary(suPaths: List<String> = SU_CANDIDATES): Boolean =
-        suPaths.any { File(it).let { f -> f.exists() && f.canExecute() } }
+    fun isDirectRootUid(): Boolean = runCatching { android.os.Process.myUid() == 0 }.getOrDefault(false)
+
+    fun hasSuBinary(suPaths: List<String> = SU_CANDIDATES): Boolean {
+        if (isDirectRootUid()) return true
+        if (suPaths.any { File(it).let { f -> f.exists() && f.canExecute() } }) return true
+        val pathEnv = System.getenv("PATH").orEmpty()
+        if (pathEnv.split(':').any { dir -> dir.isNotBlank() && File(dir, "su").let { f -> f.exists() && f.canExecute() } }) {
+            return true
+        }
+        return runCatching {
+            val probe = BoundedProcessExecutor.run(
+                command = listOf("su", "-c", "id"),
+                label = "Probe su",
+                timeoutMs = 1_500L
+            )
+            probe.success && probe.output.contains("uid=0")
+        }.getOrDefault(false)
+    }
 
     fun run(
         command: String,
@@ -124,15 +145,27 @@ internal object ShellRunner {
         if (clean.isEmpty()) {
             return ProcessExecutionResult(false, "Empty shell command", "No shell command provided.")
         }
-        val useSu = when (preferRoot) {
-            true -> hasSuBinary(suPaths)
-            false -> false
-            null -> hasSuBinary(suPaths)
+        val wantPrivileged = preferRoot != false
+        if (wantPrivileged && isDirectRootUid()) {
+            return BoundedProcessExecutor.run(
+                command = listOf("sh", "-c", clean),
+                label = "Ran uid0 shell command",
+                timeoutMs = timeoutMs
+            )
         }
-        val binary = if (useSu) "su" else "sh"
+        if (wantPrivileged && hasSuBinary(suPaths)) {
+            return BoundedProcessExecutor.run(
+                command = listOf("su", "-c", clean),
+                label = "Ran su command",
+                timeoutMs = timeoutMs
+            )
+        }
+        if (wantPrivileged && ShizukuBridge.isReady()) {
+            return ShizukuBridge.runCommand(clean, timeoutMs = timeoutMs)
+        }
         return BoundedProcessExecutor.run(
-            command = listOf(binary, "-c", clean),
-            label = "Ran $binary command",
+            command = listOf("sh", "-c", clean),
+            label = "Ran sh command",
             timeoutMs = timeoutMs
         )
     }

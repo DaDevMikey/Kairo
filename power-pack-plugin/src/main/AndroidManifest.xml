@@ -13,6 +13,7 @@
         <package android:name="com.kairo.agent" />
         <package android:name="com.kairo.agent.play" />
         <package android:name="com.kairo.agent.lite" />
+        <package android:name="moe.shizuku.privileged.api" />
     </queries>
 
     <application
@@ -32,6 +33,14 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
+
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_THROUGH_SHIZUKU" />
 
         <activity
             android:name=".PowerPackActivity"

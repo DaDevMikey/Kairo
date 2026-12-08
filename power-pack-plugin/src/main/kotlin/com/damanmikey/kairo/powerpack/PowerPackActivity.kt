@@ -88,6 +88,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import rikka.shizuku.Shizuku
 import java.io.File
 
 private val OneUiBg = Color(0xFF010102)
@@ -164,8 +165,10 @@ private fun PowerPackScreen(versionName: String) {
 
     var canWriteSettings by remember { mutableStateOf(Settings.System.canWrite(context)) }
     var accessibilityEnabled by remember { mutableStateOf(PowerAccessibilityService.isEnabled(context)) }
+    var shizukuStatus by remember { mutableStateOf(ShizukuBridge.status()) }
     var kairoPackage by remember { mutableStateOf(findInstalledKairoPackage(context)) }
     var hasSu by remember { mutableStateOf<Boolean?>(null) }
+    var isDirectUid0 by remember { mutableStateOf(ShellRunner.isDirectRootUid()) }
     var pythonPath by remember { mutableStateOf<String?>(null) }
     var runtimeChecked by remember { mutableStateOf(false) }
 
@@ -181,6 +184,8 @@ private fun PowerPackScreen(versionName: String) {
     fun refreshSystemStates() {
         canWriteSettings = Settings.System.canWrite(context)
         accessibilityEnabled = PowerAccessibilityService.isEnabled(context)
+        shizukuStatus = ShizukuBridge.status()
+        isDirectUid0 = ShellRunner.isDirectRootUid()
         kairoPackage = findInstalledKairoPackage(context)
     }
 
@@ -190,8 +195,25 @@ private fun PowerPackScreen(versionName: String) {
                 refreshSystemStates()
             }
         }
+        val permListener = Shizuku.OnRequestPermissionResultListener { _, _ ->
+            mainHandler.post { refreshSystemStates() }
+        }
+        val binderListener = Shizuku.OnBinderReceivedListener {
+            mainHandler.post { refreshSystemStates() }
+        }
+        val binderDeadListener = Shizuku.OnBinderDeadListener {
+            mainHandler.post { refreshSystemStates() }
+        }
+        Shizuku.addRequestPermissionResultListener(permListener)
+        Shizuku.addBinderReceivedListener(binderListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            Shizuku.removeRequestPermissionResultListener(permListener)
+            Shizuku.removeBinderReceivedListener(binderListener)
+            Shizuku.removeBinderDeadListener(binderDeadListener)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -476,6 +498,41 @@ private fun PowerPackScreen(versionName: String) {
                         }
                     )
 
+                    PermissionToggleTile(
+                        icon = Icons.Default.Bolt,
+                        title = "Shizuku Privileged Shell",
+                        subtitle = when (shizukuStatus) {
+                            ShizukuStatus.READY -> "Connected (UID ${ShizukuBridge.getUid() ?: "?"}) — backs elevated power_shell."
+                            ShizukuStatus.NEEDS_PERMISSION -> "Shizuku running — tap to grant Power Pack permission."
+                            ShizukuStatus.UNAVAILABLE -> "Shizuku not running — start Shizuku or tap to open app."
+                        },
+                        checked = shizukuStatus == ShizukuStatus.READY,
+                        statusLabel = when (shizukuStatus) {
+                            ShizukuStatus.READY -> "Ready"
+                            ShizukuStatus.NEEDS_PERMISSION -> "Grant"
+                            ShizukuStatus.UNAVAILABLE -> "Off"
+                        },
+                        statusColor = when (shizukuStatus) {
+                            ShizukuStatus.READY -> OneUiSuccess
+                            ShizukuStatus.NEEDS_PERMISSION -> OneUiWarning
+                            ShizukuStatus.UNAVAILABLE -> OneUiTextSecondary
+                        },
+                        onAction = {
+                            when (shizukuStatus) {
+                                ShizukuStatus.NEEDS_PERMISSION -> ShizukuBridge.requestPermission()
+                                ShizukuStatus.UNAVAILABLE -> {
+                                    val launch = context.packageManager.getLaunchIntentForPackage("moe.shizuku.privileged.api")
+                                    if (launch != null) {
+                                        runCatching { context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                                    } else {
+                                        openExternalUrl("https://shizuku.rikka.app/")
+                                    }
+                                }
+                                ShizukuStatus.READY -> refreshSystemStates()
+                            }
+                        }
+                    )
+
                     Surface(
                         color = OneUiSurfaceInner,
                         shape = RoundedCornerShape(16.dp),
@@ -504,7 +561,13 @@ private fun PowerPackScreen(versionName: String) {
                                 val runtimeSummary = if (!runtimeChecked) {
                                     "Checking shell & native python3 availability…"
                                 } else {
-                                    val shellText = if (hasSu == true) "su (root) + sh" else "sh (standard)"
+                                    val shellText = when {
+                                        isDirectUid0 -> "uid 0 (direct root) + sh"
+                                        hasSu == true && shizukuStatus == ShizukuStatus.READY -> "su (root) + Shizuku + sh"
+                                        hasSu == true -> "su (root) + sh"
+                                        shizukuStatus == ShizukuStatus.READY -> "Shizuku + sh"
+                                        else -> "sh (standard)"
+                                    }
                                     val pyText = pythonPath ?: "not detected (install Termux/python3)"
                                     "Shell: $shellText\nPython 3: $pyText"
                                 }
