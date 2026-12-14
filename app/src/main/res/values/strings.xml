@@ -452,7 +452,7 @@
     <string name="easter_on_device">All thoughts stay on-device ✦</string>
     <string name="easter_toast">✦ Kairo Engine • On-Device • Built by DaManMikey</string>
     <string name="speech_unavailable_toast">Speech recognition unavailable</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- Smooth precalculated-speed blur reveal &amp; letter-for-letter typing haptics\n- Collapsible Thinking &amp; Steps dropdown for tool calls and reasoning\n- Floating One UI top bar buttons on scroll across Chat and Settings\n- Fixed Memory &amp; Connections sheets in Settings, Google Play alarm queries, and Power Pack uid 0 + Shizuku support</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- App Icon Variations: Auto seasonal switching plus Material You, Dutch Flag (Royal Orange logo), Gold, Christmas, New Year, Halloween &amp; Dutch-only Sinterklaas\n- Live icon previews, restart confirmation &amp; optional in-app sparkle and aurora adaptation\n- Seasonal &amp; holiday effects: Winter snow overlay (separately toggleable), King\'s Day confetti, Sinterklaas treats, New Year fireworks &amp; Halloween home pumpkins, bats &amp; ghosts\n- Complete localization across all 5 built-in languages &amp; proudly made in the Netherlands</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Welcome to Kairo</string>
@@ -661,5 +661,5 @@
     <string name="app_icon_adapt_title">Adapt in-app Kairo icon</string>
     <string name="app_icon_adapt_sub">Match the home and chat sparkle colors to the selected app icon</string>
     <string name="christmas_snow_title">Winter snow overlay</string>
-    <string name="christmas_snow_sub">Show falling snow throughout the winter months when the Christmas icon is active</string>
+    <string name="christmas_snow_sub">Show falling snow throughout the winter months regardless of your selected icon</string>
 </resources>

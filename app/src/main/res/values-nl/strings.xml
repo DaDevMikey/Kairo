@@ -413,7 +413,7 @@
     <string name="easter_on_device">Alle gedachten blijven op je toestel ✦</string>
     <string name="easter_toast">✦ Kairo Engine • Op toestel • Door DaManMikey</string>
     <string name="speech_unavailable_toast">Spraakherkenning niet beschikbaar</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- Vloeiende blur-reveal animatie &amp; letter-voor-letter haptische feedback\n- Uitklapbaar ‘Denken &amp; stappen’-menu voor toolstappen en redenering\n- Zwevende One UI-knoppen bij scrollen in Chat en Instellingen\n- Geheugen &amp; Verbindingen in Instellingen opgelost, wekker-queries voor Google Play en Power Pack uid 0 + Shizuku</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- App-icoonvariaties: Automatisch seizoenswissel plus Material You, Nederlandse vlag (Oranje-logo), Goud, Kerst, Oud &amp; Nieuw, Halloween &amp; Sinterklaas\n- Live voorbeelden van iconen, herstartmelding &amp; optionele aanpassing van de in-app ster en achtergrond\n- Seizoens- en feestdageffecten: Wintersneeuw (apart aan/uit te zetten), Koningsdag-confetti, Sinterklaas-strooigoed, Nieuwjaarsvuurwerk &amp; Halloween-pompoenen, vleermuizen en spoken\n- Volledige vertaling in alle 5 ingebouwde talen &amp; met trots gemaakt in Nederland</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Welkom bij Kairo</string>
@@ -622,5 +622,5 @@
     <string name="app_icon_adapt_title">Kairo-icoon in app aanpassen</string>
     <string name="app_icon_adapt_sub">Pas de kleuren van het start- en chat-icoon aan op het gekozen app-icoon</string>
     <string name="christmas_snow_title">Sneeuw-overlay in de winter</string>
-    <string name="christmas_snow_sub">Toon vallende sneeuw tijdens de wintermaanden wanneer het kersticoon actief is</string>
+    <string name="christmas_snow_sub">Toon vallende sneeuw tijdens de wintermaanden, ongeacht welk icoon is gekozen</string>
 </resources>

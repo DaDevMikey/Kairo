@@ -413,7 +413,7 @@
     <string name="easter_on_device">所有思考只留在本地 ✦</string>
     <string name="easter_toast">✦ Kairo 引擎 • 本地运行 • 作者 DaManMikey</string>
     <string name="speech_unavailable_toast">语音识别不可用</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- 流畅的预设速率模糊渐显动画与逐字触觉反馈\n- 可折叠的“思考与步骤”下拉菜单，展示工具调用与推理过程\n- 聊天与设置滚动时的悬浮 One UI 顶部按钮\n- 修复设置中的记忆与连接弹窗、Google Play 闹钟权限查询以及 Power Pack 的 uid 0 与 Shizuku 支持</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- 应用图标样式：支持季节自动切换，以及 Material You、荷兰国旗（皇家橙色徽标）、金色、圣诞、新年、万圣节与圣尼古拉斯节\n- 实时图标预览、重启提示以及可选的应用内星芒与极光背景适配\n- 季节与节日特效：冬季飘雪覆盖层（可单独开关）、国王节彩带、圣尼古拉斯节糖果礼盒、新年烟花及万圣节主页南瓜、蝙蝠与幽灵\n- 完成全部 5 种内置语言的界面本地化</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">欢迎使用 Kairo</string>
@@ -622,5 +622,5 @@
     <string name="app_icon_adapt_title">同步适配应用内图标</string>
     <string name="app_icon_adapt_sub">让主页和聊天中的 Kairo 星芒颜色与所选应用图标一致</string>
     <string name="christmas_snow_title">冬季飘雪效果</string>
-    <string name="christmas_snow_sub">当圣诞图标启用时，在整个冬季月份显示飘雪覆盖层</string>
+    <string name="christmas_snow_sub">无论选择哪个图标，都在整个冬季月份显示飘雪覆盖层</string>
 </resources>

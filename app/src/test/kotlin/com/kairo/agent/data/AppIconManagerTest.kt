@@ -58,7 +58,7 @@ class AppIconManagerTest {
     }
 
     @Test
-    fun `manual override bypasses seasonal auto logic`() {
+    fun `manual override bypasses seasonal auto logic except dutch-only sinterklaas`() {
         assertEquals(
             AppIconMode.DUTCH_FLAG,
             AppIconManager.resolveEffectiveVariant(AppIconMode.DUTCH_FLAG, 12, 25, "en", "en")
@@ -67,57 +67,97 @@ class AppIconManagerTest {
             AppIconMode.MATERIAL_YOU,
             AppIconManager.resolveEffectiveVariant(AppIconMode.MATERIAL_YOU, 10, 31, "nl", "nl")
         )
+        assertEquals(
+            AppIconMode.SINTERKLAAS,
+            AppIconManager.resolveEffectiveVariant(AppIconMode.SINTERKLAAS, 6, 1, "nl", "en")
+        )
+        assertEquals(
+            AppIconMode.DEFAULT,
+            AppIconManager.resolveEffectiveVariant(AppIconMode.SINTERKLAAS, 6, 1, "en", "en")
+        )
     }
 
     @Test
-    fun `special date easter eggs trigger only for matching icon and date`() {
+    fun `automatic icon covers all seasonal dates and falls back to default`() {
+        // Outside all seasonal windows
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 4, 27, "nl", "nl"))
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 7, 15, "en", "en"))
+        // Halloween Oct 31
+        assertEquals(AppIconMode.HALLOWEEN, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 10, 31, "en", "en"))
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 10, 30, "en", "en"))
+        // Sinterklaas Nov 15 - Dec 5 (Dutch only)
+        assertEquals(AppIconMode.SINTERKLAAS, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 11, 15, "nl", "en"))
+        assertEquals(AppIconMode.SINTERKLAAS, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 12, 5, "nl", "en"))
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 12, 6, "nl", "en"))
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 11, 20, "en", "en"))
+        // Christmas Dec 15 - Dec 26
+        assertEquals(AppIconMode.CHRISTMAS, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 12, 15, "en", "en"))
+        assertEquals(AppIconMode.CHRISTMAS, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 12, 26, "nl", "nl"))
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 12, 27, "en", "en"))
+        // New Year Dec 31 - Jan 1
+        assertEquals(AppIconMode.NEW_YEAR, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 12, 31, "en", "en"))
+        assertEquals(AppIconMode.NEW_YEAR, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 1, 1, "en", "en"))
+        assertEquals(AppIconMode.DEFAULT, AppIconManager.resolveEffectiveVariant(AppIconMode.AUTO, 1, 2, "en", "en"))
+    }
+
+    @Test
+    fun `seasonal easter eggs trigger by date and season regardless of icon`() {
+        // King's Day (April 27)
         assertEquals(
             IconEasterEgg.KINGS_DAY_CONFETTI,
-            AppIconManager.resolveEasterEgg(AppIconMode.DUTCH_FLAG, 4, 27, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(4, 27, "en", "en", christmasSnowEnabled = true)
         )
         assertEquals(
             IconEasterEgg.NONE,
-            AppIconManager.resolveEasterEgg(AppIconMode.DUTCH_FLAG, 4, 28, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(4, 28, "nl", "nl", christmasSnowEnabled = true)
         )
+        // Sinterklaas (Dec 5, Dutch only) -> non-Dutch falls through to winter snow
         assertEquals(
             IconEasterEgg.SINTERKLAAS_TREATS,
-            AppIconManager.resolveEasterEgg(AppIconMode.SINTERKLAAS, 12, 5, christmasSnowEnabled = true)
-        )
-        assertEquals(
-            IconEasterEgg.NONE,
-            AppIconManager.resolveEasterEgg(AppIconMode.SINTERKLAAS, 12, 4, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(12, 5, "nl", "en", christmasSnowEnabled = true)
         )
         assertEquals(
             IconEasterEgg.CHRISTMAS_SNOW,
-            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 12, 14, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(12, 5, "en", "en", christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(12, 5, "en", "en", christmasSnowEnabled = false)
+        )
+        // Winter snow (Dec, Jan, Feb) when enabled, NONE when toggled off
+        assertEquals(
+            IconEasterEgg.CHRISTMAS_SNOW,
+            AppIconManager.resolveEasterEgg(12, 14, "en", "en", christmasSnowEnabled = true)
         )
         assertEquals(
             IconEasterEgg.CHRISTMAS_SNOW,
-            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 1, 20, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(1, 20, "nl", "nl", christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.CHRISTMAS_SNOW,
+            AppIconManager.resolveEasterEgg(2, 28, "en", "en", christmasSnowEnabled = true)
         )
         assertEquals(
             IconEasterEgg.NONE,
-            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 12, 14, christmasSnowEnabled = false)
+            AppIconManager.resolveEasterEgg(12, 14, "en", "en", christmasSnowEnabled = false)
         )
         assertEquals(
             IconEasterEgg.NONE,
-            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 7, 15, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(7, 15, "en", "en", christmasSnowEnabled = true)
         )
+        // New Year (Jan 1) takes priority over winter snow
         assertEquals(
             IconEasterEgg.NEW_YEAR_FIREWORKS,
-            AppIconManager.resolveEasterEgg(AppIconMode.NEW_YEAR, 1, 1, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(1, 1, "en", "en", christmasSnowEnabled = true)
         )
         assertEquals(
-            IconEasterEgg.NONE,
-            AppIconManager.resolveEasterEgg(AppIconMode.NEW_YEAR, 12, 31, christmasSnowEnabled = true)
+            IconEasterEgg.CHRISTMAS_SNOW,
+            AppIconManager.resolveEasterEgg(12, 31, "en", "en", christmasSnowEnabled = true)
         )
+        // Halloween (Oct 31)
         assertEquals(
             IconEasterEgg.HALLOWEEN_SPOOKY,
-            AppIconManager.resolveEasterEgg(AppIconMode.HALLOWEEN, 10, 31, christmasSnowEnabled = true)
-        )
-        assertEquals(
-            IconEasterEgg.NONE,
-            AppIconManager.resolveEasterEgg(AppIconMode.GOLD, 12, 25, christmasSnowEnabled = true)
+            AppIconManager.resolveEasterEgg(10, 31, "en", "en", christmasSnowEnabled = true)
         )
     }
 }
