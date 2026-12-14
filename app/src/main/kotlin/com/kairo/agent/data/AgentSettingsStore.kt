@@ -48,7 +48,10 @@ data class AgentSettings(
     val autoDismissExternalWarnings: Boolean = false,
     val appIconMode: AppIconMode = AppIconMode.AUTO,
     val adaptInAppIcon: Boolean = false,
-    val christmasSnowOverlay: Boolean = true
+    val christmasSnowOverlay: Boolean = true,
+    val debugEasterEggOverride: String = "",
+    val debugDateMonth: Int = 0,
+    val debugDateDay: Int = 0
 )
 
 /**
@@ -99,7 +102,10 @@ class AgentSettingsStore(context: Context) {
         autoDismissExternalWarnings = prefs.getBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, false),
         appIconMode = AppIconMode.fromStorageKey(prefs.getString(KEY_APP_ICON_MODE, AppIconMode.AUTO.storageKey)),
         adaptInAppIcon = prefs.getBoolean(KEY_ADAPT_IN_APP_ICON, false),
-        christmasSnowOverlay = prefs.getBoolean(KEY_CHRISTMAS_SNOW_OVERLAY, true)
+        christmasSnowOverlay = prefs.getBoolean(KEY_CHRISTMAS_SNOW_OVERLAY, true),
+        debugEasterEggOverride = prefs.getString(KEY_DEBUG_EASTER_EGG_OVERRIDE, "") ?: "",
+        debugDateMonth = prefs.getInt(KEY_DEBUG_DATE_MONTH, 0),
+        debugDateDay = prefs.getInt(KEY_DEBUG_DATE_DAY, 0)
     )
 
     fun save(settings: AgentSettings) {
@@ -135,6 +141,9 @@ class AgentSettingsStore(context: Context) {
             .putString(KEY_APP_ICON_MODE, settings.appIconMode.storageKey)
             .putBoolean(KEY_ADAPT_IN_APP_ICON, settings.adaptInAppIcon)
             .putBoolean(KEY_CHRISTMAS_SNOW_OVERLAY, settings.christmasSnowOverlay)
+            .putString(KEY_DEBUG_EASTER_EGG_OVERRIDE, settings.debugEasterEggOverride)
+            .putInt(KEY_DEBUG_DATE_MONTH, settings.debugDateMonth)
+            .putInt(KEY_DEBUG_DATE_DAY, settings.debugDateDay)
             .apply()
     }
 
@@ -174,5 +183,8 @@ class AgentSettingsStore(context: Context) {
         const val KEY_APP_ICON_MODE = "app_icon_mode"
         const val KEY_ADAPT_IN_APP_ICON = "adapt_in_app_icon"
         const val KEY_CHRISTMAS_SNOW_OVERLAY = "christmas_snow_overlay"
+        const val KEY_DEBUG_EASTER_EGG_OVERRIDE = "debug_easter_egg_override"
+        const val KEY_DEBUG_DATE_MONTH = "debug_date_month"
+        const val KEY_DEBUG_DATE_DAY = "debug_date_day"
     }
 }

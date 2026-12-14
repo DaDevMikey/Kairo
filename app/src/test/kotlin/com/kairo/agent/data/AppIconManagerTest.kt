@@ -160,4 +160,21 @@ class AppIconManagerTest {
             AppIconManager.resolveEasterEgg(10, 31, "en", "en", christmasSnowEnabled = true)
         )
     }
+
+    @Test
+    fun `debug date simulator and effect override control currentEffectiveVariant and currentEasterEgg`() {
+        val halloweenSim = AgentSettings(
+            appIconMode = AppIconMode.AUTO,
+            debugDateMonth = 10,
+            debugDateDay = 31
+        )
+        assertEquals(AppIconMode.HALLOWEEN, AppIconManager.currentEffectiveVariant(halloweenSim))
+        assertEquals(IconEasterEgg.HALLOWEEN_SPOOKY, AppIconManager.currentEasterEgg(halloweenSim))
+
+        val forcedOff = halloweenSim.copy(debugEasterEggOverride = "NONE")
+        assertEquals(IconEasterEgg.NONE, AppIconManager.currentEasterEgg(forcedOff))
+
+        val forcedFireworks = halloweenSim.copy(debugEasterEggOverride = IconEasterEgg.NEW_YEAR_FIREWORKS.name)
+        assertEquals(IconEasterEgg.NEW_YEAR_FIREWORKS, AppIconManager.currentEasterEgg(forcedFireworks))
+    }
 }

@@ -88,7 +88,14 @@ fun GemmATheme(
     androidx.compose.runtime.DisposableEffect(context) {
         val prefs = context.applicationContext.getSharedPreferences("kairo_settings", android.content.Context.MODE_PRIVATE)
         val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == "app_icon_mode" || key == "adapt_in_app_icon" || key == "app_language") {
+            if (key == "app_icon_mode" ||
+                key == "adapt_in_app_icon" ||
+                key == "app_language" ||
+                key == "christmas_snow_overlay" ||
+                key == "debug_easter_egg_override" ||
+                key == "debug_date_month" ||
+                key == "debug_date_day"
+            ) {
                 iconPrefsTick++
             }
         }
@@ -150,7 +157,13 @@ fun GemmATheme(
         KairoPalette()
     }
 
-    val effectiveIconVariant = remember(iconSettings.adaptInAppIcon, iconSettings.appIconMode, iconSettings.appLanguage) {
+    val effectiveIconVariant = remember(
+        iconSettings.adaptInAppIcon,
+        iconSettings.appIconMode,
+        iconSettings.appLanguage,
+        iconSettings.debugDateMonth,
+        iconSettings.debugDateDay
+    ) {
         if (!iconSettings.adaptInAppIcon) {
             null
         } else {
@@ -170,7 +183,10 @@ fun GemmATheme(
 
     val activeEasterEgg = remember(
         iconSettings.appLanguage,
-        iconSettings.christmasSnowOverlay
+        iconSettings.christmasSnowOverlay,
+        iconSettings.debugEasterEggOverride,
+        iconSettings.debugDateMonth,
+        iconSettings.debugDateDay
     ) {
         com.kairo.agent.data.AppIconManager.currentEasterEgg(iconSettings)
     }
