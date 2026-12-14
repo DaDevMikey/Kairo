@@ -47,7 +47,8 @@ data class AgentSettings(
     val showDebugShortcut: Boolean = false,
     val autoDismissExternalWarnings: Boolean = false,
     val appIconMode: AppIconMode = AppIconMode.AUTO,
-    val adaptInAppIcon: Boolean = false
+    val adaptInAppIcon: Boolean = false,
+    val christmasSnowOverlay: Boolean = true
 )
 
 /**
@@ -97,7 +98,8 @@ class AgentSettingsStore(context: Context) {
         showDebugShortcut = prefs.getBoolean(KEY_SHOW_DEBUG_SHORTCUT, false),
         autoDismissExternalWarnings = prefs.getBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, false),
         appIconMode = AppIconMode.fromStorageKey(prefs.getString(KEY_APP_ICON_MODE, AppIconMode.AUTO.storageKey)),
-        adaptInAppIcon = prefs.getBoolean(KEY_ADAPT_IN_APP_ICON, false)
+        adaptInAppIcon = prefs.getBoolean(KEY_ADAPT_IN_APP_ICON, false),
+        christmasSnowOverlay = prefs.getBoolean(KEY_CHRISTMAS_SNOW_OVERLAY, true)
     )
 
     fun save(settings: AgentSettings) {
@@ -132,6 +134,7 @@ class AgentSettingsStore(context: Context) {
             .putBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, settings.autoDismissExternalWarnings)
             .putString(KEY_APP_ICON_MODE, settings.appIconMode.storageKey)
             .putBoolean(KEY_ADAPT_IN_APP_ICON, settings.adaptInAppIcon)
+            .putBoolean(KEY_CHRISTMAS_SNOW_OVERLAY, settings.christmasSnowOverlay)
             .apply()
     }
 
@@ -170,5 +173,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_AUTO_DISMISS_EXT_WARNINGS = "auto_dismiss_external_warnings"
         const val KEY_APP_ICON_MODE = "app_icon_mode"
         const val KEY_ADAPT_IN_APP_ICON = "adapt_in_app_icon"
+        const val KEY_CHRISTMAS_SNOW_OVERLAY = "christmas_snow_overlay"
     }
 }

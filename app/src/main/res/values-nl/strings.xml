@@ -89,7 +89,7 @@
     <string name="check_updates_startup_sub">Controleer automatisch op GitHub op nieuwe releases als Kairo opent</string>
     <string name="rerun_setup">Setup-wizard opnieuw uitvoeren</string>
     <string name="plugins_section_title">Plug-ins &amp; Extensies</string>
-    <string name="plugins_empty">Geen losse Kairo-plug-ins geïnstalleerd. Installeer een thema-, taal- of add-onextensie om Kairo uit te breiden.</string>
+    <string name="plugins_empty">Geen standalone Kairo-plug-in APK\'s geïnstalleerd. Installeer een thema-, taal- of tool-plug-in APK om Kairo uit te breiden.</string>
     <string name="plugin_use_lang_title">%1$s nu gebruiken?</string>
     <string name="plugin_use_lang_body">Wil je Kairo\'s UI en AI-antwoordtaal nu wisselen naar %1$s?</string>
     <string name="plugin_use_now">Nu gebruiken</string>
@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">Ongelezen berichten samenvatten</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Stappen, hartslag, slaap, afstand, calorieën &amp; workouts</string>
-    <string name="conn_perm_brightness">Schermhelderheid</string>
-    <string name="conn_perm_brightness_sub">Schermhelderheid aanpassen</string>
+    <string name="conn_perm_brightness">Systeembediening</string>
+    <string name="conn_perm_brightness_sub">Systeeminstellingen &amp; helderheid aanpassen</string>
     <string name="connected_apps_title">Verbonden Apps &amp; Acties</string>
     <string name="connected_apps_body">• Gesplitst scherm (twee apps naast elkaar)\n• Spotify &amp; systeemmediabesturing\n• WhatsApp, sms, telefoon &amp; e-mail\n• Maps, omgeving &amp; YouTube\n• Alarm, timer, agenda &amp; Play Store\n• Widgets op startscherm &amp; coverscreen</string>
     <string name="disclosure_mic_title">Microfoontoegang</string>
@@ -459,7 +459,7 @@
     <string name="settings_state_on">Aan</string>
     <string name="settings_state_off">Uit</string>
     <string name="settings_cat_plugins_sub">%1$d geïnstalleerd (%2$d actief)</string>
-    <string name="settings_cat_plugins_none">Thema\'s, taalpakketten &amp; add-ons</string>
+    <string name="settings_cat_plugins_none">Thema\'s, taalpakketten &amp; add-on APK\'s</string>
     <string name="settings_cat_updates_sub">v%1$s • Software-updates, changelog &amp; info</string>
     <string name="settings_privacy_local_card_title">Privéopslag op apparaat</string>
     <string name="settings_privacy_local_card_body">Opgeslagen chats, herinneringen en API-sleutels blijven lokaal op je apparaat en worden uitgesloten van cloudback-ups.</string>
@@ -486,7 +486,7 @@
     <string name="doc_terms_title">Gebruiksvoorwaarden</string>
     <string name="doc_view_online">Online bekijken</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. Standaard lokaal op je apparaat\n- **On-device AI:** Tekstprompts, spraak, foto\'s en schermcontext worden lokaal verwerkt via Android AICore (Gemma 4) of je eigen lokale server.\n- **Geen trackers:** Kairo bevat geen analyses, geen advertenties en stuurt niets naar ontwikkelaarsservers.\n- **Spraak &amp; Scherm:** Spraakherkenning gebruikt Android-systeemdiensten zonder audiobestanden op te slaan; schermcaptures blijven vluchtig in RAM.\n\n## 2. Privéopslag op toestel\n- **Lokale bestanden:** Chats, opgeslagen herinneringen, schermfragmenten (7 dagen) en instellingen blijven in privéopslag.\n- **Uitgesloten van cloudback-up:** Back-upregels blokkeren cloudback-ups van chats, herinneringen en API-sleutels.\n\n## 3. Optionele netwerkverbindingen\n- Machtigingen (Microfoon, Locatie, Contacten, Bellen, Meldingen, Health Connect) draaien alleen op jouw verzoek.\n- Uitgaand internetverkeer (Updates, Webzoekopdrachten, Weer, externe MCP, externe links of opt-in Cloud-AI) vraagt altijd eerst bevestiging.</string>
-    <string name="doc_terms_markdown" formatted="false">## Kairo Gebruiksvoorwaarden\n\nDoor **Kairo** (door **DaManMikey**) te gebruiken, ga je akkoord met het volgende:\n\n1. **Lokale AI-uitvoer:** Lokale modellen kunnen fouten maken; controleer belangrijke feiten, opdrachten en code voor gebruik.\n2. **Apparaatacties &amp; Extensies:** Acties op je telefoon (bellen, berichten, wekkers of optionele extensies) vallen onder jouw eigen verantwoordelijkheid en bevestiging.\n3. **Companion-plug-ins:** Controleer plug-ins van derden voordat je ze activeert. Officiële gesigneerde plug-ins worden duidelijk gemarkeerd.\n4. **Open-source licentie:** Aangeboden onder de **MIT-licentie**, zonder garantie. Bevat One UI-aanpassingen geïnspireerd op ThatJoshGuy (Twidget / oneui-icons) en tribalfs (oneui-design).\n5. **Nul gegevensverzameling:** Kairo verzamelt of verkoopt geen persoonlijke gegevens.</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo Gebruiksvoorwaarden\n\nDoor **Kairo** (door **DaManMikey**) te gebruiken, ga je akkoord met het volgende:\n\n1. **Lokale AI-uitvoer:** Lokale modellen kunnen fouten maken; controleer belangrijke feiten, opdrachten en code voor gebruik.\n2. **Apparaatacties &amp; Automatisering:** Acties op je telefoon (bellen, berichten, wekkers, Power Mode, Toegankelijkheid of LAN Web Remote) vallen onder jouw eigen verantwoordelijkheid en bevestiging.\n3. **Plug-ins (APK):** Controleer plug-ins van derden voordat je ze activeert. Officiële gesigneerde plug-ins worden duidelijk gemarkeerd.\n4. **Open-source licentie:** Aangeboden onder de **MIT-licentie**, zonder garantie. Bevat One UI-aanpassingen geïnspireerd op ThatJoshGuy en tribalfs.\n5. **Nul gegevensverzameling:** Kairo verzamelt of verkoopt geen persoonlijke gegevens.</string>
     <string name="start_chatting">Begin met chatten</string>
     <string name="update_manual_privacy_title">Privacyvriendelijke handmatige controle</string>
     <string name="update_manual_privacy_body">Kairo maakt pas verbinding wanneer jij dat kiest. Tik hieronder om GitHub (api.github.com) te controleren op updates.</string>
@@ -621,4 +621,6 @@
     <string name="ok_btn">OK</string>
     <string name="app_icon_adapt_title">Kairo-icoon in app aanpassen</string>
     <string name="app_icon_adapt_sub">Pas de kleuren van het start- en chat-icoon aan op het gekozen app-icoon</string>
+    <string name="christmas_snow_title">Sneeuw-overlay in de winter</string>
+    <string name="christmas_snow_sub">Toon vallende sneeuw tijdens de wintermaanden wanneer het kersticoon actief is</string>
 </resources>

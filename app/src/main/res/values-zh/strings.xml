@@ -89,7 +89,7 @@
     <string name="check_updates_startup_sub">Kairo 打开时自动检查 GitHub 是否有新版本</string>
     <string name="rerun_setup">重新运行设置向导</string>
     <string name="plugins_section_title">插件与扩展</string>
-    <string name="plugins_empty">未安装独立的 Kairo 插件。安装主题、语言包或扩展组件来增强 Kairo。</string>
+    <string name="plugins_empty">未安装独立的 Kairo 插件 APK。安装主题、语言或工具插件 APK 来扩展 Kairo。</string>
     <string name="plugin_use_lang_title">立即使用 %1$s？</string>
     <string name="plugin_use_lang_body">是否立即将 Kairo 的界面和 AI 回复语言切换为 %1$s？</string>
     <string name="plugin_use_now">立即使用</string>
@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">汇总未读消息</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">步数、心率、睡眠、距离、卡路里和锻炼</string>
-    <string name="conn_perm_brightness">屏幕亮度</string>
-    <string name="conn_perm_brightness_sub">调节屏幕亮度</string>
+    <string name="conn_perm_brightness">系统控制</string>
+    <string name="conn_perm_brightness_sub">调整系统设置与屏幕亮度</string>
     <string name="connected_apps_title">已连接的应用和操作</string>
     <string name="connected_apps_body">• 分屏多任务\n• Spotify 和系统媒体控制\n• WhatsApp、短信、电话和邮件\n• 地图、搜索和 YouTube\n• 闹钟、计时器、日历和应用商店\n• 主屏幕和外屏小组件</string>
     <string name="disclosure_mic_title">麦克风访问</string>
@@ -459,7 +459,7 @@
     <string name="settings_state_on">开启</string>
     <string name="settings_state_off">关闭</string>
     <string name="settings_cat_plugins_sub">已安装 %1$d 个（已启用 %2$d 个）</string>
-    <string name="settings_cat_plugins_none">主题、语言包与扩展插件</string>
+    <string name="settings_cat_plugins_none">主题、语言包与扩展 APK</string>
     <string name="settings_cat_updates_sub">v%1$s • 软件更新、更新日志与关于</string>
     <string name="settings_privacy_local_card_title">本地私密存储</string>
     <string name="settings_privacy_local_card_body">聊天记录、长期记忆与密钥仅保留在本机，并已排除在云备份之外。</string>
@@ -486,7 +486,7 @@
     <string name="doc_terms_title">服务条款</string>
     <string name="doc_view_online">在线查看网页版</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. 默认完全本地运行\n- **端侧 AI：** 文本、语音、照片和屏幕上下文均通过 Android AICore (Gemma 4) 或您配置的本地服务在设备端处理。\n- **零追踪：** 无分析 SDK、无广告、不向开发者服务器上传任何信息。\n- **语音与屏幕：** 语音识别仅调用系统接口而不保存音频；截图仅暂存于内存。\n\n## 2. 本地私密存储\n- **应用私有目录：** 对话、长期记忆、7 天剪贴板片段和设置仅存于私有存储。\n- **排除云备份：** 系统配置明确禁止聊天记录、记忆与密钥上传云备份。\n\n## 3. 可选网络与权限\n- 仅在您主动触发或授权时调用相关权限。\n- 任何联网操作（检查更新、网页搜索、天气、远程 MCP、外部链接或云端 AI）均需您明确确认。</string>
-    <string name="doc_terms_markdown" formatted="false">## Kairo 服务条款\n\n使用由 **DaManMikey** 开发的 **Kairo** 即表示您同意：\n\n1. **端侧 AI 输出：** 本地模型可能存在误差，执行重要操作前请自行核实。\n2. **设备操作与扩展：** 通话、短信、闹钟及可选扩展操作均由您本人确认并负责。\n3. **伴侣插件：** 请仅启用信任开发者提供的插件扩展。\n4. **开源协议：** 本软件基于 **MIT 协议**按原样提供。\n5. **零数据收集：** Kairo 不收集亦不出售您的个人数据。</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo 服务条款\n\n使用由 **DaManMikey** 开发的 **Kairo** 即表示您同意：\n\n1. **端侧 AI 输出：** 本地模型可能存在误差，执行重要操作前请自行核实。\n2. **设备控制与自动化：** 通话、短信、高级电源模式、无障碍自动化与局域网控制均由您本人确认并负责。\n3. **插件扩展：** 请仅启用信任开发者提供的插件 APK。\n4. **开源协议：** 本软件基于 **MIT 协议**按原样提供。\n5. **零数据收集：** Kairo 不收集亦不出售您的个人数据。</string>
     <string name="start_chatting">开始使用</string>
     <string name="update_manual_privacy_title">隐私优先手动检查</string>
     <string name="update_manual_privacy_body">Kairo 默认不发起后台联网请求。点击下方连接 GitHub (api.github.com) 检查更新。</string>
@@ -621,4 +621,6 @@
     <string name="ok_btn">确定</string>
     <string name="app_icon_adapt_title">同步适配应用内图标</string>
     <string name="app_icon_adapt_sub">让主页和聊天中的 Kairo 星芒颜色与所选应用图标一致</string>
+    <string name="christmas_snow_title">冬季飘雪效果</string>
+    <string name="christmas_snow_sub">当圣诞图标启用时，在整个冬季月份显示飘雪覆盖层</string>
 </resources>

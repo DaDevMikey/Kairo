@@ -94,7 +94,7 @@
 
     <!-- Plugins section -->
     <string name="plugins_section_title">Plugins &amp; Extensions</string>
-    <string name="plugins_empty">No standalone Kairo companion plugins installed. Install a theme, language, or addon extension to extend Kairo.</string>
+    <string name="plugins_empty">No standalone Kairo plugin APKs installed. Install a theme, language, or tool plugin APK to extend Kairo.</string>
     <string name="plugin_use_lang_title">Use %1$s Now?</string>
     <string name="plugin_use_lang_body">Would you like to switch Kairo\'s UI and AI response language to %1$s right now?</string>
     <string name="plugin_use_now">Use Now</string>
@@ -161,8 +161,8 @@
     <string name="conn_perm_notifications_sub">Summarize unread messages</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Steps, heart rate, sleep, distance, calories &amp; workouts</string>
-    <string name="conn_perm_brightness">System Brightness</string>
-    <string name="conn_perm_brightness_sub">Adjust screen brightness</string>
+    <string name="conn_perm_brightness">System Controls</string>
+    <string name="conn_perm_brightness_sub">Adjust system settings &amp; screen brightness</string>
     <string name="connected_apps_title">Connected Apps &amp; Actions</string>
     <string name="connected_apps_body">• Split-Screen Multitasking (open two apps side-by-side)\n• Spotify &amp; System Media Controls (play, pause, next, prev)\n• WhatsApp, SMS, Phone &amp; Email\n• Maps Navigation, Nearby Search &amp; YouTube\n• Clock Alarms/Timers, Calendar Events &amp; Play Store\n• Home Screen &amp; Cover-Screen Widgets</string>
 
@@ -498,7 +498,7 @@
     <string name="settings_state_on">On</string>
     <string name="settings_state_off">Off</string>
     <string name="settings_cat_plugins_sub">%1$d installed (%2$d active)</string>
-    <string name="settings_cat_plugins_none">Themes, language packs &amp; companion addons</string>
+    <string name="settings_cat_plugins_none">Themes, language packs &amp; add-on APKs</string>
     <string name="settings_cat_updates_sub">v%1$s • Software updates, changelog &amp; about</string>
     <string name="settings_privacy_local_card_title">Private On-Device Storage</string>
     <string name="settings_privacy_local_card_body">Saved chats, long-term memories, and engine keys stay on your device and are excluded from cloud backups.</string>
@@ -525,7 +525,7 @@
     <string name="doc_terms_title">Terms of Service</string>
     <string name="doc_view_online">Open Web Version</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. Local Processing by Default\n- **On-Device AI:** Text prompts, voice input, photos, and screen context stay locally on your device via Android AICore (Gemma 4) or your configured local server.\n- **No Trackers or Servers:** Kairo contains zero analytics, zero ads, and uploads nothing to developer servers.\n- **Audio &amp; Screen Context:** Speech recognition runs via Android system APIs without saving audio files; screen captures remain ephemeral in RAM.\n\n## 2. Private Local Storage\n- **App-Private Files:** Chats, saved memories, 7-day rolling screen snippets, and settings live solely inside private app storage.\n- **Cloud Backup Excluded:** Android backup rules explicitly block cloud backup and device-to-device restore of chats, memories, and API keys.\n\n## 3. Optional Network &amp; Permissions\n- Permissions (Mic, Location, Contacts, Calls, Notifications, Health Connect) run only when you ask or grant them.\n- Outbound connections (App Updates, Online Release Notes, Plugin Updates, Web Search, Weather, remote MCP, external links, or Opt-In Cloud AI) always require your explicit confirmation.</string>
-    <string name="doc_terms_markdown" formatted="false">## Kairo Terms of Service\n\nBy using **Kairo** by **DaManMikey**, you agree to the following:\n\n1. **On-Device AI Outputs:** Local models can occasionally make mistakes; verify critical facts, commands, and code before acting.\n2. **Device Actions &amp; Extensions:** Actions triggered on your phone (calls, texts, alarms, or optional companion extensions) remain under your responsibility and explicit confirmation.\n3. **Companion Plugins:** Review and trust any third-party companion plugins before enabling them. Official signed plugins are marked cleanly in Settings.\n4. **Open-Source License:** Provided under the **MIT License**, as-is, without warranty. Includes One UI design adaptations inspired by ThatJoshGuy (Twidget / oneui-icons) and tribalfs (oneui-design).\n5. **Zero Data Collection:** Kairo collects or sells zero personal data.</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo Terms of Service\n\nBy using **Kairo** by **DaManMikey**, you agree to the following:\n\n1. **On-Device AI Outputs:** Local models can occasionally make mistakes; verify critical facts, commands, and code before acting.\n2. **Device Actions &amp; Automation:** Actions triggered on your phone (calls, texts, alarms, Power Mode, Accessibility automation, or LAN Web Remote) remain under your responsibility and explicit confirmation.\n3. **Standalone APK Plugins:** Review and trust any third-party plugin APKs before enabling them. Official signed plugins are marked cleanly in Settings.\n4. **Open-Source License:** Provided under the **MIT License**, as-is, without warranty. Includes One UI design adaptations inspired by ThatJoshGuy (Twidget / oneui-icons) and tribalfs (oneui-design).\n5. **Zero Data Collection:** Kairo collects or sells zero personal data.</string>
     <string name="start_chatting">Start Chatting</string>
     <string name="update_manual_privacy_title">Privacy-First Manual Check</string>
     <string name="update_manual_privacy_body">Kairo keeps network connections off until you ask. Tap below to check GitHub (api.github.com) for updates or read offline notes below.</string>
@@ -660,4 +660,6 @@
     <string name="ok_btn">OK</string>
     <string name="app_icon_adapt_title">Adapt in-app Kairo icon</string>
     <string name="app_icon_adapt_sub">Match the home and chat sparkle colors to the selected app icon</string>
+    <string name="christmas_snow_title">Winter snow overlay</string>
+    <string name="christmas_snow_sub">Show falling snow throughout the winter months when the Christmas icon is active</string>
 </resources>

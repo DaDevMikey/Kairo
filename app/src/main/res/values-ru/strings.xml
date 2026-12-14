@@ -89,7 +89,7 @@
     <string name="check_updates_startup_sub">Автоматически проверять GitHub на наличие новых версий при открытии Kairo</string>
     <string name="rerun_setup">Перезапустить мастер настройки</string>
     <string name="plugins_section_title">Плагины и расширения</string>
-    <string name="plugins_empty">Нет установленных плагинов Kairo. Установите тему, языковой пакет или дополнение для расширения возможностей.</string>
+    <string name="plugins_empty">Нет установленных APK-плагинов Kairo. Установите тему, языковой или инструментальный плагин для расширения возможностей.</string>
     <string name="plugin_use_lang_title">Использовать %1$s сейчас?</string>
     <string name="plugin_use_lang_body">Переключить язык интерфейса и ответов Kairo на %1$s прямо сейчас?</string>
     <string name="plugin_use_now">Использовать сейчас</string>
@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">Сводка непрочитанных сообщений</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Шаги, пульс, сон, дистанция, калории и тренировки</string>
-    <string name="conn_perm_brightness">Яркость экрана</string>
-    <string name="conn_perm_brightness_sub">Регулировать яркость экрана</string>
+    <string name="conn_perm_brightness">Системное управление</string>
+    <string name="conn_perm_brightness_sub">Системные настройки и яркость экрана</string>
     <string name="connected_apps_title">Подключённые приложения и действия</string>
     <string name="connected_apps_body">• Разделённый экран\n• Spotify и медиауправление\n• WhatsApp, SMS, телефон и email\n• Карты, поиск и YouTube\n• Будильник, таймер, календарь и Play Store\n• Виджеты главного и внешнего экрана</string>
     <string name="disclosure_mic_title">Доступ к микрофону</string>
@@ -486,7 +486,7 @@
     <string name="doc_terms_title">Условия использования</string>
     <string name="doc_view_online">Открыть в сети</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. Локальная обработка по умолчанию\n- **On-Device ИИ:** Текст, голос, фото и контекст экрана обрабатываются локально через Android AICore (Gemma 4) или ваш локальный сервер.\n- **Без трекеров:** В Kairo нет аналитики и рекламы.\n- **Звук и экран:** Распознавание речи не сохраняет аудиофайлы; снимки экрана хранятся только в оперативной памяти.\n\n## 2. Локальное хранилище\n- **Приватное хранилище:** Чаты, память и настройки остаются внутри приложения.\n- **Без облачных копий:** Резервное копирование в облако отключено для чатов, памяти и ключей.\n\n## 3. Сеть и разрешения\n- Разрешения используются только по вашему запросу.\n- Любой выход в сеть (обновления, поиск, погода, внешний MCP, ссылки и Cloud AI) требует вашего подтверждения.</string>
-    <string name="doc_terms_markdown" formatted="false">## Условия использования Kairo\n\nИспользуя **Kairo** от **DaManMikey**, вы соглашаетесь с правилами:\n\n1. **Ответы локального ИИ:** Локальные модели могут ошибаться — проверяйте важные команды и данные.\n2. **Действия на устройстве:** Звонки, сообщения и дополнительные расширения выполняются под вашим контролем и ответственностью.\n3. **Сторонние плагины:** Проверяйте сторонние плагины перед включением.\n4. **Лицензия MIT:** ПО предоставляется как есть, без гарантий.\n5. **Без сбора данных:** Kairo не собирает и не продаёт личные данные.</string>
+    <string name="doc_terms_markdown" formatted="false">## Условия использования Kairo\n\nИспользуя **Kairo** от **DaManMikey**, вы соглашаетесь с правилами:\n\n1. **Ответы локального ИИ:** Локальные модели могут ошибаться — проверяйте важные команды и данные.\n2. **Действия на устройстве:** Звонки, сообщения, Power Mode, спецвозможности и LAN Web Remote выполняются под вашим контролем и ответственностью.\n3. **Сторонние плагины APK:** Проверяйте сторонние плагины перед включением.\n4. **Лицензия MIT:** ПО предоставляется как есть, без гарантий.\n5. **Без сбора данных:** Kairo не собирает и не продаёт личные данные.</string>
     <string name="start_chatting">Начать общение</string>
     <string name="update_manual_privacy_title">Ручная проверка для приватности</string>
     <string name="update_manual_privacy_body">Kairo не выходит в сеть автоматически. Нажмите ниже, чтобы проверить обновления на GitHub (api.github.com).</string>
@@ -621,4 +621,6 @@
     <string name="ok_btn">ОК</string>
     <string name="app_icon_adapt_title">Адаптировать значок внутри приложения</string>
     <string name="app_icon_adapt_sub">Согласовать цвета искры на главном экране и в чате с выбранным значком</string>
+    <string name="christmas_snow_title">Зимний снег</string>
+    <string name="christmas_snow_sub">Показывать падающий снег в зимние месяцы, когда активен рождественский значок</string>
 </resources>

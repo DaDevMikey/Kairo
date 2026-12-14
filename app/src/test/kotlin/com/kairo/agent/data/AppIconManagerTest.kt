@@ -68,4 +68,56 @@ class AppIconManagerTest {
             AppIconManager.resolveEffectiveVariant(AppIconMode.MATERIAL_YOU, 10, 31, "nl", "nl")
         )
     }
+
+    @Test
+    fun `special date easter eggs trigger only for matching icon and date`() {
+        assertEquals(
+            IconEasterEgg.KINGS_DAY_CONFETTI,
+            AppIconManager.resolveEasterEgg(AppIconMode.DUTCH_FLAG, 4, 27, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(AppIconMode.DUTCH_FLAG, 4, 28, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.SINTERKLAAS_TREATS,
+            AppIconManager.resolveEasterEgg(AppIconMode.SINTERKLAAS, 12, 5, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(AppIconMode.SINTERKLAAS, 12, 4, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.CHRISTMAS_SNOW,
+            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 12, 14, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.CHRISTMAS_SNOW,
+            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 1, 20, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 12, 14, christmasSnowEnabled = false)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(AppIconMode.CHRISTMAS, 7, 15, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NEW_YEAR_FIREWORKS,
+            AppIconManager.resolveEasterEgg(AppIconMode.NEW_YEAR, 1, 1, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(AppIconMode.NEW_YEAR, 12, 31, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.HALLOWEEN_SPOOKY,
+            AppIconManager.resolveEasterEgg(AppIconMode.HALLOWEEN, 10, 31, christmasSnowEnabled = true)
+        )
+        assertEquals(
+            IconEasterEgg.NONE,
+            AppIconManager.resolveEasterEgg(AppIconMode.GOLD, 12, 25, christmasSnowEnabled = true)
+        )
+    }
 }

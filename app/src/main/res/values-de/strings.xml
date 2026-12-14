@@ -89,7 +89,7 @@
     <string name="check_updates_startup_sub">Beim Öffnen von Kairo automatisch auf GitHub nach neuen Versionen suchen</string>
     <string name="rerun_setup">Setup-Assistent erneut starten</string>
     <string name="plugins_section_title">Plugins &amp; Erweiterungen</string>
-    <string name="plugins_empty">Keine eigenständigen Kairo-Plugins installiert. Installiere ein Design-, Sprach- oder Add-on-Plugin, um Kairo zu erweitern.</string>
+    <string name="plugins_empty">Keine eigenständigen Kairo-Plugin-APKs installiert. Installiere ein Thema-, Sprach- oder Tool-Plugin, um Kairo zu erweitern.</string>
     <string name="plugin_use_lang_title">%1$s jetzt verwenden?</string>
     <string name="plugin_use_lang_body">Möchtest du Kairos UI- und KI-Antwortsprache jetzt auf %1$s umstellen?</string>
     <string name="plugin_use_now">Jetzt verwenden</string>
@@ -142,8 +142,8 @@
     <string name="conn_perm_notifications_sub">Ungelesene Nachrichten zusammenfassen</string>
     <string name="conn_perm_health">Health Connect</string>
     <string name="conn_perm_health_sub">Schritte, Herzrate, Schlaf, Distanz, Kalorien &amp; Training</string>
-    <string name="conn_perm_brightness">Bildschirmhelligkeit</string>
-    <string name="conn_perm_brightness_sub">Bildschirmhelligkeit anpassen</string>
+    <string name="conn_perm_brightness">Systemsteuerung</string>
+    <string name="conn_perm_brightness_sub">Systemeinstellungen &amp; Helligkeit anpassen</string>
     <string name="connected_apps_title">Verbundene Apps &amp; Aktionen</string>
     <string name="connected_apps_body">• Split-Screen (zwei Apps nebeneinander)\n• Spotify &amp; Mediensteuerung\n• WhatsApp, SMS, Telefon &amp; E-Mail\n• Maps, Suche &amp; YouTube\n• Alarm, Timer, Kalender &amp; Play Store\n• Widgets auf Start- und Coverscreen</string>
     <string name="disclosure_mic_title">Mikrofonzugriff</string>
@@ -459,7 +459,7 @@
     <string name="settings_state_on">Ein</string>
     <string name="settings_state_off">Aus</string>
     <string name="settings_cat_plugins_sub">%1$d installiert (%2$d aktiv)</string>
-    <string name="settings_cat_plugins_none">Designs, Sprachpakete &amp; Add-ons</string>
+    <string name="settings_cat_plugins_none">Designs, Sprachpakete &amp; Add-on-APKs</string>
     <string name="settings_cat_updates_sub">v%1$s • Software-Updates, Changelog &amp; Info</string>
     <string name="settings_privacy_local_card_title">Privater Gerätespeicher</string>
     <string name="settings_privacy_local_card_body">Gespeicherte Chats, Erinnerungen und API-Schlüssel bleiben lokal und sind von Cloud-Backups ausgeschlossen.</string>
@@ -486,7 +486,7 @@
     <string name="doc_terms_title">Nutzungsbedingungen</string>
     <string name="doc_view_online">Online öffnen</string>
     <string name="doc_privacy_markdown" formatted="false">## 1. Standardmäßig lokal auf dem Gerät\n- **On-Device-KI:** Prompts, Spracheingaben, Fotos und Bildschirminhalte bleiben lokal via Android AICore (Gemma 4) oder deinem lokalen Server.\n- **Keine Tracker:** Kairo enthält keine Analytik, keine Werbung und lädt nichts auf Entwickler-Server hoch.\n- **Audio &amp; Bildschirm:** Spracherkennung läuft über Android-Systemdienste ohne Audiodateien zu speichern; Screenshots bleiben flüchtig im RAM.\n\n## 2. Privater lokaler Speicher\n- **App-eigener Speicher:** Chats, Erinnerungen, 7-Tage-Zwischenablageschnipsel und Einstellungen bleiben lokal.\n- **Kein Cloud-Backup:** Backup-Regeln schließen Chats, Erinnerungen und API-Schlüssel aus.\n\n## 3. Optionale Netzwerke &amp; Berechtigungen\n- Berechtigungen werden nur auf deinen Wunsch genutzt.\n- Ausgehende Verbindungen (Updates, Websuche, Wetter, externes MCP, Links oder Opt-in Cloud-KI) fragen stets vorab nach Bestätigung.</string>
-    <string name="doc_terms_markdown" formatted="false">## Kairo Nutzungsbedingungen\n\nDurch die Nutzung von **Kairo** (von **DaManMikey**) stimmst du Folgendem zu:\n\n1. **Lokale KI-Antworten:** Lokale Modelle können Fehler machen; prüfe wichtige Informationen und Befehle.\n2. **Geräteaktionen &amp; Erweiterungen:** Ausgeführte Aktionen (Anrufe, SMS, Wecker oder optionale Erweiterungen) liegen in deiner Verantwortung.\n3. **Begleit-Plugins:** Prüfe Drittanbieter-Plugins vor der Aktivierung. Offiziell signierte Plugins sind markiert.\n4. **Open-Source-Lizenz:** Bereitgestellt unter der **MIT-Lizenz** ohne Gewährleistung.\n5. **Keine Datensammlung:** Kairo sammelt oder verkauft keinerlei persönliche Daten.</string>
+    <string name="doc_terms_markdown" formatted="false">## Kairo Nutzungsbedingungen\n\nDurch die Nutzung von **Kairo** (von **DaManMikey**) stimmst du Folgendem zu:\n\n1. **Lokale KI-Antworten:** Lokale Modelle können Fehler machen; prüfe wichtige Informationen und Befehle.\n2. **Geräteaktionen:** Ausgeführte Aktionen (Anrufe, SMS, Wecker, Power Mode, Bedienungshilfen oder LAN Web Remote) liegen in deiner Verantwortung.\n3. **APK-Plugins:** Prüfe Drittanbieter-Plugins vor der Aktivierung. Offiziell signierte Plugins sind markiert.\n4. **Open-Source-Lizenz:** Bereitgestellt unter der **MIT-Lizenz** ohne Gewährleistung.\n5. **Keine Datensammlung:** Kairo sammelt oder verkauft keinerlei persönliche Daten.</string>
     <string name="start_chatting">Chat starten</string>
     <string name="update_manual_privacy_title">Datenschutzfreundliche manuelle Prüfung</string>
     <string name="update_manual_privacy_body">Kairo stellt ohne deine Zustimmung keine Internetverbindung her. Tippe unten, um auf GitHub (api.github.com) nach Updates zu suchen.</string>
@@ -621,4 +621,6 @@
     <string name="ok_btn">OK</string>
     <string name="app_icon_adapt_title">In-App-Kairo-Symbol anpassen</string>
     <string name="app_icon_adapt_sub">Farben des Start- und Chat-Symbols an das gewählte App-Symbol anpassen</string>
+    <string name="christmas_snow_title">Winter-Schnee-Overlay</string>
+    <string name="christmas_snow_sub">Fallenden Schnee während der Wintermonate anzeigen, wenn das Weihnachtssymbol aktiv ist</string>
 </resources>
