@@ -77,15 +77,22 @@ class UpdateChecker(private val context: Context) {
         runCatching {
             val conn = openGet(LATEST_RELEASE_API, current)
             val code = conn.responseCode
-            if (code == 404) {
-                return@withContext UpdateCheckResult.Unavailable("No public release found yet (repo may be private).")
+            val parsed = when {
+                code in 200..299 -> {
+                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                    parseReleaseJson(json)
+                }
+                code == 403 || code == 429 -> {
+                    fetchLatestReleaseWebFallback(current)
+                        ?: return@withContext UpdateCheckResult.Unavailable("GitHub API rate-limited (HTTP $code)")
+                }
+                code == 404 -> {
+                    return@withContext UpdateCheckResult.Unavailable("No public release found yet (repo may be private).")
+                }
+                else -> {
+                    return@withContext UpdateCheckResult.Unavailable("GitHub returned HTTP $code")
+                }
             }
-            if (code !in 200..299) {
-                return@withContext UpdateCheckResult.Unavailable("GitHub returned HTTP $code")
-            }
-
-            val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-            val parsed = parseReleaseJson(json)
 
             if (isNewerVersion(latest = parsed.tagName, current = current)) {
                 UpdateCheckResult.UpdateAvailable(
@@ -108,17 +115,134 @@ class UpdateChecker(private val context: Context) {
         runCatching {
             val conn = openGet(RELEASES_LIST_API, current)
             val code = conn.responseCode
-            if (code !in 200..299) {
-                error(if (code == 404) "No public releases visible yet (repo may be private)." else "GitHub returned HTTP $code")
-            }
-            val array = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
-            buildList {
-                for (i in 0 until array.length()) {
-                    add(parseReleaseJson(array.getJSONObject(i)))
+            if (code in 200..299) {
+                val array = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+                buildList {
+                    for (i in 0 until array.length()) {
+                        add(parseReleaseJson(array.getJSONObject(i)))
+                    }
                 }
+            } else if (code == 403 || code == 429) {
+                fetchReleaseNotesAtomFallback(current).ifEmpty {
+                    error("GitHub returned HTTP $code")
+                }
+            } else {
+                error(if (code == 404) "No public releases visible yet (repo may be private)." else "GitHub returned HTTP $code")
             }
         }
     }
+
+    private fun fetchLatestReleaseWebFallback(currentVersion: String): GitHubReleaseNote? = runCatching {
+        val conn = (URL(LATEST_RELEASE_WEB).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = 8000
+            readTimeout = 8000
+            instanceFollowRedirects = false
+            setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
+        }
+        val location = conn.getHeaderField("Location").orEmpty()
+        conn.disconnect()
+        val tagName = location.substringAfterLast("/").trim().takeIf { it.isNotBlank() } ?: return@runCatching null
+        val assetsHtml = (URL("$EXPANDED_ASSETS_WEB/$tagName").openConnection() as HttpURLConnection).run {
+            requestMethod = "GET"
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
+            if (responseCode !in 200..299) "" else inputStream.bufferedReader().use { it.readText() }
+        }
+        val apkHrefs = Regex("""href="(/DaDevMikey/Kairo/releases/download/[^"]+\.apk)"""")
+            .findAll(assetsHtml)
+            .map { "https://github.com${it.groupValues[1]}" }
+            .toList()
+        val apkUrl = apkHrefs.firstOrNull { url ->
+            val name = url.substringAfterLast("/")
+            name.startsWith("Kairo-v", ignoreCase = true) && !name.contains("plugin", ignoreCase = true)
+        } ?: apkHrefs.firstOrNull { !it.substringAfterLast("/").contains("plugin", ignoreCase = true) }
+            ?: apkHrefs.firstOrNull()
+        val atomMatch = fetchReleaseNotesAtomFallback(currentVersion).firstOrNull {
+            it.tagName.equals(tagName, ignoreCase = true)
+        }
+        GitHubReleaseNote(
+            tagName = tagName,
+            title = atomMatch?.title ?: "Kairo $tagName",
+            body = atomMatch?.body.orEmpty(),
+            publishedDate = atomMatch?.publishedDate.orEmpty(),
+            htmlUrl = "$RELEASES_PAGE_URL/tag/$tagName",
+            apkUrl = apkUrl
+        )
+    }.getOrNull()
+
+    private fun fetchLatestReleaseJsonWebFallback(currentVersion: String): JSONObject? = runCatching {
+        val latest = fetchLatestReleaseWebFallback(currentVersion) ?: return@runCatching null
+        val assetsHtml = (URL("$EXPANDED_ASSETS_WEB/${latest.tagName}").openConnection() as HttpURLConnection).run {
+            requestMethod = "GET"
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
+            if (responseCode !in 200..299) "" else inputStream.bufferedReader().use { it.readText() }
+        }
+        val assetsArray = JSONArray()
+        Regex("""href="(/DaDevMikey/Kairo/releases/download/[^"]+\.apk)"""")
+            .findAll(assetsHtml)
+            .forEach { match ->
+                val url = "https://github.com${match.groupValues[1]}"
+                assetsArray.put(JSONObject().apply {
+                    put("name", url.substringAfterLast("/"))
+                    put("browser_download_url", url)
+                })
+            }
+        JSONObject().apply {
+            put("tag_name", latest.tagName)
+            put("name", latest.title)
+            put("html_url", latest.htmlUrl)
+            put("body", latest.body)
+            put("published_at", latest.publishedDate)
+            put("assets", assetsArray)
+        }
+    }.getOrNull()
+
+    private fun fetchReleaseNotesAtomFallback(currentVersion: String): List<GitHubReleaseNote> = runCatching {
+        val xml = (URL(RELEASES_ATOM_WEB).openConnection() as HttpURLConnection).run {
+            requestMethod = "GET"
+            connectTimeout = 8000
+            readTimeout = 8000
+            setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
+            if (responseCode !in 200..299) return@runCatching emptyList()
+            inputStream.bufferedReader().use { it.readText() }
+        }
+        Regex("""<entry>([\s\S]*?)</entry>""").findAll(xml).take(8).mapNotNull { entryMatch ->
+            val block = entryMatch.groupValues[1]
+            val href = Regex("""<link[^>]*href="([^"]+)"""").find(block)?.groupValues?.get(1).orEmpty()
+            val tagName = href.substringAfterLast("/").trim()
+            if (tagName.isBlank()) return@mapNotNull null
+            val title = Regex("""<title[^>]*>(.*?)</title>""").find(block)?.groupValues?.get(1)
+                ?.let(::decodeAtomText).orEmpty().ifBlank { tagName }
+            val updated = Regex("""<updated>([^<]+)</updated>""").find(block)?.groupValues?.get(1)
+                ?.take(10).orEmpty()
+            val rawContent = Regex("""<content[^>]*>([\s\S]*?)</content>""").find(block)?.groupValues?.get(1).orEmpty()
+            val body = decodeAtomText(rawContent)
+                .replace(Regex("""<br\s*/?>|</p>|</li>|</h[1-6]>"""), "\n")
+                .replace(Regex("""<li[^>]*>"""), "- ")
+                .replace(Regex("""<[^>]+>"""), "")
+                .replace(Regex("""\n{3,}"""), "\n\n")
+                .trim()
+            GitHubReleaseNote(
+                tagName = tagName,
+                title = title,
+                body = body,
+                publishedDate = updated,
+                htmlUrl = href.ifBlank { "$RELEASES_PAGE_URL/tag/$tagName" },
+                apkUrl = null
+            )
+        }.toList()
+    }.getOrDefault(emptyList())
+
+    private fun decodeAtomText(raw: String): String =
+        raw.replace("&lt;", "<")
+            .replace("&gt;", ">")
+            .replace("&amp;", "&")
+            .replace("&quot;", "\"")
+            .replace("&#39;", "'")
 
     private fun openGet(url: String, currentVersion: String): HttpURLConnection =
         (URL(url).openConnection() as HttpURLConnection).apply {
@@ -188,10 +312,13 @@ class UpdateChecker(private val context: Context) {
         val officialReleaseJson = if (needsOfficialRelease) {
             runCatching {
                 val conn = openGet(LATEST_RELEASE_API, current)
-                if (conn.responseCode in 200..299) {
-                    JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                } else null
-            }.getOrNull()
+                val code = conn.responseCode
+                when {
+                    code in 200..299 -> JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                    code == 403 || code == 429 -> fetchLatestReleaseJsonWebFallback(current)
+                    else -> null
+                }
+            }.getOrNull() ?: fetchLatestReleaseJsonWebFallback(current)
         } else null
 
         plugins.mapNotNull { plugin ->
@@ -332,6 +459,9 @@ class UpdateChecker(private val context: Context) {
 
         const val LATEST_RELEASE_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases/latest"
         const val RELEASES_LIST_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases?per_page=8"
+        const val LATEST_RELEASE_WEB = "https://github.com/DaDevMikey/Kairo/releases/latest"
+        const val EXPANDED_ASSETS_WEB = "https://github.com/DaDevMikey/Kairo/releases/expanded_assets"
+        const val RELEASES_ATOM_WEB = "https://github.com/DaDevMikey/Kairo/releases.atom"
         const val RELEASES_PAGE_URL = "https://github.com/DaDevMikey/Kairo/releases"
         const val PLUGIN_AUTO_CHECK_INTERVAL_MS = 12L * 60L * 60L * 1000L
         const val PLUGIN_STARTUP_DEDUPE_MS = 60_000L
