@@ -152,9 +152,14 @@ class MainScreenViewModel(
     }
 
     fun updateSettings(newSettings: AgentSettings) {
-        val profileChanged = newSettings.aiCoreModelProfile != _state.value.settings.aiCoreModelProfile
+        val prev = _state.value.settings
+        val profileChanged = newSettings.aiCoreModelProfile != prev.aiCoreModelProfile
+        val iconChanged = newSettings.appIconMode != prev.appIconMode || newSettings.appLanguage != prev.appLanguage
         settingsStore?.save(newSettings)
         _state.update { it.copy(settings = newSettings) }
+        if (iconChanged) {
+            settingsStore?.syncLauncherIcon(newSettings)
+        }
         if (profileChanged) {
             refreshStatus()
         }
@@ -359,24 +364,32 @@ class MainScreenViewModel(
     }
 
     fun refreshMemories() {
-        val items = memoryStore?.loadMemories().orEmpty()
-        _state.update { it.copy(memories = items) }
+        viewModelScope.launch {
+            val items = memoryStore?.loadMemories().orEmpty()
+            _state.update { it.copy(memories = items) }
+        }
     }
 
     fun addMemory(fact: String) {
-        if (memoryStore?.addMemory(fact) == true) {
-            refreshMemories()
+        viewModelScope.launch {
+            if (memoryStore?.addMemory(fact) == true) {
+                refreshMemories()
+            }
         }
     }
 
     fun deleteMemory(id: String) {
-        memoryStore?.deleteMemory(id)
-        refreshMemories()
+        viewModelScope.launch {
+            memoryStore?.deleteMemory(id)
+            refreshMemories()
+        }
     }
 
     fun clearMemories() {
-        memoryStore?.clearMemories()
-        _state.update { it.copy(memories = emptyList()) }
+        viewModelScope.launch {
+            memoryStore?.clearMemories()
+            _state.update { it.copy(memories = emptyList()) }
+        }
     }
 
     fun refreshMacros() {

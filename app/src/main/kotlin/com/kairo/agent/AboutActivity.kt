@@ -76,6 +76,7 @@ import com.kairo.agent.ui.theme.LocalKairoPalette
 import com.kairo.agent.ui.theme.LocalSesl9Enabled
 import com.kairo.agent.ui.theme.oneUiSurfaceRim
 
+// Proudly made in the Netherlands 🇳🇱
 class AboutActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(LocaleHelper.wrapContext(newBase))
@@ -278,6 +279,12 @@ private fun AboutScreen(
                             text = stringResource(R.string.about_version, versionName),
                             style = MaterialTheme.typography.labelMedium,
                             color = accentColor
+                        )
+                        Text(
+                            text = "Proudly made in the Netherlands 🇳🇱",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = textPrimary
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(

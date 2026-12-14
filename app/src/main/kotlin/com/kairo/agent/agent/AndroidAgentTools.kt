@@ -51,7 +51,7 @@ class AndroidAgentTools(
     private val commTools = CommunicationTools(context)
     private val contextTools = ContextAndWebTools(context, memoryStore)
 
-    fun buildAgentPrompt(
+    suspend fun buildAgentPrompt(
         userMessage: String,
         screenText: String? = null,
         conversationHistory: List<Pair<String, String>> = emptyList(),
@@ -59,8 +59,9 @@ class AndroidAgentTools(
         rootPowerMode: Boolean = false,
         preferredLanguage: String = "en",
         incognito: Boolean = false
-    ): String = buildString {
-        appendLine("You are Kairo (pronounced /kaj/roo/), a helpful on-device Android AI agent powered by Gemma 4.")
+    ): String {
+        val sb = StringBuilder()
+        sb.appendLine("You are Kairo (pronounced /kaj/roo/), a helpful on-device Android AI agent powered by Gemma 4.")
         val langLabel = when (preferredLanguage.lowercase()) {
             "nl" -> "Dutch (Nederlands)"
             "de" -> "German (Deutsch)"
@@ -68,120 +69,122 @@ class AndroidAgentTools(
             "zh" -> "Chinese (中文)"
             else -> "English"
         }
-        appendLine("User's preferred language: $langLabel. Reply in $langLabel unless the user explicitly writes in another language.")
-        appendLine("Persona instruction: ${persona.instruction}")
-        appendLine("Live device context: ${deviceTools.currentTimeString()}, ${deviceTools.batteryContextString()}.")
+        sb.appendLine("User's preferred language: $langLabel. Reply in $langLabel unless the user explicitly writes in another language.")
+        sb.appendLine("Persona instruction: ${persona.instruction}")
+        sb.appendLine("Live device context: ${deviceTools.currentTimeString()}, ${deviceTools.batteryContextString()}.")
 
         if (persona == AgentPersona.GRAMMAR) {
             val clip = commTools.readClipboardText()
             if (clip.isNotBlank()) {
-                appendLine("User's current clipboard text: \"$clip\"")
+                sb.appendLine("User's current clipboard text: \"$clip\"")
             }
         }
 
         if (!incognito) {
-            val memoryBlock = memoryStore.formatForPrompt()
+            val memoryBlock = memoryStore.formatForPrompt(userMessage)
             if (memoryBlock.isNotEmpty()) {
-                append(memoryBlock)
+                sb.append(memoryBlock)
             }
-            appendLine("Memory rule: ONLY emit <memory>fact about the user</memory> when the USER explicitly shares personal facts, preferences, their name, routines, or goals about THEMSELVES. NEVER save your own responses, device status, tool outputs, or general facts.")
+            sb.appendLine("Memory rule: ONLY emit <memory>fact about the user</memory> when the USER explicitly shares personal facts, preferences, their name, routines, or goals about THEMSELVES. NEVER save your own responses, device status, tool outputs, or general facts.")
         } else {
-            appendLine("Incognito mode is active: DO NOT reference personal memory and DO NOT emit <memory> tags.")
+            sb.appendLine("Incognito mode is active: DO NOT reference personal memory and DO NOT emit <memory> tags.")
         }
 
         if (!screenText.isNullOrBlank()) {
-            appendLine("Visible text from the user's current screen:")
-            appendLine(screenText.take(2000))
+            sb.appendLine("Visible text from the user's current screen:")
+            sb.appendLine(screenText.take(2000))
         }
 
         if (conversationHistory.isNotEmpty()) {
-            appendLine("Recent conversation context:")
+            sb.appendLine("Recent conversation context:")
             conversationHistory.takeLast(6).forEach { (prevUser, prevAssistant) ->
-                appendLine("User: $prevUser")
+                sb.appendLine("User: $prevUser")
                 if (prevAssistant.isNotBlank()) {
-                    appendLine("Kairo: ${prevAssistant.take(400)}")
+                    sb.appendLine("Kairo: ${prevAssistant.take(400)}")
                 }
             }
         }
 
-        appendLine("When you need to check device data or perform an Android action, emit ONLY a single tool call block:")
-        appendLine("""<tool_call>{"tool":"TOOL_NAME","args":{...}}</tool_call>""")
-        appendLine("Available tools:")
-        appendLine("""- get_device_status: {}""")
-        appendLine("""- get_current_location: {} (reads current GPS/network location & city/address locally)""")
-        appendLine("""- get_health_summary: {}""")
-        appendLine("""- get_notifications: {} (reads recent unread notifications for catch-up)""")
-        appendLine("""- call_person: {"target": "contact name or phone number"}""")
-        appendLine("""- text_person: {"target": "contact name or phone number", "message": "string"}""")
-        appendLine("""- send_image_to_person: {"caption": "optional string"} (sends the attached image to a person/app)""")
-        appendLine("""- find_contact: {"name": "string"}""")
-        appendLine("""- find_installed_apps: {"query": "string"}""")
-        appendLine("""- read_memories: {}""")
-        appendLine("""- open_app: {"app_name": "string"}""")
-        appendLine("""- open_split_screen: {"app_name": "string", "second_app_name": "optional string"} (launches app(s) side-by-side in split screen)""")
-        appendLine("""- media_control: {"action": "play_pause|next|previous|stop"}""")
-        appendLine("""- open_spotify: {"query": "optional song/artist/playlist"}""")
-        appendLine("""- send_whatsapp: {"target": "contact name or phone", "message": "string"}""")
-        appendLine("""- open_maps_search: {"query": "string"}""")
-        appendLine("""- search_play_store: {"query": "string"}""")
-        appendLine("""- set_alarm: {"hour": 0-23, "minute": 0-59, "label": "optional string"}""")
-        appendLine("""- set_timer: {"seconds": int, "label": "optional string"}""")
-        appendLine("""- open_settings: {"setting": "wifi|bluetooth|display|sound|battery|location|health|notifications|general"}""")
-        appendLine("""- toggle_flashlight: {"enabled": true|false}""")
-        appendLine("""- set_volume: {"stream": "media|ring|alarm", "percent": 0-100}""")
-        appendLine("""- set_brightness: {"percent": 0-100}""")
-        appendLine("""- navigate_to: {"destination": "string"}""")
-        appendLine("""- play_media: {"query": "string"}""")
-        appendLine("""- search_youtube: {"query": "string"}""")
-        appendLine("""- open_camera: {}""")
-        appendLine("""- open_url: {"url": "string"}""")
-        appendLine("""- share_text: {"text": "string"}""")
-        appendLine("""- web_search: {"query": "string"}""")
-        appendLine("""- send_email: {"to": "string", "subject": "string", "body": "string"}""")
-        appendLine("""- create_calendar_event: {"title": "string", "description": "optional string"}""")
-        appendLine("""- get_weather: {"location": "city or 'current'"} (fetches live weather in-app)""")
-        appendLine("""- run_python_script: {"script": "python code"} (runs local Python calculation/time script, e.g. math, variables, datetime.now())""")
-        appendLine("""- get_current_time: {} (confirms exact current local time, date, weekday, and timezone)""")
-        appendLine("""- calculate_or_convert: {"expression": "math or conversion like '25 c to f' or '10 km to mi'"}""")
-        appendLine("""- get_storage_and_memory: {} (checks free/total storage & RAM)""")
-        appendLine("""- translate_text: {"text": "string", "target_lang": "e.g. es, fr, de, nl, ja"} (translates privately in-app on-device)""")
-        appendLine("""- set_ringer_mode: {"mode": "normal|vibrate|silent"}""")
-        appendLine("""- open_clock: {} (opens alarms, timers, and stopwatch)""")
-        appendLine("""- create_note: {"title": "string", "content": "string"} (saves or shares a quick note)""")
-        appendLine("""- copy_to_clipboard: {"text": "string"}""")
-        appendLine("""- find_local_image: {"query": "filename, folder, or 'latest'"} (finds a local photo/screenshot on-device and attaches it directly in chat)""")
-        appendLine("""- search_ephemeral_memory: {"query": "string"} (searches your 7-day rolling local clipboard & screen memory)""")
-        appendLine("""- save_memory: {"fact": "string"}""")
-        appendLine("""- forget_memory: {"query": "string"}""")
+        sb.appendLine("When you need to check device data or perform an Android action, emit ONLY a single tool call block:")
+        sb.appendLine("""<tool_call>{"tool":"TOOL_NAME","args":{...}}</tool_call>""")
+        sb.appendLine("Available tools:")
+        sb.appendLine("""- get_device_status: {}""")
+        sb.appendLine("""- get_current_location: {} (reads current GPS/network location & city/address locally)""")
+        sb.appendLine("""- get_health_summary: {}""")
+        sb.appendLine("""- get_notifications: {} (reads recent unread notifications for catch-up)""")
+        sb.appendLine("""- call_person: {"target": "contact name or phone number"}""")
+        sb.appendLine("""- text_person: {"target": "contact name or phone number", "message": "string"}""")
+        sb.appendLine("""- send_image_to_person: {"caption": "optional string"} (sends the attached image to a person/app)""")
+        sb.appendLine("""- find_contact: {"name": "string"}""")
+        sb.appendLine("""- find_installed_apps: {"query": "string"}""")
+        sb.appendLine("""- read_memories: {}""")
+        sb.appendLine("""- open_app: {"app_name": "string"}""")
+        sb.appendLine("""- open_split_screen: {"app_name": "string", "second_app_name": "optional string"} (launches app(s) side-by-side in split screen)""")
+        sb.appendLine("""- media_control: {"action": "play_pause|next|previous|stop"}""")
+        sb.appendLine("""- open_spotify: {"query": "optional song/artist/playlist"}""")
+        sb.appendLine("""- send_whatsapp: {"target": "contact name or phone", "message": "string"}""")
+        sb.appendLine("""- open_maps_search: {"query": "string"}""")
+        sb.appendLine("""- search_play_store: {"query": "string"}""")
+        sb.appendLine("""- set_alarm: {"hour": 0-23, "minute": 0-59, "label": "optional string"}""")
+        sb.appendLine("""- set_timer: {"seconds": int, "label": "optional string"}""")
+        sb.appendLine("""- open_settings: {"setting": "wifi|bluetooth|display|sound|battery|location|health|notifications|general"}""")
+        sb.appendLine("""- toggle_flashlight: {"enabled": true|false}""")
+        sb.appendLine("""- set_volume: {"stream": "media|ring|alarm", "percent": 0-100}""")
+        sb.appendLine("""- set_brightness: {"percent": 0-100}""")
+        sb.appendLine("""- navigate_to: {"destination": "string"}""")
+        sb.appendLine("""- play_media: {"query": "string"}""")
+        sb.appendLine("""- search_youtube: {"query": "string"}""")
+        sb.appendLine("""- open_camera: {}""")
+        sb.appendLine("""- open_url: {"url": "string"}""")
+        sb.appendLine("""- share_text: {"text": "string"}""")
+        sb.appendLine("""- web_search: {"query": "string"}""")
+        sb.appendLine("""- send_email: {"to": "string", "subject": "string", "body": "string"}""")
+        sb.appendLine("""- create_calendar_event: {"title": "string", "description": "optional string"}""")
+        sb.appendLine("""- get_weather: {"location": "city or 'current'"} (fetches live weather in-app)""")
+        sb.appendLine("""- run_python_script: {"script": "python code"} (runs local Python calculation/time script, e.g. math, variables, datetime.now())""")
+        sb.appendLine("""- get_current_time: {} (confirms exact current local time, date, weekday, and timezone)""")
+        sb.appendLine("""- calculate_or_convert: {"expression": "math or conversion like '25 c to f' or '10 km to mi'"}""")
+        sb.appendLine("""- get_storage_and_memory: {} (checks free/total storage & RAM)""")
+        sb.appendLine("""- translate_text: {"text": "string", "target_lang": "e.g. es, fr, de, nl, ja"} (translates privately in-app on-device)""")
+        sb.appendLine("""- set_ringer_mode: {"mode": "normal|vibrate|silent"}""")
+        sb.appendLine("""- open_clock: {} (opens alarms, timers, and stopwatch)""")
+        sb.appendLine("""- create_note: {"title": "string", "content": "string"} (saves or shares a quick note)""")
+        sb.appendLine("""- copy_to_clipboard: {"text": "string"}""")
+        sb.appendLine("""- find_local_image: {"query": "filename, folder, or 'latest'"} (finds a local photo/screenshot on-device and attaches it directly in chat)""")
+        sb.appendLine("""- search_ephemeral_memory: {"query": "string"} (searches your 7-day rolling local clipboard & screen memory)""")
+        sb.appendLine("""- save_memory: {"fact": "string"}""")
+        sb.appendLine("""- forget_memory: {"query": "string"}""")
         if (KairoAccessibilityService.isEnabled()) {
-            appendLine("""- ui_read_screen: {} (reads visible text and clickable buttons on the current screen)""")
-            appendLine("""- ui_tap: {"text": "button text"} or {"x": int, "y": int} (taps an element or coordinate on screen)""")
-            appendLine("""- ui_swipe: {"direction": "up|down|left|right"} (swipes the current screen)""")
-            appendLine("""- ui_global_action: {"action": "back|home|recents|notifications|quick_settings"}""")
+            sb.appendLine("""- ui_read_screen: {} (reads visible text and clickable buttons on the current screen)""")
+            sb.appendLine("""- ui_tap: {"text": "button text"} or {"x": int, "y": int} (taps an element or coordinate on screen)""")
+            sb.appendLine("""- ui_swipe: {"direction": "up|down|left|right"} (swipes the current screen)""")
+            sb.appendLine("""- ui_global_action: {"action": "back|home|recents|notifications|quick_settings"}""")
         }
         val mcpServers = McpClientManager.parseServerUrls(
             AgentSettingsStore(context).load().mcpServerUrls
         )
         if (mcpServers.isNotEmpty()) {
-            appendLine("""- call_mcp_tool: {"server": "url", "tool": "name", "args": {...}} (configured MCP servers: ${mcpServers.joinToString(", ")})""")
+            sb.appendLine("""- call_mcp_tool: {"server": "url", "tool": "name", "args": {...}} (configured MCP servers: ${mcpServers.joinToString(", ")})""")
         }
         val pluginTools = PluginManager.getEnabledAddonTools(context)
         if (pluginTools.isNotEmpty()) {
             pluginTools.forEach { (plugin, spec) ->
-                appendLine("""- ${spec.name}: ${spec.argsSchemaHint} (${plugin.name} addon — ${spec.description})""")
+                sb.appendLine("""- ${spec.name}: ${spec.argsSchemaHint} (${plugin.name} addon — ${spec.description})""")
             }
         }
         if (rootPowerMode) {
-            appendLine("""- run_shell_command: {"command": "string"} (executes a shell/root command on device)""")
+            sb.appendLine("""- run_shell_command: {"command": "string"} (executes a shell/root command on device)""")
         }
-        appendLine("IMPORTANT: Never say you lack a capability if a matching tool is listed above. Emit <tool_call>...</tool_call> directly.")
+        sb.appendLine("IMPORTANT: Never say you lack a capability if a matching tool is listed above. Emit <tool_call>...</tool_call> directly.")
         val explicitToolMatch = Regex("""(?:^|\s)[/@]([a-z_]{3,})\b""").find(userMessage.trim())
         if (explicitToolMatch != null) {
-            appendLine("EXPLICIT TOOL OVERRIDE: The user explicitly referenced `${explicitToolMatch.groupValues[1]}`. You MUST invoke `${explicitToolMatch.groupValues[1]}` via <tool_call>...</tool_call>.")
+            sb.appendLine("EXPLICIT TOOL OVERRIDE: The user explicitly referenced `${explicitToolMatch.groupValues[1]}`. You MUST invoke `${explicitToolMatch.groupValues[1]}` via <tool_call>...</tool_call>.")
         }
-        appendLine()
-        append("User: ")
-        append(userMessage)
+        sb.appendLine()
+        sb.append("User: ")
+        sb.append(userMessage)
+        
+        return sb.toString()
     }
 
     fun buildFollowUpPrompt(
@@ -318,7 +321,7 @@ class AndroidAgentTools(
         return null
     }
 
-    fun extractAndSaveMemories(rawText: String): List<String> {
+    suspend fun extractAndSaveMemories(rawText: String): List<String> {
         val saved = mutableListOf<String>()
         MEMORY_TAG_REGEX.findAll(rawText).forEach { match ->
             val fact = match.groupValues[1].trim()

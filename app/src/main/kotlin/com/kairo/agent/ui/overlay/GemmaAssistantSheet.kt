@@ -118,6 +118,13 @@ import com.kairo.agent.ui.components.copyTextToClipboard
 import com.kairo.agent.ui.theme.LocalKairoPalette
 import com.kairo.agent.ui.theme.LocalSesl9Enabled
 import com.kairo.agent.ui.theme.oneUiSurfaceRim
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.layout.offset
+import androidx.activity.compose.PredictiveBackHandler
+import kotlinx.coroutines.launch
+import java.util.concurrent.CancellationException
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.fillMaxHeight
 
 private val ListeningRed = Color(0xFFF28B82)
 private val ActionSuccessGreen = Color(0xFF81C995)
@@ -157,6 +164,7 @@ fun GemmaAssistantSheet(
     nerdStats: NerdStats?,
     showNerdStats: Boolean,
     miniMode: Boolean,
+    isTabletop: Boolean = false,
     onSelectPersona: (AgentPersona) -> Unit,
     onToggleMiniMode: () -> Unit,
     onThinkHarder: () -> Unit,
@@ -213,7 +221,8 @@ fun GemmaAssistantSheet(
         label = "rim_angle"
     )
 
-    var isFullscreen by remember { mutableStateOf(false) }
+    var isFullscreenToggle by remember { mutableStateOf(false) }
+    val isFullscreen = isFullscreenToggle || isTabletop
     val horizPadRaw by animateDpAsState(
         targetValue = if (isFullscreen) 0.dp else 10.dp,
         animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow),
@@ -269,6 +278,20 @@ fun GemmaAssistantSheet(
         }
     }
 
+    val predictiveBackProgress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val coroutineScope = rememberCoroutineScope()
+    
+    PredictiveBackHandler(enabled = true) { progressFlow ->
+        try {
+            progressFlow.collect { backEvent ->
+                predictiveBackProgress.snapTo(backEvent.progress)
+            }
+            onDismiss()
+        } catch (e: CancellationException) {
+            coroutineScope.launch { predictiveBackProgress.animateTo(0f) }
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -280,7 +303,7 @@ fun GemmaAssistantSheet(
                 indication = null,
                 onClick = onDismiss
             ),
-        contentAlignment = Alignment.BottomCenter
+        contentAlignment = if (isTabletop) Alignment.TopCenter else Alignment.BottomCenter
     ) {
         AnimatedVisibility(
             visible = sheetVisible,
@@ -304,6 +327,8 @@ fun GemmaAssistantSheet(
                     .clip(sheetShape)
                     .oneUiSurfaceRim(cornerRadius)
                     .border(width = borderWidth, brush = rimBrush, shape = sheetShape)
+                    .scale(1f - (predictiveBackProgress.value * 0.15f))
+                    .offset(x = (predictiveBackProgress.value * 20f).dp)
                     .pointerInput(isFullscreen) {
                         detectVerticalDragGestures(
                             onDragStart = { totalDrag = 0f },
@@ -311,7 +336,7 @@ fun GemmaAssistantSheet(
                             onDragEnd = {
                                 if (totalDrag < -90f) onOpenFullscreen()
                                 else if (totalDrag > 110f) {
-                                    if (isFullscreen) isFullscreen = false else onDismiss()
+                                    if (isFullscreenToggle) isFullscreenToggle = false else onDismiss()
                                 }
                                 totalDrag = 0f
                             }
@@ -327,12 +352,14 @@ fun GemmaAssistantSheet(
                 tonalElevation = 8.dp
             ) {
                 Column(
-                    modifier = Modifier.padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = if (isCompactHeight) 8.dp else 10.dp,
-                        bottom = if (isCompactHeight) 10.dp else 14.dp
-                    ),
+                    modifier = Modifier
+                        .then(if (isFullscreen) Modifier.fillMaxHeight() else Modifier)
+                        .padding(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = if (isCompactHeight) 8.dp else 10.dp,
+                            bottom = if (isCompactHeight) 10.dp else 14.dp
+                        ),
                     verticalArrangement = Arrangement.spacedBy(if (isCompactHeight) 6.dp else 10.dp)
                 ) {
                     if (!isCompactMini) {
@@ -398,8 +425,24 @@ fun GemmaAssistantSheet(
                                 IconButton(onClick = onToggleMiniMode, modifier = Modifier.size(30.dp)) {
                                     Icon(Icons.Default.Compress, contentDescription = stringResource(R.string.overlay_mini_mode_cd), tint = secondaryText, modifier = Modifier.size(16.dp))
                                 }
-                                IconButton(onClick = onOpenFullscreen, modifier = Modifier.size(30.dp)) {
-                                    Icon(Icons.Default.OpenInFull, contentDescription = stringResource(R.string.overlay_open_full_cd), tint = accentBlue, modifier = Modifier.size(16.dp))
+                                if (!isTabletop) {
+                                    IconButton(
+                                        onClick = {
+                                            if (isFullscreenToggle) {
+                                                isFullscreenToggle = false
+                                            } else {
+                                                isFullscreenToggle = true
+                                            }
+                                        },
+                                        modifier = Modifier.size(30.dp)
+                                    ) {
+                                        Icon(
+                                            imageVector = if (isFullscreenToggle) Icons.Default.Compress else Icons.Default.OpenInFull,
+                                            contentDescription = stringResource(R.string.overlay_open_full_cd),
+                                            tint = secondaryText,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -525,6 +568,10 @@ fun GemmaAssistantSheet(
                                 }
                             }
                         }
+                    }
+
+                    if (isFullscreen) {
+                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
                     }
 
                     if (attachedImage != null || (isScreenAttachment && hasScreenContext)) {

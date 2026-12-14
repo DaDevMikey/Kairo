@@ -162,4 +162,10 @@ dependencies {
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
   implementation(libs.androidx.window)
+
+  // Local RAG (SQLite + MediaPipe Embedder)
+  implementation(libs.mediapipe.tasks.text)
+
+  // Background Proactive WorkManager
+  implementation(libs.androidx.work.runtime.ktx)
 }

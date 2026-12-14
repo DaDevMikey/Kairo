@@ -83,15 +83,63 @@ import com.kairo.agent.ui.theme.LocalKairoPalette
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ConversationTurnItem(
+internal fun UserPromptBubble(
+    turn: ConversationTurn,
+    onReusePrompt: () -> Unit = {}
+) {
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val context = LocalContext.current
+    val haptics = LocalHapticFeedback.current
+    val promptCopiedMsg = stringResource(R.string.prompt_copied_toast)
+
+    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (turn.image != null) {
+            Image(
+                bitmap = turn.image.asImageBitmap(),
+                contentDescription = stringResource(R.string.uploaded_image_cd),
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(140.dp).clip(kairoCornerShape(16.dp))
+            )
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+            IconButton(
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onReusePrompt()
+                },
+                modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+            ) {
+                Icon(Icons.Default.Replay, contentDescription = stringResource(R.string.reuse_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+            IconButton(
+                onClick = {
+                    copyTextToClipboard(context, "Kairo Prompt", turn.prompt, promptCopiedMsg)
+                },
+                modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+            ) {
+                Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.copy_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
+            }
+            Surface(color = palette.pill, shape = kairoCornerShape(20.dp), modifier = Modifier.widthIn(max = 280.dp)) {
+                SelectionContainer {
+                    Text(turn.prompt, color = onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun AiResponseCard(
     turn: ConversationTurn,
     sparkleModifier: Modifier = Modifier,
     typingHapticsEnabled: Boolean = true,
     onSpeak: () -> Unit = {},
     onRegenerate: () -> Unit = {},
     onSelectVersion: (Int) -> Unit = {},
-    onThinkHarder: () -> Unit = {},
-    onReusePrompt: () -> Unit = {}
+    onThinkHarder: () -> Unit = {}
 ) {
     val palette = LocalKairoPalette.current
     val onSurface = MaterialTheme.colorScheme.onSurface
@@ -102,82 +150,45 @@ internal fun ConversationTurnItem(
     val haptics = LocalHapticFeedback.current
     var pendingReportPreview by remember(turn.id) { mutableStateOf<String?>(null) }
 
-    val promptCopiedMsg = stringResource(R.string.prompt_copied_toast)
     val responseCopiedMsg = stringResource(R.string.response_copied_toast)
     val reportCopiedMsg = stringResource(R.string.report_copied_toast)
     val reportTitle = stringResource(R.string.menu_report)
     val shareTitle = stringResource(R.string.share_via_kairo)
     val sparkleTipToast = stringResource(R.string.sparkle_tip_toast)
 
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (turn.image != null) {
-                Image(
-                    bitmap = turn.image.asImageBitmap(),
-                    contentDescription = stringResource(R.string.uploaded_image_cd),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(140.dp).clip(kairoCornerShape(16.dp))
-                )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
-                IconButton(
-                    onClick = {
-                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onReusePrompt()
-                    },
-                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                ) {
-                    Icon(Icons.Default.Replay, contentDescription = stringResource(R.string.reuse_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
-                }
-                IconButton(
-                    onClick = {
-                        copyTextToClipboard(context, "Kairo Prompt", turn.prompt, promptCopiedMsg)
-                    },
-                    modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                ) {
-                    Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.copy_prompt_cd), tint = onSurfaceVariant, modifier = Modifier.size(16.dp))
-                }
-                Surface(color = palette.pill, shape = kairoCornerShape(20.dp), modifier = Modifier.widthIn(max = 280.dp)) {
-                    SelectionContainer {
-                        Text(turn.prompt, color = onSurface, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-                    }
-                }
-            }
+    var showSparkleMenu by remember(turn.id) { mutableStateOf(false) }
+    val prefs = remember(context) { context.getSharedPreferences("kairo_settings", Context.MODE_PRIVATE) }
+    var showSparkleTip by remember(turn.id) {
+        mutableStateOf(!prefs.getBoolean("seen_sparkle_menu_tip", false))
+    }
+    val dismissTipAndOpenMenu = {
+        if (showSparkleTip) {
+            showSparkleTip = false
+            prefs.edit().putBoolean("seen_sparkle_menu_tip", true).apply()
         }
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        showSparkleMenu = true
+    }
 
-        var showSparkleMenu by remember(turn.id) { mutableStateOf(false) }
-        val prefs = remember(context) { context.getSharedPreferences("kairo_settings", Context.MODE_PRIVATE) }
-        var showSparkleTip by remember(turn.id) {
-            mutableStateOf(!prefs.getBoolean("seen_sparkle_menu_tip", false))
-        }
-        val dismissTipAndOpenMenu = {
-            if (showSparkleTip) {
-                showSparkleTip = false
-                prefs.edit().putBoolean("seen_sparkle_menu_tip", true).apply()
-            }
-            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            showSparkleMenu = true
-        }
-
-        pendingReportPreview?.let { reportText ->
-            val pkgVersion = runCatching {
-                context.packageManager.getPackageInfo(context.packageName, 0).versionName
-            }.getOrNull() ?: "unknown"
-            AlertDialog(
-                onDismissRequest = { pendingReportPreview = null },
-                containerColor = palette.surface,
-                titleContentColor = onSurface,
-                textContentColor = onSurfaceVariant,
-                icon = { Icon(Icons.Default.Flag, contentDescription = null, tint = errorRed) },
-                title = { Text(stringResource(R.string.report_dialog_title), fontWeight = FontWeight.SemiBold) },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(stringResource(R.string.report_dialog_sub), color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                        Surface(
-                            color = palette.pill,
-                            shape = kairoCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
-                        ) {
+    pendingReportPreview?.let { reportText ->
+        val pkgVersion = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "unknown"
+        AlertDialog(
+            onDismissRequest = { pendingReportPreview = null },
+            containerColor = palette.surface,
+            titleContentColor = onSurface,
+            textContentColor = onSurfaceVariant,
+            icon = { Icon(Icons.Default.Flag, contentDescription = null, tint = errorRed) },
+            title = { Text(stringResource(R.string.report_dialog_title), fontWeight = FontWeight.SemiBold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.report_dialog_sub), color = onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    Surface(
+                        color = palette.pill,
+                        shape = kairoCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 220.dp)
+                    ) {
                             Text(
                                 text = reportText,
                                 color = onSurface,
@@ -513,5 +524,29 @@ internal fun ConversationTurnItem(
                 }
             }
         }
+    }
+
+@Composable
+internal fun ConversationTurnItem(
+    turn: ConversationTurn,
+    sparkleModifier: Modifier = Modifier,
+    typingHapticsEnabled: Boolean = true,
+    onSpeak: () -> Unit = {},
+    onRegenerate: () -> Unit = {},
+    onSelectVersion: (Int) -> Unit = {},
+    onThinkHarder: () -> Unit = {},
+    onReusePrompt: () -> Unit = {}
+) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        UserPromptBubble(turn = turn, onReusePrompt = onReusePrompt)
+        AiResponseCard(
+            turn = turn,
+            sparkleModifier = sparkleModifier,
+            typingHapticsEnabled = typingHapticsEnabled,
+            onSpeak = onSpeak,
+            onRegenerate = onRegenerate,
+            onSelectVersion = onSelectVersion,
+            onThinkHarder = onThinkHarder
+        )
     }
 }

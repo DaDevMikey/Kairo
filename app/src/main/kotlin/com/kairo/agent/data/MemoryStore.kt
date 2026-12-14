@@ -6,11 +6,25 @@ import org.json.JSONObject
 import java.io.File
 import java.util.UUID
 
+import com.kairo.agent.engine.EmbeddingEngine
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
 data class MemoryItem(
     val id: String,
     val fact: String,
-    val createdAtMs: Long = System.currentTimeMillis()
-)
+    val createdAtMs: Long = System.currentTimeMillis(),
+    val embedding: FloatArray? = null
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (javaClass != other?.javaClass) return false
+        other as MemoryItem
+        if (id != other.id) return false
+        return true
+    }
+    override fun hashCode(): Int = id.hashCode()
+}
 
 /**
  * Persists long-term user memories so GemmA remembers facts and preferences across sessions.
@@ -18,8 +32,29 @@ data class MemoryItem(
 class MemoryStore(context: Context) {
 
     private val memoryFile = File(context.applicationContext.filesDir, "gemma_memory.json")
+    private val memoryDb = MemoryDatabase.getInstance(context)
+    private val embeddingEngine = EmbeddingEngine(context)
+    private var initialized = false
 
-    fun loadMemories(): List<MemoryItem> {
+    private suspend fun migrateIfNeeded() {
+        if (memoryFile.exists()) {
+            val oldMemories = loadOldMemories()
+            for (old in oldMemories) {
+                val embedding = embeddingEngine.getEmbedding(old.fact)
+                if (embedding != null) {
+                    memoryDb.insertMemory(MemoryEntity(
+                        id = old.id,
+                        fact = old.fact,
+                        embedding = EmbeddingEngine.floatArrayToByteArray(embedding),
+                        createdAtMs = old.createdAtMs
+                    ))
+                }
+            }
+            memoryFile.delete()
+        }
+    }
+
+    private fun loadOldMemories(): List<MemoryItem> {
         if (!memoryFile.exists()) return emptyList()
         return runCatching {
             val array = JSONArray(memoryFile.readText())
@@ -41,10 +76,24 @@ class MemoryStore(context: Context) {
         }.getOrElse { emptyList() }
     }
 
+    suspend fun loadMemories(): List<MemoryItem> {
+        migrateIfNeeded()
+        return withContext(Dispatchers.IO) {
+            memoryDb.getAllMemories().map {
+                MemoryItem(
+                    id = it.id,
+                    fact = it.fact,
+                    createdAtMs = it.createdAtMs,
+                    embedding = EmbeddingEngine.byteArrayToFloatArray(it.embedding)
+                )
+            }
+        }
+    }
+
     private fun normalizeForDedup(text: String): String =
         text.lowercase().replace(Regex("[^a-z0-9\\s]"), " ").replace(Regex("\\s+"), " ").trim()
 
-    fun addMemory(fact: String): Boolean {
+    suspend fun addMemory(fact: String): Boolean {
         val cleaned = fact.trim()
         if (cleaned.isEmpty()) return false
 
@@ -53,9 +102,15 @@ class MemoryStore(context: Context) {
         val newWords = normNew.split(" ").filter { it.length > 2 }.toSet()
 
         val existing = loadMemories()
+        
+        // Compute embedding for deduplication check using cosine similarity
+        val embedding = embeddingEngine.getEmbedding(cleaned) ?: return false
+        
         val isDuplicate = existing.any { item ->
             val normOld = normalizeForDedup(item.fact)
             if (normOld == normNew || normOld.contains(normNew) || normNew.contains(normOld)) {
+                true
+            } else if (item.embedding != null && EmbeddingEngine.cosineSimilarity(embedding, item.embedding) > 0.85f) {
                 true
             } else if (newWords.size >= 3) {
                 val oldWords = normOld.split(" ").filter { it.length > 2 }.toSet()
@@ -68,61 +123,81 @@ class MemoryStore(context: Context) {
         if (isDuplicate) {
             return false
         }
-
-        val updated = buildList {
-            add(MemoryItem(id = UUID.randomUUID().toString(), fact = cleaned))
-            addAll(existing)
-        }.take(MAX_MEMORIES)
-
-        writeMemories(updated)
+        
+        val newMemory = MemoryEntity(
+            id = UUID.randomUUID().toString(),
+            fact = cleaned,
+            embedding = EmbeddingEngine.floatArrayToByteArray(embedding)
+        )
+        
+        withContext(Dispatchers.IO) {
+            memoryDb.insertMemory(newMemory)
+            
+            // Enforce max memories limit
+            val allAfterInsert = memoryDb.getAllMemories()
+            if (allAfterInsert.size > MAX_MEMORIES) {
+                val toDelete = allAfterInsert.drop(MAX_MEMORIES)
+                toDelete.forEach { memoryDb.deleteMemory(it.id) }
+            }
+        }
         return true
     }
 
-    fun deleteMemory(id: String) {
-        val updated = loadMemories().filterNot { it.id == id }
-        writeMemories(updated)
+    suspend fun deleteMemory(id: String) {
+        withContext(Dispatchers.IO) {
+            memoryDb.deleteMemory(id)
+        }
     }
 
-    fun deleteMatching(query: String): Int {
+    suspend fun deleteMatching(query: String): Int {
         val clean = query.trim()
         if (clean.isEmpty()) return 0
         val current = loadMemories()
-        val remaining = current.filterNot { it.fact.contains(clean, ignoreCase = true) }
-        val removed = current.size - remaining.size
-        if (removed > 0) writeMemories(remaining)
-        return removed
+        val toRemove = current.filter { it.fact.contains(clean, ignoreCase = true) }
+        withContext(Dispatchers.IO) {
+            toRemove.forEach { memoryDb.deleteMemory(it.id) }
+        }
+        return toRemove.size
     }
 
-    fun clearMemories() {
-        runCatching {
-            if (memoryFile.exists()) memoryFile.delete()
+    suspend fun clearMemories() {
+        withContext(Dispatchers.IO) {
+            memoryDb.clearMemories()
         }
     }
 
-    fun formatForPrompt(): String {
+    suspend fun formatForPrompt(query: String? = null): String {
         val items = loadMemories()
         if (items.isEmpty()) return ""
+        
+        val relevantItems = if (!query.isNullOrBlank() && items.size > 5) {
+            val queryEmbedding = embeddingEngine.getEmbedding(query)
+            if (queryEmbedding != null) {
+                // Sort by similarity and take top 10
+                items.map { item ->
+                    val sim = if (item.embedding != null) {
+                        EmbeddingEngine.cosineSimilarity(queryEmbedding, item.embedding)
+                    } else {
+                        0f
+                    }
+                    item to sim
+                }.sortedByDescending { it.second }.take(10).map { it.first }
+            } else {
+                items.take(10)
+            }
+        } else {
+            items.take(10)
+        }
+        
         return buildString {
             appendLine("Known facts about the user (Memory):")
-            items.forEach { appendLine("- ${it.fact}") }
+            relevantItems.forEach { appendLine("- ${it.fact}") }
         }
     }
 
-    private fun writeMemories(items: List<MemoryItem>) {
-        val array = JSONArray()
-        items.forEach { item ->
-            array.put(
-                JSONObject().apply {
-                    put("id", item.id)
-                    put("fact", item.fact)
-                    put("createdAtMs", item.createdAtMs)
-                }
-            )
-        }
-        runCatching { memoryFile.writeText(array.toString()) }
-    }
+    fun getMemoryEngine() = embeddingEngine
 
     private companion object {
-        const val MAX_MEMORIES = 50
+        const val MAX_MEMORIES = 100 // Increased since we use RAG now
     }
 }

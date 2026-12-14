@@ -3,7 +3,6 @@ package com.kairo.agent
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -12,34 +11,21 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.lifecycleScope
-import com.kairo.agent.agent.AgentPersona
-import com.kairo.agent.agent.AgentRunner
-import com.kairo.agent.agent.AgentStreamEvent
-import com.kairo.agent.agent.AndroidAgentTools
-import com.kairo.agent.agent.NerdStats
 import com.kairo.agent.agent.ScreenContextHolder
-import com.kairo.agent.agent.ToolConfirmationKind
 import com.kairo.agent.data.AgentSettingsStore
-import com.kairo.agent.data.ChatHistoryStore
-import com.kairo.agent.engine.GemmaAssistantEngine
-import com.kairo.agent.engine.ModelAvailability
 import com.kairo.agent.ui.components.ToolConfirmationDialog
 import com.kairo.agent.ui.components.isExternalWarningSuppressed
 import com.kairo.agent.ui.components.toolConfirmationWarningKey
-import com.kairo.agent.ui.main.PendingToolConfirmation
+import com.kairo.agent.ui.overlay.AssistantOverlayViewModel
 import com.kairo.agent.ui.overlay.GemmaAssistantSheet
 import com.kairo.agent.ui.theme.GemmATheme
 import com.kairo.agent.voice.VoiceController
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.launch
+import androidx.window.layout.WindowInfoTracker
+import androidx.window.layout.FoldingFeature
 
 /**
  * Translucent floating agent overlay triggered by ACTION_ASSIST or LaunchOverlayActivity.
@@ -50,33 +36,15 @@ class AssistantOverlayActivity : ComponentActivity() {
         super.attachBaseContext(com.kairo.agent.data.LocaleHelper.wrapContext(newBase))
     }
 
-    private val engine by lazy { GemmaAssistantEngine() }
-    private val agentTools by lazy { AndroidAgentTools(this) }
-    private val agentRunner by lazy { AgentRunner(engine, agentTools) }
-    private val chatHistory by lazy { ChatHistoryStore(this) }
+    private val viewModel: AssistantOverlayViewModel by viewModels()
     private val settingsStore by lazy { AgentSettingsStore(this) }
     private lateinit var voiceController: VoiceController
-
-    private val conversationHistory = mutableListOf<Pair<String, String>>()
-    private var lastPrompt by mutableStateOf<String?>(null)
-    private var responseText by mutableStateOf("")
-    private var isGenerating by mutableStateOf(false)
-    private var statusMessage by mutableStateOf<String?>(null)
-    private var actionSummary by mutableStateOf<String?>(null)
-    private var actionSuccess by mutableStateOf(true)
-    private var attachedImage by mutableStateOf<Bitmap?>(null)
-    private var isScreenAttachment by mutableStateOf(false)
-    private var selectedPersona by mutableStateOf(AgentPersona.DEFAULT)
-    private var nerdStats by mutableStateOf<NerdStats?>(null)
-    private var miniMode by mutableStateOf(false)
-    private var pendingToolConfirmation by mutableStateOf<PendingToolConfirmation?>(null)
-    private var activeGenerationJob: Job? = null
 
     private val requestAudioPermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) voiceController.toggleListening()
-        else statusMessage = getString(R.string.overlay_mic_needed)
+        else viewModel.updateStatusMessage(getString(R.string.overlay_mic_needed))
     }
 
     private val pickImageLauncher = registerForActivityResult(
@@ -84,13 +52,7 @@ class AssistantOverlayActivity : ComponentActivity() {
     ) { uri ->
         if (uri != null) {
             val bitmap = ScreenContextHolder.decodeBitmapFromUri(this, uri)
-            if (bitmap != null) {
-                attachedImage = bitmap
-                isScreenAttachment = false
-                statusMessage = null
-            } else {
-                statusMessage = getString(R.string.overlay_image_load_error)
-            }
+            viewModel.attachImage(bitmap)
         }
     }
 
@@ -106,88 +68,97 @@ class AssistantOverlayActivity : ComponentActivity() {
                 blurBehindRadius = 52
             }
         }
-        val settings = settingsStore.load()
-        miniMode = settings.miniModeOverlay
+
         voiceController = VoiceController(this) { spokenPrompt ->
-            submitPrompt(spokenPrompt)
+            viewModel.submitPrompt(
+                prompt = spokenPrompt,
+                thinkHarder = false,
+                onSpeakRequest = { voiceController.speakIfEnabled(it) },
+                onStopSpeakingRequest = { voiceController.stopSpeaking() },
+                isExternalWarningSuppressedCheck = { isExternalWarningSuppressed(this, it) }
+            )
         }
+
         applyInitialExtras(intent)
 
-        lifecycleScope.launch {
-            if (!settings.bypassCompatibility) {
-                when (engine.queryAvailability(settings.aiCoreModelProfile)) {
-                    ModelAvailability.AVAILABLE -> {
-                        statusMessage = null
-                        engine.warmupModel(settings.aiCoreModelProfile)
-                    }
-                    ModelAvailability.DOWNLOADABLE -> {
-                        statusMessage = getString(R.string.overlay_model_downloadable)
-                    }
-                    ModelAvailability.DOWNLOADING -> {
-                        statusMessage = getString(R.string.overlay_model_downloading)
-                    }
-                    ModelAvailability.UNAVAILABLE, ModelAvailability.CHECKING -> {
-                        statusMessage = getString(R.string.overlay_model_unavailable)
-                    }
-                }
-            }
-        }
-
         setContent {
+            val uiState by viewModel.uiState.collectAsState()
             val voiceState by voiceController.state.collectAsState()
             val hasScreenText = !ScreenContextHolder.extractedScreenText.isNullOrBlank() ||
                 ScreenContextHolder.capturedScreenshot != null
 
+            val windowLayoutInfo by WindowInfoTracker.getOrCreate(this)
+                .windowLayoutInfo(this)
+                .collectAsState(initial = null)
+            
+            val foldingFeature = windowLayoutInfo?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
+            val isTabletop = foldingFeature?.state == FoldingFeature.State.HALF_OPENED && 
+                             foldingFeature.orientation == FoldingFeature.Orientation.HORIZONTAL
+
             GemmATheme(darkTheme = true) {
                 GemmaAssistantSheet(
-                    responseText = responseText,
-                    isGenerating = isGenerating,
+                    responseText = uiState.responseText,
+                    isGenerating = uiState.isGenerating,
                     isListening = voiceState.isListening,
                     rmsDb = voiceState.rmsDb,
                     partialTranscript = voiceState.partialText,
                     ttsEnabled = voiceState.ttsEnabled,
-                    statusMessage = voiceState.voiceError ?: statusMessage,
-                    actionSummary = actionSummary,
-                    actionSuccess = actionSuccess,
-                    attachedImage = attachedImage,
-                    isScreenAttachment = isScreenAttachment,
+                    statusMessage = voiceState.voiceError ?: uiState.statusMessage,
+                    actionSummary = uiState.actionSummary,
+                    actionSuccess = uiState.actionSuccess,
+                    attachedImage = uiState.attachedImage,
+                    isScreenAttachment = uiState.isScreenAttachment,
                     hasScreenContext = hasScreenText,
-                    selectedPersona = selectedPersona,
-                    nerdStats = nerdStats,
+                    selectedPersona = uiState.selectedPersona,
+                    nerdStats = uiState.nerdStats,
                     showNerdStats = settingsStore.load().showNerdStats,
-                    miniMode = miniMode,
-                    onSelectPersona = { selectedPersona = it },
-                    onToggleMiniMode = { miniMode = !miniMode },
+                    miniMode = uiState.miniMode,
+                    isTabletop = isTabletop,
+                    onSelectPersona = { viewModel.selectPersona(it) },
+                    onToggleMiniMode = { viewModel.toggleMiniMode() },
                     onThinkHarder = {
-                        lastPrompt?.let { submitPrompt(it, thinkHarder = true) }
+                        uiState.lastPrompt?.let {
+                            viewModel.submitPrompt(
+                                prompt = it,
+                                thinkHarder = true,
+                                onSpeakRequest = { text -> voiceController.speakIfEnabled(text) },
+                                onStopSpeakingRequest = { voiceController.stopSpeaking() },
+                                isExternalWarningSuppressedCheck = { warnKey -> isExternalWarningSuppressed(this@AssistantOverlayActivity, warnKey) }
+                            )
+                        }
                     },
-                    onStopGeneration = ::stopGeneration,
-                    onSend = { submitPrompt(it, thinkHarder = false) },
+                    onStopGeneration = { viewModel.stopGeneration() },
+                    onSend = {
+                        viewModel.submitPrompt(
+                            prompt = it,
+                            thinkHarder = false,
+                            onSpeakRequest = { text -> voiceController.speakIfEnabled(text) },
+                            onStopSpeakingRequest = { voiceController.stopSpeaking() },
+                            isExternalWarningSuppressedCheck = { warnKey -> isExternalWarningSuppressed(this@AssistantOverlayActivity, warnKey) }
+                        )
+                    },
                     onMicClick = ::handleMicClick,
                     onPickImage = {
                         pickImageLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
                         )
                     },
-                    onAttachScreen = ::attachCapturedScreen,
-                    onClearAttachment = {
-                        attachedImage = null
-                        isScreenAttachment = false
-                    },
+                    onAttachScreen = { viewModel.attachCapturedScreen() },
+                    onClearAttachment = { viewModel.clearAttachment() },
                     onToggleTts = { voiceController.setTtsEnabled(!voiceState.ttsEnabled) },
                     onOpenFullscreen = {
                         val turnsToHandoff = buildList {
-                            conversationHistory.forEach { (p, r) ->
+                            uiState.conversationHistory.forEach { (p, r) ->
                                 add(com.kairo.agent.data.OverlayHandoffTurn(prompt = p, response = r))
                             }
-                            val pendingPrompt = lastPrompt
-                            if (!pendingPrompt.isNullOrBlank() && conversationHistory.lastOrNull()?.first != pendingPrompt) {
+                            val pendingPrompt = uiState.lastPrompt
+                            if (!pendingPrompt.isNullOrBlank() && uiState.conversationHistory.lastOrNull()?.first != pendingPrompt) {
                                 add(
                                     com.kairo.agent.data.OverlayHandoffTurn(
                                         prompt = pendingPrompt,
-                                        response = responseText,
-                                        actionSummary = actionSummary,
-                                        image = attachedImage
+                                        response = uiState.responseText,
+                                        actionSummary = uiState.actionSummary,
+                                        image = uiState.attachedImage
                                     )
                                 )
                             }
@@ -204,7 +175,7 @@ class AssistantOverlayActivity : ComponentActivity() {
                     onDismiss = { finish() }
                 )
 
-                pendingToolConfirmation?.let { pending ->
+                uiState.pendingToolConfirmation?.let { pending ->
                     ToolConfirmationDialog(
                         toolName = pending.toolName,
                         detail = pending.detail,
@@ -223,36 +194,23 @@ class AssistantOverlayActivity : ComponentActivity() {
     }
 
     private fun applyInitialExtras(intent: Intent?) {
-        val initialResponse = intent?.getStringExtra(EXTRA_INITIAL_RESPONSE)
-        val initialAction = intent?.getStringExtra(EXTRA_ACTION_SUMMARY)
-        if (!initialResponse.isNullOrBlank()) {
-            responseText = initialResponse
-            actionSummary = initialAction
-            actionSuccess = true
-            statusMessage = null
-        }
-        if (intent?.getBooleanExtra(EXTRA_FROM_ASSIST_SESSION, false) == true) {
-            attachCapturedScreen()
-        }
+        viewModel.applyInitialExtras(
+            initialResponse = intent?.getStringExtra(EXTRA_INITIAL_RESPONSE),
+            initialAction = intent?.getStringExtra(EXTRA_ACTION_SUMMARY),
+            fromAssistSession = intent?.getBooleanExtra(EXTRA_FROM_ASSIST_SESSION, false) == true,
+            autoListen = intent?.getBooleanExtra(EXTRA_AUTO_LISTEN, false) == true ||
+                intent?.getBooleanExtra("start_voice", false) == true
+        )
+
         if (intent?.getBooleanExtra(EXTRA_AUTO_LISTEN, false) == true ||
             intent?.getBooleanExtra("start_voice", false) == true
         ) {
-            miniMode = false
             handleMicClick()
         }
     }
 
-    private fun attachCapturedScreen() {
-        val screenshot = ScreenContextHolder.capturedScreenshot
-        val screenText = ScreenContextHolder.extractedScreenText
-        if (screenshot != null || !screenText.isNullOrBlank()) {
-            attachedImage = screenshot
-            isScreenAttachment = true
-        }
-    }
-
     private fun handleMicClick() {
-        if ("mic" in AgentSettingsStore(this).load().disabledConnections) {
+        if ("mic" in settingsStore.load().disabledConnections) {
             Toast.makeText(this, getString(R.string.conn_mic_disabled_msg), Toast.LENGTH_SHORT).show()
             return
         }
@@ -261,104 +219,8 @@ class AssistantOverlayActivity : ComponentActivity() {
         else requestAudioPermission.launch(Manifest.permission.RECORD_AUDIO)
     }
 
-    private fun stopGeneration() {
-        activeGenerationJob?.cancel()
-        activeGenerationJob = null
-        isGenerating = false
-        pendingToolConfirmation = null
-        actionSummary = getString(R.string.generation_stopped_status)
-        actionSuccess = false
-    }
-
-    private fun submitPrompt(prompt: String, thinkHarder: Boolean = false) {
-        activeGenerationJob?.cancel()
-        lastPrompt = prompt
-        responseText = ""
-        statusMessage = null
-        actionSummary = null
-        actionSuccess = true
-        isGenerating = true
-        voiceController.stopSpeaking()
-
-        val imageToSend = attachedImage
-        val screenText = if (isScreenAttachment) ScreenContextHolder.extractedScreenText else null
-        attachedImage = null
-        isScreenAttachment = false
-        val currentSettings = settingsStore.load()
-
-        activeGenerationJob = lifecycleScope.launch {
-            agentRunner.run(
-                userPrompt = prompt,
-                image = imageToSend,
-                screenText = screenText,
-                conversationHistory = conversationHistory.toList(),
-                persona = selectedPersona,
-                thinkHarder = thinkHarder,
-                settings = currentSettings,
-                confirmToolAction = { toolName, detail, kind ->
-                    val warnKey = toolConfirmationWarningKey(kind)
-                    if (warnKey != null && isExternalWarningSuppressed(this@AssistantOverlayActivity, warnKey)) {
-                        true
-                    } else {
-                        val deferred = CompletableDeferred<Boolean>()
-                        pendingToolConfirmation = PendingToolConfirmation(
-                            toolName = toolName,
-                            detail = detail,
-                            kind = kind,
-                            onDecision = { allowed ->
-                                pendingToolConfirmation = null
-                                deferred.complete(allowed)
-                            }
-                        )
-                        deferred.await()
-                    }
-                }
-            )
-                .catch { error ->
-                    statusMessage = error.localizedMessage ?: "Failed to generate response."
-                    isGenerating = false
-                }
-                .collect { event ->
-                    when (event) {
-                        is AgentStreamEvent.PartialText -> {
-                            responseText = event.text
-                            nerdStats = event.stats
-                        }
-                        is AgentStreamEvent.RunningTool -> {
-                            actionSummary = "Running ${event.toolName.replace('_', ' ')}..."
-                            actionSuccess = true
-                        }
-                        is AgentStreamEvent.ToolCompleted -> {
-                            actionSummary = event.summary
-                            actionSuccess = event.success
-                        }
-                        is AgentStreamEvent.Finished -> {
-                            isGenerating = false
-                            responseText = event.finalText
-                            nerdStats = event.stats
-                            conversationHistory.add(prompt to event.finalText)
-                            if (event.actionSummary != null) {
-                                actionSummary = event.actionSummary
-                                actionSuccess = event.actionSuccess
-                            }
-                            chatHistory.saveChat(
-                                prompt = prompt,
-                                response = event.finalText,
-                                actionSummary = event.actionSummary
-                            )
-                            if (event.finalText.isNotEmpty()) {
-                                voiceController.speakIfEnabled(event.finalText)
-                            }
-                        }
-                    }
-                }
-        }
-    }
-
     override fun onDestroy() {
-        runCatching { activeGenerationJob?.cancel() }
         runCatching { voiceController.release() }
-        runCatching { engine.shutdown() }
         super.onDestroy()
     }
 

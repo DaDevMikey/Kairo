@@ -27,9 +27,12 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         consumeNavigationExtras(intent)
-        if (com.kairo.agent.data.AgentSettingsStore(this).load().remoteControlEnabled) {
+        val loadedSettings = com.kairo.agent.data.AgentSettingsStore(this).load()
+        com.kairo.agent.data.AppIconManager.syncForSettings(this, loadedSettings)
+        if (loadedSettings.remoteControlEnabled) {
             com.kairo.agent.remote.KairoRemoteService.syncWithSettings(this, true)
         }
+        com.kairo.agent.service.ProactiveAgentWorker.schedule(this)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),

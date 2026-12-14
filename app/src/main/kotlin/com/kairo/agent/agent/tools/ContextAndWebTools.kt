@@ -588,19 +588,19 @@ internal class ContextAndWebTools(
         }
     }
 
-    fun readMemories(): AgentActionResult {
+    suspend fun readMemories(): AgentActionResult {
         val items = memoryStore.loadMemories()
         val result = if (items.isEmpty()) "No memories are currently saved." else "Saved memories: " + items.joinToString("; ") { it.fact }
         return AgentActionResult(executed = true, summary = "Read ${items.size} memory item(s)", resultData = result, success = true)
     }
 
-    fun saveMemory(fact: String): AgentActionResult {
+    suspend fun saveMemory(fact: String): AgentActionResult {
         val saved = memoryStore.addMemory(fact)
         val msg = if (saved) "Remembered: $fact" else "Already in memory: $fact"
         return AgentActionResult(executed = true, summary = msg, resultData = msg, success = true)
     }
 
-    fun forgetMemory(query: String): AgentActionResult {
+    suspend fun forgetMemory(query: String): AgentActionResult {
         val removed = memoryStore.deleteMatching(query)
         val msg = if (removed > 0) "Forgot $removed memory item(s)" else "No matching memory found"
         return AgentActionResult(executed = true, summary = msg, resultData = msg, success = true)

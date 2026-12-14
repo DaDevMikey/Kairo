@@ -43,6 +43,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -1623,16 +1625,28 @@ private fun ChatHomeScaffold(
                                         } else {
                                             Modifier
                                         }
-                                        ConversationTurnItem(
-                                            turn = turn,
-                                            sparkleModifier = sparkleModifier,
-                                            typingHapticsEnabled = state.settings.typingHapticsEnabled,
-                                            onSpeak = { onSpeakResponse(turn.response) },
-                                            onRegenerate = { onRegenerateTurn(idx) },
-                                            onSelectVersion = { ver -> onSelectTurnVersion(idx, ver) },
-                                            onThinkHarder = { onThinkHarder(turn.prompt) },
-                                            onReusePrompt = { onDraftChange(turn.prompt) }
-                                        )
+                                        if (posture.isFlexSplit) {
+                                            AiResponseCard(
+                                                turn = turn,
+                                                sparkleModifier = sparkleModifier,
+                                                typingHapticsEnabled = state.settings.typingHapticsEnabled,
+                                                onSpeak = { onSpeakResponse(turn.response) },
+                                                onRegenerate = { onRegenerateTurn(idx) },
+                                                onSelectVersion = { ver -> onSelectTurnVersion(idx, ver) },
+                                                onThinkHarder = { onThinkHarder(turn.prompt) }
+                                            )
+                                        } else {
+                                            ConversationTurnItem(
+                                                turn = turn,
+                                                sparkleModifier = sparkleModifier,
+                                                typingHapticsEnabled = state.settings.typingHapticsEnabled,
+                                                onSpeak = { onSpeakResponse(turn.response) },
+                                                onRegenerate = { onRegenerateTurn(idx) },
+                                                onSelectVersion = { ver -> onSelectTurnVersion(idx, ver) },
+                                                onThinkHarder = { onThinkHarder(turn.prompt) },
+                                                onReusePrompt = { onDraftChange(turn.prompt) }
+                                            )
+                                        }
                                     }
                                     item(key = "chat_bottom_anchor") {
                                         Spacer(Modifier.height(4.dp))
@@ -1746,6 +1760,50 @@ private fun ChatHomeScaffold(
                 if (posture.isFlexSplit) {
                     Spacer(Modifier.height(posture.hingeThicknessDp))
                 }
+
+                val bottomAreaModifier = if (posture.isFlexSplit) {
+                    Modifier
+                        .height(posture.bottomPaneHeightDp)
+                        .fillMaxWidth()
+                } else {
+                    Modifier.fillMaxWidth()
+                }
+
+                Column(modifier = bottomAreaModifier) {
+                    if (posture.isFlexSplit) {
+                        val turnsForFlex = if (state.activeTurns.isNotEmpty()) state.activeTurns else lastNonEmptyTurns
+                        if (turnsForFlex.isNotEmpty()) {
+                            val flexUserListState = rememberLazyListState()
+                            LaunchedEffect(turnsForFlex.size) {
+                                if (turnsForFlex.isNotEmpty()) {
+                                    flexUserListState.scrollToItem(turnsForFlex.size - 1)
+                                }
+                            }
+                            Surface(
+                                color = palette.pill.copy(alpha = 0.5f),
+                                shape = kairoCornerShape(16.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(horizontal = 12.dp, vertical = 4.dp)
+                            ) {
+                                LazyColumn(
+                                    state = flexUserListState,
+                                    modifier = Modifier.padding(8.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    items(turnsForFlex) { turn ->
+                                        UserPromptBubble(
+                                            turn = turn,
+                                            onReusePrompt = { onDraftChange(turn.prompt) }
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
 
                 val slashOrAtQuery = remember(draft) {
                     val m = Regex("""(?:^|\s)([/@])([a-z0-9_]*)$""").find(draft)
@@ -2091,6 +2149,7 @@ private fun ChatHomeScaffold(
                             )
                         }
                     }
+                }
                 }
             }
         }
