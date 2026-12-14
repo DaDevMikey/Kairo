@@ -169,7 +169,6 @@ fun GemmATheme(
     }
 
     val activeEasterEgg = remember(
-        iconSettings.appIconMode,
         iconSettings.appLanguage,
         iconSettings.christmasSnowOverlay
     ) {

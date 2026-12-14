@@ -48,6 +48,11 @@ object AppIconManager {
         appLanguage: String,
         deviceLanguage: String = Locale.getDefault().language
     ): AppIconMode {
+        if (mode == AppIconMode.SINTERKLAAS) {
+            val isDutch = appLanguage.startsWith("nl", ignoreCase = true) ||
+                deviceLanguage.startsWith("nl", ignoreCase = true)
+            return if (isDutch) AppIconMode.SINTERKLAAS else AppIconMode.DEFAULT
+        }
         if (mode != AppIconMode.AUTO) return mode
         val isDutch = appLanguage.startsWith("nl", ignoreCase = true) ||
             deviceLanguage.startsWith("nl", ignoreCase = true)
@@ -77,44 +82,31 @@ object AppIconManager {
     }
 
     fun resolveEasterEgg(
-        effectiveVariant: AppIconMode,
         month: Int,
         dayOfMonth: Int,
-        christmasSnowEnabled: Boolean
-    ): IconEasterEgg = when (effectiveVariant) {
-        AppIconMode.DUTCH_FLAG ->
-            if (month == 4 && dayOfMonth == 27) IconEasterEgg.KINGS_DAY_CONFETTI else IconEasterEgg.NONE
-        AppIconMode.SINTERKLAAS ->
-            if (month == 12 && dayOfMonth == 5) IconEasterEgg.SINTERKLAAS_TREATS else IconEasterEgg.NONE
-        AppIconMode.CHRISTMAS ->
-            if (christmasSnowEnabled && (month == 12 || month == 1 || month == 2)) {
-                IconEasterEgg.CHRISTMAS_SNOW
-            } else {
-                IconEasterEgg.NONE
-            }
-        AppIconMode.NEW_YEAR ->
-            if (month == 1 && dayOfMonth == 1) IconEasterEgg.NEW_YEAR_FIREWORKS else IconEasterEgg.NONE
-        AppIconMode.HALLOWEEN ->
-            if (month == 10 && dayOfMonth == 31) IconEasterEgg.HALLOWEEN_SPOOKY else IconEasterEgg.NONE
-        AppIconMode.AUTO, AppIconMode.DEFAULT, AppIconMode.MATERIAL_YOU, AppIconMode.GOLD ->
-            IconEasterEgg.NONE
+        appLanguage: String,
+        deviceLanguage: String = Locale.getDefault().language,
+        christmasSnowEnabled: Boolean = true
+    ): IconEasterEgg {
+        val isDutch = appLanguage.startsWith("nl", ignoreCase = true) ||
+            deviceLanguage.startsWith("nl", ignoreCase = true)
+        return when {
+            month == 4 && dayOfMonth == 27 -> IconEasterEgg.KINGS_DAY_CONFETTI
+            isDutch && month == 12 && dayOfMonth == 5 -> IconEasterEgg.SINTERKLAAS_TREATS
+            month == 1 && dayOfMonth == 1 -> IconEasterEgg.NEW_YEAR_FIREWORKS
+            month == 10 && dayOfMonth == 31 -> IconEasterEgg.HALLOWEEN_SPOOKY
+            christmasSnowEnabled && (month == 12 || month == 1 || month == 2) -> IconEasterEgg.CHRISTMAS_SNOW
+            else -> IconEasterEgg.NONE
+        }
     }
 
     fun currentEasterEgg(settings: AgentSettings): IconEasterEgg {
         val cal = Calendar.getInstance()
-        val month = cal.get(Calendar.MONTH) + 1
-        val day = cal.get(Calendar.DAY_OF_MONTH)
-        val effective = resolveEffectiveVariant(
-            mode = settings.appIconMode,
-            month = month,
-            dayOfMonth = day,
-            appLanguage = settings.appLanguage,
-            deviceLanguage = Locale.getDefault().language
-        )
         return resolveEasterEgg(
-            effectiveVariant = effective,
-            month = month,
-            dayOfMonth = day,
+            month = cal.get(Calendar.MONTH) + 1,
+            dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
+            appLanguage = settings.appLanguage,
+            deviceLanguage = Locale.getDefault().language,
             christmasSnowEnabled = settings.christmasSnowOverlay
         )
     }

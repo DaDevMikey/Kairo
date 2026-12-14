@@ -531,17 +531,24 @@ private fun AppIconPickerCard(
         )
     }
 
-    val options = listOf(
-        com.kairo.agent.data.AppIconMode.AUTO to stringResource(R.string.app_icon_auto),
-        com.kairo.agent.data.AppIconMode.DEFAULT to stringResource(R.string.app_icon_default),
-        com.kairo.agent.data.AppIconMode.MATERIAL_YOU to stringResource(R.string.app_icon_material_you),
-        com.kairo.agent.data.AppIconMode.DUTCH_FLAG to stringResource(R.string.app_icon_dutch_flag),
-        com.kairo.agent.data.AppIconMode.GOLD to stringResource(R.string.app_icon_gold),
-        com.kairo.agent.data.AppIconMode.SINTERKLAAS to stringResource(R.string.app_icon_sinterklaas),
-        com.kairo.agent.data.AppIconMode.CHRISTMAS to stringResource(R.string.app_icon_christmas),
-        com.kairo.agent.data.AppIconMode.NEW_YEAR to stringResource(R.string.app_icon_new_year),
-        com.kairo.agent.data.AppIconMode.HALLOWEEN to stringResource(R.string.app_icon_halloween)
-    )
+    val isDutch = remember(appLanguage) {
+        appLanguage.startsWith("nl", ignoreCase = true) ||
+            java.util.Locale.getDefault().language.startsWith("nl", ignoreCase = true)
+    }
+
+    val options = buildList {
+        add(com.kairo.agent.data.AppIconMode.AUTO to stringResource(R.string.app_icon_auto))
+        add(com.kairo.agent.data.AppIconMode.DEFAULT to stringResource(R.string.app_icon_default))
+        add(com.kairo.agent.data.AppIconMode.MATERIAL_YOU to stringResource(R.string.app_icon_material_you))
+        add(com.kairo.agent.data.AppIconMode.DUTCH_FLAG to stringResource(R.string.app_icon_dutch_flag))
+        add(com.kairo.agent.data.AppIconMode.GOLD to stringResource(R.string.app_icon_gold))
+        if (isDutch) {
+            add(com.kairo.agent.data.AppIconMode.SINTERKLAAS to stringResource(R.string.app_icon_sinterklaas))
+        }
+        add(com.kairo.agent.data.AppIconMode.CHRISTMAS to stringResource(R.string.app_icon_christmas))
+        add(com.kairo.agent.data.AppIconMode.NEW_YEAR to stringResource(R.string.app_icon_new_year))
+        add(com.kairo.agent.data.AppIconMode.HALLOWEEN to stringResource(R.string.app_icon_halloween))
+    }
     Surface(
         color = palette.surface,
         shape = cardShape,
