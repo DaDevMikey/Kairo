@@ -621,4 +621,6 @@
     <string name="ok_btn">OK</string>
     <string name="app_icon_adapt_title">Kairo-icoon in app aanpassen</string>
     <string name="app_icon_adapt_sub">Pas de kleuren van het start- en chat-icoon aan op het gekozen app-icoon</string>
+    <string name="christmas_snow_title">Sneeuw-overlay in de winter</string>
+    <string name="christmas_snow_sub">Toon vallende sneeuw tijdens de wintermaanden wanneer het kersticoon actief is</string>
 </resources>

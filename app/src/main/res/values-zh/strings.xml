@@ -621,4 +621,6 @@
     <string name="ok_btn">确定</string>
     <string name="app_icon_adapt_title">同步适配应用内图标</string>
     <string name="app_icon_adapt_sub">让主页和聊天中的 Kairo 星芒颜色与所选应用图标一致</string>
+    <string name="christmas_snow_title">冬季飘雪效果</string>
+    <string name="christmas_snow_sub">当圣诞图标启用时，在整个冬季月份显示飘雪覆盖层</string>
 </resources>

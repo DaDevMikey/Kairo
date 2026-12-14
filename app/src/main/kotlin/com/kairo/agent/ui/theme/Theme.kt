@@ -168,12 +168,21 @@ fun GemmATheme(
         }
     }
 
+    val activeEasterEgg = remember(
+        iconSettings.appIconMode,
+        iconSettings.appLanguage,
+        iconSettings.christmasSnowOverlay
+    ) {
+        com.kairo.agent.data.AppIconManager.currentEasterEgg(iconSettings)
+    }
+
     CompositionLocalProvider(
         LocalKairoPalette provides palette,
         LocalSesl9Enabled provides seslEnabled,
         LocalActiveThemePackage provides activePlugin?.packageName,
         com.kairo.agent.ui.components.LocalActiveAppIconColors provides adaptedIconColors,
-        com.kairo.agent.ui.components.LocalActiveAppIconVariant provides effectiveIconVariant
+        com.kairo.agent.ui.components.LocalActiveAppIconVariant provides effectiveIconVariant,
+        com.kairo.agent.ui.components.LocalActiveIconEasterEgg provides activeEasterEgg
     ) {
         MaterialTheme(
             colorScheme = resolvedScheme,

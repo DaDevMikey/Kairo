@@ -1474,6 +1474,13 @@ private fun ChatHomeScaffold(
                                     .verticalScroll(rememberScrollState()),
                                 contentAlignment = Alignment.Center
                             ) {
+                                if (com.kairo.agent.ui.components.LocalActiveIconEasterEgg.current ==
+                                    com.kairo.agent.data.IconEasterEgg.HALLOWEEN_SPOOKY
+                                ) {
+                                    com.kairo.agent.ui.components.HalloweenHomeOverlay(
+                                        modifier = Modifier.matchParentSize()
+                                    )
+                                }
                                 Column(
                                     horizontalAlignment = Alignment.CenterHorizontally,
                                     verticalArrangement = Arrangement.spacedBy(18.dp),

@@ -439,8 +439,10 @@ internal fun AssistantSettingsSubmenu(
         selectedMode = settings.appIconMode,
         appLanguage = settings.appLanguage,
         adaptInAppIcon = settings.adaptInAppIcon,
+        christmasSnowOverlay = settings.christmasSnowOverlay,
         onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) },
-        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) }
+        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) },
+        onToggleChristmasSnow = { snow -> onUpdateSettings(settings.copy(christmasSnowOverlay = snow)) }
     )
 
     Text(
@@ -493,8 +495,10 @@ private fun AppIconPickerCard(
     selectedMode: com.kairo.agent.data.AppIconMode,
     appLanguage: String,
     adaptInAppIcon: Boolean,
+    christmasSnowOverlay: Boolean,
     onSelectMode: (com.kairo.agent.data.AppIconMode) -> Unit,
-    onToggleAdaptInApp: (Boolean) -> Unit
+    onToggleAdaptInApp: (Boolean) -> Unit,
+    onToggleChristmasSnow: (Boolean) -> Unit
 ) {
     val ctx = LocalContext.current
     val palette = LocalKairoPalette.current
@@ -621,6 +625,13 @@ private fun AppIconPickerCard(
                 subtitle = stringResource(R.string.app_icon_adapt_sub),
                 checked = adaptInAppIcon,
                 onCheckedChange = onToggleAdaptInApp,
+                inCard = false
+            )
+            SettingsToggleRow(
+                title = stringResource(R.string.christmas_snow_title),
+                subtitle = stringResource(R.string.christmas_snow_sub),
+                checked = christmasSnowOverlay,
+                onCheckedChange = onToggleChristmasSnow,
                 inCard = false
             )
         }

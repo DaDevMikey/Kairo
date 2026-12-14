@@ -660,4 +660,6 @@
     <string name="ok_btn">OK</string>
     <string name="app_icon_adapt_title">Adapt in-app Kairo icon</string>
     <string name="app_icon_adapt_sub">Match the home and chat sparkle colors to the selected app icon</string>
+    <string name="christmas_snow_title">Winter snow overlay</string>
+    <string name="christmas_snow_sub">Show falling snow throughout the winter months when the Christmas icon is active</string>
 </resources>

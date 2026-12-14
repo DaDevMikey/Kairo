@@ -52,6 +52,9 @@ import androidx.compose.ui.unit.dp
 
 val LocalActiveAppIconColors = staticCompositionLocalOf<List<Color>?> { null }
 val LocalActiveAppIconVariant = staticCompositionLocalOf<com.kairo.agent.data.AppIconMode?> { null }
+val LocalActiveIconEasterEgg = staticCompositionLocalOf<com.kairo.agent.data.IconEasterEgg> {
+    com.kairo.agent.data.IconEasterEgg.NONE
+}
 
 /**
  * Four-point Gemini-style sparkle icon rendered with Google's four-color gradient

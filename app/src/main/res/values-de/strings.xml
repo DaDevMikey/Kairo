@@ -621,4 +621,6 @@
     <string name="ok_btn">OK</string>
     <string name="app_icon_adapt_title">In-App-Kairo-Symbol anpassen</string>
     <string name="app_icon_adapt_sub">Farben des Start- und Chat-Symbols an das gewählte App-Symbol anpassen</string>
+    <string name="christmas_snow_title">Winter-Schnee-Overlay</string>
+    <string name="christmas_snow_sub">Fallenden Schnee während der Wintermonate anzeigen, wenn das Weihnachtssymbol aktiv ist</string>
 </resources>

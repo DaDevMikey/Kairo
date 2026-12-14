@@ -621,4 +621,6 @@
     <string name="ok_btn">ОК</string>
     <string name="app_icon_adapt_title">Адаптировать значок внутри приложения</string>
     <string name="app_icon_adapt_sub">Согласовать цвета искры на главном экране и в чате с выбранным значком</string>
+    <string name="christmas_snow_title">Зимний снег</string>
+    <string name="christmas_snow_sub">Показывать падающий снег в зимние месяцы, когда активен рождественский значок</string>
 </resources>
