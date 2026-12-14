@@ -702,8 +702,8 @@ private fun SettingsHubContent(
                 SettingsCategoryItem(
                     category = SettingsCategory.UPDATES_ABOUT,
                     icon = Icons.Default.BugReport,
-                    title = "Debug Tools",
-                    subtitle = "DebugMainActivity • UI tests & plugin tools",
+                    title = stringResource(R.string.debug_tools_title),
+                    subtitle = stringResource(R.string.debug_tools_sub),
                     onClickOverride = {
                         ctx.startActivity(android.content.Intent(ctx, com.kairo.agent.DebugMainActivity::class.java))
                     }

@@ -630,4 +630,27 @@
     <string name="plugin_inline_empty">No inline settings returned by this plugin.</string>
     <string name="plugin_inline_open_standalone">Open Standalone Window</string>
     <string name="plugin_inline_run">Run</string>
+
+    <string name="proudly_made_nl">Proudly made in the Netherlands 🇳🇱</string>
+    <string name="thinking_label">Thinking</string>
+    <string name="thinking_steps_label">Thinking &amp; steps (%1$d)</string>
+    <string name="debug_tools_title">Debug Tools</string>
+    <string name="debug_tools_sub">DebugMainActivity • UI tests &amp; plugin tools</string>
+    <string name="auto_dismiss_warnings_title">Auto-dismiss internet warnings</string>
+    <string name="auto_dismiss_warnings_sub">Skip confirmation prompts before opening links or making online requests</string>
+    <string name="auto_dismiss_all_checkbox">Auto-dismiss all internet warnings</string>
+    <string name="auto_dismiss_confirm_title">Disable all internet warnings?</string>
+    <string name="auto_dismiss_confirm_body">Are you sure? Kairo will no longer ask for confirmation before opening external links or making out-of-app internet requests. You can re-enable warnings anytime in %1$s → %2$s.</string>
+    <string name="confirm_btn">Confirm</string>
+    <string name="app_icon_title">App Icon</string>
+    <string name="app_icon_sub">Auto switches on Halloween, Christmas, New Year\'s, and Sinterklaas (Dutch locale).</string>
+    <string name="app_icon_auto">Auto (Seasonal)</string>
+    <string name="app_icon_default">Default</string>
+    <string name="app_icon_material_you">Material You</string>
+    <string name="app_icon_dutch_flag">Dutch Flag 🇳🇱</string>
+    <string name="app_icon_gold">Aurora Gold</string>
+    <string name="app_icon_sinterklaas">Sinterklaas</string>
+    <string name="app_icon_christmas">Christmas</string>
+    <string name="app_icon_new_year">New Year\'s</string>
+    <string name="app_icon_halloween">Halloween</string>
 </resources>

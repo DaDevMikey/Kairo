@@ -591,4 +591,27 @@
     <string name="plugin_inline_empty">此插件未返回内置设置。</string>
     <string name="plugin_inline_open_standalone">打开独立窗口</string>
     <string name="plugin_inline_run">运行</string>
+
+    <string name="proudly_made_nl">自豪地诞生于荷兰 🇳🇱</string>
+    <string name="thinking_label">思考中</string>
+    <string name="thinking_steps_label">思考与步骤 (%1$d)</string>
+    <string name="debug_tools_title">调试工具</string>
+    <string name="debug_tools_sub">DebugMainActivity • UI 测试与插件工具</string>
+    <string name="auto_dismiss_warnings_title">自动忽略网络警告</string>
+    <string name="auto_dismiss_warnings_sub">打开外部链接或发起在线请求前跳过确认弹窗</string>
+    <string name="auto_dismiss_all_checkbox">自动忽略所有网络警告</string>
+    <string name="auto_dismiss_confirm_title">关闭所有网络警告？</string>
+    <string name="auto_dismiss_confirm_body">确定吗？Kairo 在打开外部链接或发起应用外网络请求前将不再询问确认。您随时可以在 %1$s → %2$s 中重新开启。</string>
+    <string name="confirm_btn">确认</string>
+    <string name="app_icon_title">应用图标</string>
+    <string name="app_icon_sub">在万圣节、圣诞节、新年及圣尼古拉斯节（荷兰语）自动切换。</string>
+    <string name="app_icon_auto">自动（节日）</string>
+    <string name="app_icon_default">默认</string>
+    <string name="app_icon_material_you">Material You</string>
+    <string name="app_icon_dutch_flag">荷兰国旗 🇳🇱</string>
+    <string name="app_icon_gold">极光金</string>
+    <string name="app_icon_sinterklaas">圣尼古拉斯节</string>
+    <string name="app_icon_christmas">圣诞节</string>
+    <string name="app_icon_new_year">新年</string>
+    <string name="app_icon_halloween">万圣节</string>
 </resources>
