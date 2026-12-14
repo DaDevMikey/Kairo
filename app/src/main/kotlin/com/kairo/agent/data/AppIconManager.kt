@@ -3,6 +3,7 @@ package com.kairo.agent.data
 import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.compose.ui.graphics.Color
 import java.util.Calendar
 import java.util.Locale
 
@@ -55,17 +56,38 @@ object AppIconManager {
         }
     }
 
-    fun syncForSettings(context: Context, settings: AgentSettings) {
+    fun currentEffectiveVariant(settings: AgentSettings): AppIconMode {
         val cal = Calendar.getInstance()
-        val month = cal.get(Calendar.MONTH) + 1
-        val day = cal.get(Calendar.DAY_OF_MONTH)
-        val effective = resolveEffectiveVariant(
+        return resolveEffectiveVariant(
             mode = settings.appIconMode,
-            month = month,
-            dayOfMonth = day,
+            month = cal.get(Calendar.MONTH) + 1,
+            dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
             appLanguage = settings.appLanguage,
             deviceLanguage = Locale.getDefault().language
         )
+    }
+
+    fun sparkleColorsFor(
+        variant: AppIconMode,
+        dynamicPrimary: Color? = null,
+        dynamicSecondary: Color? = null
+    ): List<Color>? = when (variant) {
+        AppIconMode.AUTO, AppIconMode.DEFAULT -> null
+        AppIconMode.SINTERKLAAS -> listOf(Color(0xFFFFE082), Color(0xFFFF8F00), Color(0xFFC62828), Color(0xFFFFD54F))
+        AppIconMode.CHRISTMAS -> listOf(Color(0xFFFFFDE7), Color(0xFF81C784), Color(0xFFEF5350), Color(0xFFFFD54F))
+        AppIconMode.NEW_YEAR -> listOf(Color(0xFFFFF59D), Color(0xFF80D8FF), Color(0xFFFF80AB), Color(0xFFD4AF37))
+        AppIconMode.HALLOWEEN -> listOf(Color(0xFFFFC107), Color(0xFFFF5722), Color(0xFF9C27B0), Color(0xFFFF9800))
+        AppIconMode.DUTCH_FLAG -> listOf(Color(0xFFAE1C28), Color(0xFFFFFFFF), Color(0xFF21468B), Color(0xFFFFCA28))
+        AppIconMode.GOLD -> listOf(Color(0xFFFFF59D), Color(0xFFFFD54F), Color(0xFFD49B1A), Color(0xFFFFE082))
+        AppIconMode.MATERIAL_YOU -> if (dynamicPrimary != null && dynamicSecondary != null) {
+            listOf(dynamicPrimary, dynamicSecondary, dynamicPrimary.copy(alpha = 0.85f), dynamicSecondary)
+        } else {
+            listOf(Color(0xFFD2E3FC), Color(0xFF8AB4F8), Color(0xFFA8C7FA), Color(0xFF7FCFFF))
+        }
+    }
+
+    fun syncForSettings(context: Context, settings: AgentSettings) {
+        val effective = currentEffectiveVariant(settings)
         val targetAlias = effective.aliasClassName ?: AppIconMode.DEFAULT.aliasClassName!!
         val pm = context.applicationContext.packageManager
         val pkg = context.applicationContext.packageName

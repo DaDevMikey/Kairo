@@ -29,6 +29,8 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -82,6 +84,20 @@ fun GemmATheme(
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
+    var iconPrefsTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.DisposableEffect(context) {
+        val prefs = context.applicationContext.getSharedPreferences("kairo_settings", android.content.Context.MODE_PRIVATE)
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == "app_icon_mode" || key == "adapt_in_app_icon" || key == "app_language") {
+                iconPrefsTick++
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val iconSettings = remember(context, iconPrefsTick) {
+        com.kairo.agent.data.AgentSettingsStore(context).load()
+    }
     val discoveredPlugin = rememberActiveThemePlugin()
     val activePlugin = when {
         !useActivePlugin -> null
@@ -134,10 +150,24 @@ fun GemmATheme(
         KairoPalette()
     }
 
+    val adaptedIconColors = remember(iconSettings.adaptInAppIcon, iconSettings.appIconMode, iconSettings.appLanguage, resolvedScheme.primary, resolvedScheme.secondary) {
+        if (!iconSettings.adaptInAppIcon) {
+            null
+        } else {
+            val effective = com.kairo.agent.data.AppIconManager.currentEffectiveVariant(iconSettings)
+            com.kairo.agent.data.AppIconManager.sparkleColorsFor(
+                variant = effective,
+                dynamicPrimary = resolvedScheme.primary,
+                dynamicSecondary = resolvedScheme.tertiary
+            )
+        }
+    }
+
     CompositionLocalProvider(
         LocalKairoPalette provides palette,
         LocalSesl9Enabled provides seslEnabled,
-        LocalActiveThemePackage provides activePlugin?.packageName
+        LocalActiveThemePackage provides activePlugin?.packageName,
+        com.kairo.agent.ui.components.LocalActiveAppIconColors provides adaptedIconColors
     ) {
         MaterialTheme(
             colorScheme = resolvedScheme,

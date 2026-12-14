@@ -46,7 +46,8 @@ data class AgentSettings(
     val disabledConnections: Set<String> = emptySet(),
     val showDebugShortcut: Boolean = false,
     val autoDismissExternalWarnings: Boolean = false,
-    val appIconMode: AppIconMode = AppIconMode.AUTO
+    val appIconMode: AppIconMode = AppIconMode.AUTO,
+    val adaptInAppIcon: Boolean = false
 )
 
 /**
@@ -95,7 +96,8 @@ class AgentSettingsStore(context: Context) {
             .orEmpty(),
         showDebugShortcut = prefs.getBoolean(KEY_SHOW_DEBUG_SHORTCUT, false),
         autoDismissExternalWarnings = prefs.getBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, false),
-        appIconMode = AppIconMode.fromStorageKey(prefs.getString(KEY_APP_ICON_MODE, AppIconMode.AUTO.storageKey))
+        appIconMode = AppIconMode.fromStorageKey(prefs.getString(KEY_APP_ICON_MODE, AppIconMode.AUTO.storageKey)),
+        adaptInAppIcon = prefs.getBoolean(KEY_ADAPT_IN_APP_ICON, false)
     )
 
     fun save(settings: AgentSettings) {
@@ -129,6 +131,7 @@ class AgentSettingsStore(context: Context) {
             .putBoolean(KEY_SHOW_DEBUG_SHORTCUT, settings.showDebugShortcut)
             .putBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, settings.autoDismissExternalWarnings)
             .putString(KEY_APP_ICON_MODE, settings.appIconMode.storageKey)
+            .putBoolean(KEY_ADAPT_IN_APP_ICON, settings.adaptInAppIcon)
             .apply()
     }
 
@@ -166,5 +169,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_SHOW_DEBUG_SHORTCUT = "show_debug_shortcut"
         const val KEY_AUTO_DISMISS_EXT_WARNINGS = "auto_dismiss_external_warnings"
         const val KEY_APP_ICON_MODE = "app_icon_mode"
+        const val KEY_ADAPT_IN_APP_ICON = "adapt_in_app_icon"
     }
 }

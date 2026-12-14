@@ -614,4 +614,11 @@
     <string name="app_icon_christmas">Weihnachten</string>
     <string name="app_icon_new_year">Neujahr</string>
     <string name="app_icon_halloween">Halloween</string>
+
+    <string name="app_icon_restart_title">Neustart erforderlich</string>
+    <string name="app_icon_restart_body">Dein Launcher benötigt möglicherweise einen Neustart von Kairo, um das neue App-Symbol anzuzeigen.</string>
+    <string name="app_icon_restart_now">Jetzt neu starten</string>
+    <string name="ok_btn">OK</string>
+    <string name="app_icon_adapt_title">In-App-Kairo-Symbol anpassen</string>
+    <string name="app_icon_adapt_sub">Farben des Start- und Chat-Symbols an das gewählte App-Symbol anpassen</string>
 </resources>

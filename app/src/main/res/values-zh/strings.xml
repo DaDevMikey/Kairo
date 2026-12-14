@@ -614,4 +614,11 @@
     <string name="app_icon_christmas">圣诞节</string>
     <string name="app_icon_new_year">新年</string>
     <string name="app_icon_halloween">万圣节</string>
+
+    <string name="app_icon_restart_title">需要重启应用</string>
+    <string name="app_icon_restart_body">桌面启动器可能需要重启 Kairo 后才会显示新的应用图标。</string>
+    <string name="app_icon_restart_now">立即重启</string>
+    <string name="ok_btn">确定</string>
+    <string name="app_icon_adapt_title">同步适配应用内图标</string>
+    <string name="app_icon_adapt_sub">让主页和聊天中的 Kairo 星芒颜色与所选应用图标一致</string>
 </resources>
