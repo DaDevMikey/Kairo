@@ -591,4 +591,27 @@
     <string name="plugin_inline_empty">Dieses Plugin hat keine Inline-Einstellungen bereitgestellt.</string>
     <string name="plugin_inline_open_standalone">Eigenes Fenster öffnen</string>
     <string name="plugin_inline_run">Ausführen</string>
+
+    <string name="proudly_made_nl">Mit Stolz in den Niederlanden entwickelt 🇳🇱</string>
+    <string name="thinking_label">Denkt nach</string>
+    <string name="thinking_steps_label">Denken &amp; Schritte (%1$d)</string>
+    <string name="debug_tools_title">Debug-Tools</string>
+    <string name="debug_tools_sub">DebugMainActivity • UI-Tests &amp; Plugin-Tools</string>
+    <string name="auto_dismiss_warnings_title">Internet-Warnungen automatisch ausblenden</string>
+    <string name="auto_dismiss_warnings_sub">Bestätigungen vor externen Links oder Online-Anfragen überspringen</string>
+    <string name="auto_dismiss_all_checkbox">Alle Internet-Warnungen automatisch ausblenden</string>
+    <string name="auto_dismiss_confirm_title">Alle Internet-Warnungen deaktivieren?</string>
+    <string name="auto_dismiss_confirm_body">Bist du sicher? Kairo fragt nicht mehr nach, bevor externe Links geöffnet oder Online-Anfragen gesendet werden. Du kannst dies jederzeit unter %1$s → %2$s wieder aktivieren.</string>
+    <string name="confirm_btn">Bestätigen</string>
+    <string name="app_icon_title">App-Symbol</string>
+    <string name="app_icon_sub">Wechselt automatisch zu Halloween, Weihnachten, Neujahr &amp; Sinterklaas (NL).</string>
+    <string name="app_icon_auto">Automatisch (Saisonal)</string>
+    <string name="app_icon_default">Standard</string>
+    <string name="app_icon_material_you">Material You</string>
+    <string name="app_icon_dutch_flag">Niederländische Flagge 🇳🇱</string>
+    <string name="app_icon_gold">Aurora Gold</string>
+    <string name="app_icon_sinterklaas">Sinterklaas</string>
+    <string name="app_icon_christmas">Weihnachten</string>
+    <string name="app_icon_new_year">Neujahr</string>
+    <string name="app_icon_halloween">Halloween</string>
 </resources>

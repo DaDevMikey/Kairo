@@ -418,9 +418,9 @@ internal fun AiResponseCard(
                                         modifier = Modifier.size(16.dp)
                                     )
                                     val stepLabel = if (turn.thinkingSteps.isNotEmpty()) {
-                                        "Thinking & steps (${turn.thinkingSteps.size})"
+                                        stringResource(R.string.thinking_steps_label, turn.thinkingSteps.size)
                                     } else {
-                                        "Thinking"
+                                        stringResource(R.string.thinking_label)
                                     }
                                     Text(
                                         text = stepLabel,

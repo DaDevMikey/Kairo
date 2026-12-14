@@ -493,15 +493,15 @@ private fun AppIconPickerCard(
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
     val options = listOf(
-        com.kairo.agent.data.AppIconMode.AUTO to "Auto (Seasonal)",
-        com.kairo.agent.data.AppIconMode.DEFAULT to "Default",
-        com.kairo.agent.data.AppIconMode.MATERIAL_YOU to "Material You",
-        com.kairo.agent.data.AppIconMode.DUTCH_FLAG to "Dutch Flag 🇳🇱",
-        com.kairo.agent.data.AppIconMode.GOLD to "Aurora Gold",
-        com.kairo.agent.data.AppIconMode.SINTERKLAAS to "Sinterklaas",
-        com.kairo.agent.data.AppIconMode.CHRISTMAS to "Christmas",
-        com.kairo.agent.data.AppIconMode.NEW_YEAR to "New Year's",
-        com.kairo.agent.data.AppIconMode.HALLOWEEN to "Halloween"
+        com.kairo.agent.data.AppIconMode.AUTO to stringResource(R.string.app_icon_auto),
+        com.kairo.agent.data.AppIconMode.DEFAULT to stringResource(R.string.app_icon_default),
+        com.kairo.agent.data.AppIconMode.MATERIAL_YOU to stringResource(R.string.app_icon_material_you),
+        com.kairo.agent.data.AppIconMode.DUTCH_FLAG to stringResource(R.string.app_icon_dutch_flag),
+        com.kairo.agent.data.AppIconMode.GOLD to stringResource(R.string.app_icon_gold),
+        com.kairo.agent.data.AppIconMode.SINTERKLAAS to stringResource(R.string.app_icon_sinterklaas),
+        com.kairo.agent.data.AppIconMode.CHRISTMAS to stringResource(R.string.app_icon_christmas),
+        com.kairo.agent.data.AppIconMode.NEW_YEAR to stringResource(R.string.app_icon_new_year),
+        com.kairo.agent.data.AppIconMode.HALLOWEEN to stringResource(R.string.app_icon_halloween)
     )
     Surface(
         color = palette.surface,
@@ -512,13 +512,13 @@ private fun AppIconPickerCard(
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                text = "App Icon",
+                text = stringResource(R.string.app_icon_title),
                 color = palette.accent,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Auto switches on Halloween, Christmas, New Year's, and Sinterklaas (Dutch locale).",
+                text = stringResource(R.string.app_icon_sub),
                 color = onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall
             )
@@ -645,8 +645,8 @@ internal fun DataPermissionsSubmenu(
     }
 
     SettingsToggleRow(
-        title = "Auto-dismiss internet warnings",
-        subtitle = "Skip confirmation prompts before opening links or making online requests",
+        title = stringResource(R.string.auto_dismiss_warnings_title),
+        subtitle = stringResource(R.string.auto_dismiss_warnings_sub),
         checked = autoDismissWarnings,
         onCheckedChange = { enable ->
             if (enable) {
@@ -1273,7 +1273,7 @@ internal fun UpdatesAboutSubmenu(
     }
 
     Text(
-        text = "Proudly made in the Netherlands 🇳🇱",
+        text = stringResource(R.string.proudly_made_nl),
         style = MaterialTheme.typography.labelSmall,
         color = palette.accent
     )

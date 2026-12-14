@@ -281,7 +281,7 @@ private fun AboutScreen(
                             color = accentColor
                         )
                         Text(
-                            text = "Proudly made in the Netherlands 🇳🇱",
+                            text = stringResource(R.string.proudly_made_nl),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Medium,
                             color = textPrimary

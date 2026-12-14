@@ -403,8 +403,8 @@ fun OnboardingScreen(
                                             )
                                         }
                                         SetupToggle(
-                                            title = "Auto-dismiss internet warnings",
-                                            subtitle = "Skip confirmation prompts before opening links or online checks",
+                                            title = stringResource(R.string.auto_dismiss_warnings_title),
+                                            subtitle = stringResource(R.string.auto_dismiss_warnings_sub),
                                             checked = settings.autoDismissExternalWarnings,
                                             onCheckedChange = { enable ->
                                                 if (enable) {

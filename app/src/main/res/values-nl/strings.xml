@@ -591,4 +591,27 @@
     <string name="plugin_inline_empty">Geen inline-instellingen teruggegeven door deze plug-in.</string>
     <string name="plugin_inline_open_standalone">Los venster openen</string>
     <string name="plugin_inline_run">Uitvoeren</string>
+
+    <string name="proudly_made_nl">Met trots gemaakt in Nederland 🇳🇱</string>
+    <string name="thinking_label">Aan het denken</string>
+    <string name="thinking_steps_label">Denken &amp; stappen (%1$d)</string>
+    <string name="debug_tools_title">Debugtools</string>
+    <string name="debug_tools_sub">DebugMainActivity • UI-tests &amp; plugintools</string>
+    <string name="auto_dismiss_warnings_title">Internetwaarschuwingen automatisch sluiten</string>
+    <string name="auto_dismiss_warnings_sub">Sla bevestigingsmeldingen over bij externe links of online verzoeken</string>
+    <string name="auto_dismiss_all_checkbox">Alle internetwaarschuwingen automatisch sluiten</string>
+    <string name="auto_dismiss_confirm_title">Alle internetwaarschuwingen uitschakelen?</string>
+    <string name="auto_dismiss_confirm_body">Weet je het zeker? Kairo vraagt niet meer om bevestiging voordat externe links of online verzoeken worden geopend. Je kunt dit altijd weer inschakelen via %1$s → %2$s.</string>
+    <string name="confirm_btn">Bevestigen</string>
+    <string name="app_icon_title">App-icoon</string>
+    <string name="app_icon_sub">Automatisch tijdens Halloween, Kerst, Oud &amp; Nieuw en Sinterklaas (NL).</string>
+    <string name="app_icon_auto">Automatisch (Seizoen)</string>
+    <string name="app_icon_default">Standaard</string>
+    <string name="app_icon_material_you">Material You</string>
+    <string name="app_icon_dutch_flag">Nederlandse vlag 🇳🇱</string>
+    <string name="app_icon_gold">Aurora Goud</string>
+    <string name="app_icon_sinterklaas">Sinterklaas</string>
+    <string name="app_icon_christmas">Kerstmis</string>
+    <string name="app_icon_new_year">Oud &amp; Nieuw</string>
+    <string name="app_icon_halloween">Halloween</string>
 </resources>

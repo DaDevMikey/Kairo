@@ -254,7 +254,7 @@ fun ExternalAccessWarningDialog(
                     )
                     DontShowAgainCheckboxRow(
                         checked = autoDismissAll,
-                        label = "Auto-dismiss all internet warnings",
+                        label = stringResource(R.string.auto_dismiss_all_checkbox),
                         onCheckedChange = { checked ->
                             if (checked) {
                                 showConfirmAutoDismiss = true
@@ -298,17 +298,15 @@ fun AutoDismissConfirmDialog(
         containerColor = palette.surface,
         titleContentColor = onSurface,
         textContentColor = onSurfaceVariant,
-        title = { Text("Disable all internet warnings?", fontWeight = FontWeight.SemiBold) },
+        title = { Text(stringResource(R.string.auto_dismiss_confirm_title), fontWeight = FontWeight.SemiBold) },
         text = {
             val settingsName = stringResource(R.string.settings_title)
             val dataName = stringResource(R.string.settings_section_data)
-            Text(
-                "Are you sure? Kairo will no longer ask for confirmation before opening external links or making out-of-app internet requests. You can re-enable warnings anytime in $settingsName → $dataName."
-            )
+            Text(stringResource(R.string.auto_dismiss_confirm_body, settingsName, dataName))
         },
         confirmButton = {
             Button(onClick = onConfirm) {
-                Text("Confirm")
+                Text(stringResource(R.string.confirm_btn))
             }
         },
         dismissButton = {

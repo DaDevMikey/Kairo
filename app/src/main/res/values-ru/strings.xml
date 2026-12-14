@@ -591,4 +591,27 @@
     <string name="plugin_inline_empty">Плагин не вернул встроенные настройки.</string>
     <string name="plugin_inline_open_standalone">Открыть отдельное окно</string>
     <string name="plugin_inline_run">Запустить</string>
+
+    <string name="proudly_made_nl">С гордостью сделано в Нидерландах 🇳🇱</string>
+    <string name="thinking_label">Размышление</string>
+    <string name="thinking_steps_label">Размышления и шаги (%1$d)</string>
+    <string name="debug_tools_title">Инструменты отладки</string>
+    <string name="debug_tools_sub">DebugMainActivity • UI-тесты и плагины</string>
+    <string name="auto_dismiss_warnings_title">Автоматически скрывать интернет-предупреждения</string>
+    <string name="auto_dismiss_warnings_sub">Пропускать подтверждения перед открытием ссылок и онлайн-запросами</string>
+    <string name="auto_dismiss_all_checkbox">Скрывать все интернет-предупреждения</string>
+    <string name="auto_dismiss_confirm_title">Отключить все интернет-предупреждения?</string>
+    <string name="auto_dismiss_confirm_body">Вы уверены? Kairo больше не будет запрашивать подтверждение перед открытием внешних ссылок или отправкой онлайн-запросов. Вы можете снова включить их в %1$s → %2$s.</string>
+    <string name="confirm_btn">Подтвердить</string>
+    <string name="app_icon_title">Значок приложения</string>
+    <string name="app_icon_sub">Автосмена на Хэллоуин, Рождество, Новый год и Синтерклаас (NL).</string>
+    <string name="app_icon_auto">Авто (Сезонный)</string>
+    <string name="app_icon_default">По умолчанию</string>
+    <string name="app_icon_material_you">Material You</string>
+    <string name="app_icon_dutch_flag">Флаг Нидерландов 🇳🇱</string>
+    <string name="app_icon_gold">Золото Авроры</string>
+    <string name="app_icon_sinterklaas">Синтерклаас</string>
+    <string name="app_icon_christmas">Рождество</string>
+    <string name="app_icon_new_year">Новый год</string>
+    <string name="app_icon_halloween">Хэллоуин</string>
 </resources>
