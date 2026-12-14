@@ -72,10 +72,12 @@ object AppIconManager {
 
     fun currentEffectiveVariant(settings: AgentSettings): AppIconMode {
         val cal = Calendar.getInstance()
+        val month = if (settings.debugDateMonth in 1..12) settings.debugDateMonth else cal.get(Calendar.MONTH) + 1
+        val day = if (settings.debugDateDay in 1..31) settings.debugDateDay else cal.get(Calendar.DAY_OF_MONTH)
         return resolveEffectiveVariant(
             mode = settings.appIconMode,
-            month = cal.get(Calendar.MONTH) + 1,
-            dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
+            month = month,
+            dayOfMonth = day,
             appLanguage = settings.appLanguage,
             deviceLanguage = Locale.getDefault().language
         )
@@ -101,10 +103,16 @@ object AppIconManager {
     }
 
     fun currentEasterEgg(settings: AgentSettings): IconEasterEgg {
+        if (settings.debugEasterEggOverride.isNotBlank()) {
+            if (settings.debugEasterEggOverride == "NONE") return IconEasterEgg.NONE
+            IconEasterEgg.entries.firstOrNull { it.name == settings.debugEasterEggOverride }?.let { return it }
+        }
         val cal = Calendar.getInstance()
+        val month = if (settings.debugDateMonth in 1..12) settings.debugDateMonth else cal.get(Calendar.MONTH) + 1
+        val day = if (settings.debugDateDay in 1..31) settings.debugDateDay else cal.get(Calendar.DAY_OF_MONTH)
         return resolveEasterEgg(
-            month = cal.get(Calendar.MONTH) + 1,
-            dayOfMonth = cal.get(Calendar.DAY_OF_MONTH),
+            month = month,
+            dayOfMonth = day,
             appLanguage = settings.appLanguage,
             deviceLanguage = Locale.getDefault().language,
             christmasSnowEnabled = settings.christmasSnowOverlay

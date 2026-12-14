@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -143,7 +145,7 @@ class DebugMainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 private fun DebugWorkbenchScreen(
     allPlugins: List<KairoPlugin>,
@@ -172,7 +174,11 @@ private fun DebugWorkbenchScreen(
     }
     var pendingMap by remember(ctx) { mutableStateOf(PendingUpdateTracker.getPendingDownloads(ctx)) }
     val settingsStore = remember(ctx) { AgentSettingsStore(ctx) }
-    var showDebugShortcut by remember(ctx) { mutableStateOf(settingsStore.load().showDebugShortcut) }
+    val initialSettings = remember(ctx) { settingsStore.load() }
+    var showDebugShortcut by remember(ctx) { mutableStateOf(initialSettings.showDebugShortcut) }
+    var debugEffectOverride by remember(ctx) { mutableStateOf(initialSettings.debugEasterEggOverride) }
+    var debugMonth by remember(ctx) { mutableIntStateOf(initialSettings.debugDateMonth) }
+    var debugDay by remember(ctx) { mutableIntStateOf(initialSettings.debugDateDay) }
 
     // Plugin Sandbox state
     val addonPlugins = remember(allPlugins) { allPlugins.filter { it.category == PluginCategory.ADDON } }
@@ -320,6 +326,98 @@ private fun DebugWorkbenchScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("Clear Pending Update Tracker") }
+                    }
+                }
+            }
+
+            // 1b. Seasonal Effects & Icon Date Simulator
+            Surface(
+                color = palette.surface,
+                shape = cardShape,
+                modifier = Modifier.fillMaxWidth().oneUiSurfaceRim(palette.cornerDp.dp)
+            ) {
+                Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Default.Palette, contentDescription = null, tint = palette.accent, modifier = Modifier.size(18.dp))
+                        Text("Seasonal Effects & Icon Simulator", color = palette.accent, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    }
+                    val currentSnapshot = settingsStore.load().copy(
+                        debugDateMonth = debugMonth,
+                        debugDateDay = debugDay,
+                        debugEasterEggOverride = debugEffectOverride
+                    )
+                    val resolvedAutoIcon = com.kairo.agent.data.AppIconManager.currentEffectiveVariant(
+                        currentSnapshot.copy(appIconMode = com.kairo.agent.data.AppIconMode.AUTO)
+                    )
+                    val resolvedEffect = com.kairo.agent.data.AppIconManager.currentEasterEgg(currentSnapshot)
+                    Text(
+                        text = "Auto Icon -> ${resolvedAutoIcon.name} | Active Effect -> ${resolvedEffect.name}",
+                        color = onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = "Simulated Date (for Auto Icon + Date Effects)",
+                        color = onSurface,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    val datePresets = listOf(
+                        Triple(0, 0, "Real Date"),
+                        Triple(10, 31, "Oct 31 (Halloween)"),
+                        Triple(11, 20, "Nov 20 (Sinterklaas)"),
+                        Triple(12, 5, "Dec 5 (Pakjesavond)"),
+                        Triple(12, 25, "Dec 25 (Christmas)"),
+                        Triple(1, 1, "Jan 1 (New Year)"),
+                        Triple(4, 27, "Apr 27 (King's Day)")
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        datePresets.forEach { (m, d, label) ->
+                            val selected = debugMonth == m && debugDay == d
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    debugMonth = m
+                                    debugDay = d
+                                    val updated = settingsStore.load().copy(debugDateMonth = m, debugDateDay = d)
+                                    settingsStore.save(updated)
+                                    settingsStore.syncLauncherIcon(updated)
+                                    Toast.makeText(ctx, "Date set to $label", Toast.LENGTH_SHORT).show()
+                                },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
+                    Text(
+                        text = "Force Seasonal Effect Override",
+                        color = onSurface,
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                    val effectOptions = listOf(
+                        "" to "Auto (By Date)",
+                        "NONE" to "Force Off",
+                        com.kairo.agent.data.IconEasterEgg.KINGS_DAY_CONFETTI.name to "King's Day Confetti",
+                        com.kairo.agent.data.IconEasterEgg.SINTERKLAAS_TREATS.name to "Sinterklaas Treats",
+                        com.kairo.agent.data.IconEasterEgg.CHRISTMAS_SNOW.name to "Winter Snow",
+                        com.kairo.agent.data.IconEasterEgg.NEW_YEAR_FIREWORKS.name to "New Year Fireworks",
+                        com.kairo.agent.data.IconEasterEgg.HALLOWEEN_SPOOKY.name to "Halloween Home"
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        effectOptions.forEach { (key, label) ->
+                            FilterChip(
+                                selected = debugEffectOverride == key,
+                                onClick = {
+                                    debugEffectOverride = key
+                                    val updated = settingsStore.load().copy(debugEasterEggOverride = key)
+                                    settingsStore.save(updated)
+                                },
+                                label = { Text(label) }
+                            )
+                        }
                     }
                 }
             }
