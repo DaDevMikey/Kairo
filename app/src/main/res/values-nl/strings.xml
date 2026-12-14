@@ -614,4 +614,11 @@
     <string name="app_icon_christmas">Kerstmis</string>
     <string name="app_icon_new_year">Oud &amp; Nieuw</string>
     <string name="app_icon_halloween">Halloween</string>
+
+    <string name="app_icon_restart_title">Opnieuw opstarten vereist</string>
+    <string name="app_icon_restart_body">Je launcher heeft mogelijk een herstart van Kairo nodig om het nieuwe app-icoon toe te passen.</string>
+    <string name="app_icon_restart_now">Nu herstarten</string>
+    <string name="ok_btn">OK</string>
+    <string name="app_icon_adapt_title">Kairo-icoon in app aanpassen</string>
+    <string name="app_icon_adapt_sub">Pas de kleuren van het start- en chat-icoon aan op het gekozen app-icoon</string>
 </resources>

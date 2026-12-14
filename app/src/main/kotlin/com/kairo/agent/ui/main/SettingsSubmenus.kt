@@ -13,12 +13,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -435,7 +437,10 @@ internal fun AssistantSettingsSubmenu(
 
     AppIconPickerCard(
         selectedMode = settings.appIconMode,
-        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) }
+        appLanguage = settings.appLanguage,
+        adaptInAppIcon = settings.adaptInAppIcon,
+        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) },
+        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) }
     )
 
     Text(
@@ -486,12 +491,56 @@ internal fun AssistantSettingsSubmenu(
 @Composable
 private fun AppIconPickerCard(
     selectedMode: com.kairo.agent.data.AppIconMode,
-    onSelectMode: (com.kairo.agent.data.AppIconMode) -> Unit
+    appLanguage: String,
+    adaptInAppIcon: Boolean,
+    onSelectMode: (com.kairo.agent.data.AppIconMode) -> Unit,
+    onToggleAdaptInApp: (Boolean) -> Unit
 ) {
+    val ctx = LocalContext.current
     val palette = LocalKairoPalette.current
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
+    var showRestartDialog by remember { mutableStateOf(false) }
+
+    if (showRestartDialog) {
+        com.kairo.agent.ui.components.KairoAlertDialog(
+            onDismissRequest = { showRestartDialog = false },
+            containerColor = palette.surface,
+            titleContentColor = onSurface,
+            textContentColor = onSurfaceVariant,
+            title = { Text(stringResource(R.string.app_icon_restart_title), fontWeight = FontWeight.SemiBold) },
+            text = { Text(stringResource(R.string.app_icon_restart_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showRestartDialog = false
+                    val restart = Intent(ctx, com.kairo.agent.MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    }
+                    ctx.startActivity(restart)
+                    (ctx as? android.app.Activity)?.finishAffinity()
+                }) {
+                    Text(stringResource(R.string.app_icon_restart_now))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRestartDialog = false }) {
+                    Text(stringResource(R.string.ok_btn), color = onSurfaceVariant)
+                }
+            }
+        )
+    }
+
+    val effectiveAuto = remember(appLanguage) {
+        val cal = java.util.Calendar.getInstance()
+        com.kairo.agent.data.AppIconManager.resolveEffectiveVariant(
+            mode = com.kairo.agent.data.AppIconMode.AUTO,
+            month = cal.get(java.util.Calendar.MONTH) + 1,
+            dayOfMonth = cal.get(java.util.Calendar.DAY_OF_MONTH),
+            appLanguage = appLanguage
+        )
+    }
+
     val options = listOf(
         com.kairo.agent.data.AppIconMode.AUTO to stringResource(R.string.app_icon_auto),
         com.kairo.agent.data.AppIconMode.DEFAULT to stringResource(R.string.app_icon_default),
@@ -510,7 +559,7 @@ private fun AppIconPickerCard(
             .fillMaxWidth()
             .oneUiSurfaceRim(palette.cornerDp.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 text = stringResource(R.string.app_icon_title),
                 color = palette.accent,
@@ -524,24 +573,77 @@ private fun AppIconPickerCard(
             )
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 options.forEach { (mode, label) ->
+                    val previewMode = if (mode == com.kairo.agent.data.AppIconMode.AUTO) effectiveAuto else mode
+                    val (bgRes, fgRes) = iconPreviewDrawables(previewMode)
+                    val isSelected = selectedMode == mode
                     FilterChip(
-                        selected = selectedMode == mode,
-                        onClick = { onSelectMode(mode) },
+                        selected = isSelected,
+                        onClick = {
+                            if (mode != selectedMode) {
+                                onSelectMode(mode)
+                                showRestartDialog = true
+                            }
+                        },
+                        leadingIcon = {
+                            Box(
+                                modifier = Modifier
+                                    .size(26.dp)
+                                    .clip(RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(bgRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                                androidx.compose.foundation.Image(
+                                    painter = androidx.compose.ui.res.painterResource(fgRes),
+                                    contentDescription = null,
+                                    modifier = Modifier.fillMaxSize()
+                                )
+                            }
+                        },
                         label = {
                             Text(
                                 text = label,
-                                color = if (selectedMode == mode) palette.accent else onSurface,
+                                color = if (isSelected) palette.accent else onSurface,
                                 style = MaterialTheme.typography.labelMedium
                             )
                         }
                     )
                 }
             }
+            SettingsToggleRow(
+                title = stringResource(R.string.app_icon_adapt_title),
+                subtitle = stringResource(R.string.app_icon_adapt_sub),
+                checked = adaptInAppIcon,
+                onCheckedChange = onToggleAdaptInApp,
+                inCard = false
+            )
         }
     }
+}
+
+private fun iconPreviewDrawables(mode: com.kairo.agent.data.AppIconMode): Pair<Int, Int> = when (mode) {
+    com.kairo.agent.data.AppIconMode.SINTERKLAAS ->
+        R.drawable.ic_launcher_sinterklaas_bg to R.drawable.ic_launcher_sinterklaas_fg
+    com.kairo.agent.data.AppIconMode.CHRISTMAS ->
+        R.drawable.ic_launcher_christmas_bg to R.drawable.ic_launcher_christmas_fg
+    com.kairo.agent.data.AppIconMode.NEW_YEAR ->
+        R.drawable.ic_launcher_new_year_bg to R.drawable.ic_launcher_new_year_fg
+    com.kairo.agent.data.AppIconMode.HALLOWEEN ->
+        R.drawable.ic_launcher_halloween_bg to R.drawable.ic_launcher_halloween_fg
+    com.kairo.agent.data.AppIconMode.MATERIAL_YOU ->
+        R.drawable.ic_launcher_material_you_bg to R.drawable.ic_launcher_material_you_fg
+    com.kairo.agent.data.AppIconMode.DUTCH_FLAG ->
+        R.drawable.ic_launcher_dutch_flag_bg to R.drawable.ic_launcher_dutch_flag_fg
+    com.kairo.agent.data.AppIconMode.GOLD ->
+        R.drawable.ic_launcher_gold_bg to R.drawable.ic_launcher_gold_fg
+    else ->
+        R.drawable.ic_launcher_background to R.drawable.ic_launcher_foreground
 }
 
 @Composable

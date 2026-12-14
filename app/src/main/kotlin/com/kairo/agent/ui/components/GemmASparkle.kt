@@ -35,6 +35,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -49,9 +50,11 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+val LocalActiveAppIconColors = staticCompositionLocalOf<List<Color>?> { null }
+
 /**
- * Four-point Gemini-style sparkle icon rendered with Google's four-color gradient,
- * with optional breathing & gentle rotation animation when GemmA is active.
+ * Four-point Gemini-style sparkle icon rendered with Google's four-color gradient
+ * (or the adapted in-app icon gradient when enabled).
  */
 @Composable
 fun GemmASparkleIcon(
@@ -59,6 +62,7 @@ fun GemmASparkleIcon(
     size: Dp = 36.dp,
     isAnimating: Boolean = false
 ) {
+    val activeIconColors = LocalActiveAppIconColors.current
     val transition = rememberInfiniteTransition(label = "sparkle_anim")
     val shimmerAlpha by transition.animateFloat(
         initialValue = 0.78f,
@@ -102,7 +106,7 @@ fun GemmASparkleIcon(
         val h = this.size.height
 
         val shift = if (isAnimating) (gradientPhase - 0.5f) * w * 0.9f else 0f
-        val gradientColors = listOf(
+        val gradientColors = activeIconColors ?: listOf(
             Color(0xFFEA4335),
             Color(0xFFFBBC05),
             Color(0xFF34A853),

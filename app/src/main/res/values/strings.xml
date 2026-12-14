@@ -653,4 +653,11 @@
     <string name="app_icon_christmas">Christmas</string>
     <string name="app_icon_new_year">New Year\'s</string>
     <string name="app_icon_halloween">Halloween</string>
+
+    <string name="app_icon_restart_title">Restart required</string>
+    <string name="app_icon_restart_body">Your launcher may take a moment or require restarting Kairo to apply the new app icon.</string>
+    <string name="app_icon_restart_now">Restart Now</string>
+    <string name="ok_btn">OK</string>
+    <string name="app_icon_adapt_title">Adapt in-app Kairo icon</string>
+    <string name="app_icon_adapt_sub">Match the home and chat sparkle colors to the selected app icon</string>
 </resources>

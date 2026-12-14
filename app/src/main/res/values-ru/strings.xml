@@ -614,4 +614,11 @@
     <string name="app_icon_christmas">Рождество</string>
     <string name="app_icon_new_year">Новый год</string>
     <string name="app_icon_halloween">Хэллоуин</string>
+
+    <string name="app_icon_restart_title">Требуется перезапуск</string>
+    <string name="app_icon_restart_body">Чтобы новый значок приложения отобразился на рабочем столе, может потребоваться перезапуск Kairo.</string>
+    <string name="app_icon_restart_now">Перезапустить</string>
+    <string name="ok_btn">ОК</string>
+    <string name="app_icon_adapt_title">Адаптировать значок внутри приложения</string>
+    <string name="app_icon_adapt_sub">Согласовать цвета искры на главном экране и в чате с выбранным значком</string>
 </resources>
