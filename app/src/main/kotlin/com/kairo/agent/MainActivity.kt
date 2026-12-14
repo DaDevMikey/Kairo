@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         consumeNavigationExtras(intent)
+        val loadedSettings = com.kairo.agent.data.AgentSettingsStore(this).load()
+        com.kairo.agent.data.AppIconManager.syncForSettings(this, loadedSettings)
 
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
@@ -53,6 +55,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeNavigationExtras(intent)
+        val loadedSettings = com.kairo.agent.data.AgentSettingsStore(this).load()
+        com.kairo.agent.data.AppIconManager.syncForSettings(this, loadedSettings)
     }
 
     private fun consumeNavigationExtras(intent: Intent?) {

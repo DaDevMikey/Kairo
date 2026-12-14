@@ -45,14 +45,16 @@ data class AgentSettings(
     val suppressedExternalWarnings: Set<String> = emptySet(),
     val disabledConnections: Set<String> = emptySet(),
     val showDebugShortcut: Boolean = false,
-    val autoDismissExternalWarnings: Boolean = false
+    val autoDismissExternalWarnings: Boolean = false,
+    val appIconMode: AppIconMode = AppIconMode.AUTO
 )
 
 /**
  * Persists onboarding completion, power-user, compatibility bypass, and local model backend settings.
  */
 class AgentSettingsStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences("kairo_settings", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    private val prefs = appContext.getSharedPreferences("kairo_settings", Context.MODE_PRIVATE)
 
     fun load(): AgentSettings = AgentSettings(
         hasCompletedOnboarding = prefs.getBoolean(KEY_ONBOARDING, false),
@@ -92,7 +94,8 @@ class AgentSettingsStore(context: Context) {
             ?.toSet()
             .orEmpty(),
         showDebugShortcut = prefs.getBoolean(KEY_SHOW_DEBUG_SHORTCUT, false),
-        autoDismissExternalWarnings = prefs.getBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, false)
+        autoDismissExternalWarnings = prefs.getBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, false),
+        appIconMode = AppIconMode.fromStorageKey(prefs.getString(KEY_APP_ICON_MODE, AppIconMode.AUTO.storageKey))
     )
 
     fun save(settings: AgentSettings) {
@@ -125,7 +128,12 @@ class AgentSettingsStore(context: Context) {
             .putStringSet(KEY_DISABLED_CONNECTIONS, settings.disabledConnections.toSet())
             .putBoolean(KEY_SHOW_DEBUG_SHORTCUT, settings.showDebugShortcut)
             .putBoolean(KEY_AUTO_DISMISS_EXT_WARNINGS, settings.autoDismissExternalWarnings)
+            .putString(KEY_APP_ICON_MODE, settings.appIconMode.storageKey)
             .apply()
+    }
+
+    fun syncLauncherIcon(settings: AgentSettings) {
+        AppIconManager.syncForSettings(appContext, settings)
     }
 
     private companion object {
@@ -157,5 +165,6 @@ class AgentSettingsStore(context: Context) {
         const val KEY_DISABLED_CONNECTIONS = "disabled_connections"
         const val KEY_SHOW_DEBUG_SHORTCUT = "show_debug_shortcut"
         const val KEY_AUTO_DISMISS_EXT_WARNINGS = "auto_dismiss_external_warnings"
+        const val KEY_APP_ICON_MODE = "app_icon_mode"
     }
 }

@@ -8,6 +8,8 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -423,6 +425,11 @@ internal fun AssistantSettingsSubmenu(
         }
     }
 
+    AppIconPickerCard(
+        selectedMode = settings.appIconMode,
+        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) }
+    )
+
     Text(
         text = stringResource(R.string.settings_section_agent),
         color = palette.accent,
@@ -459,6 +466,68 @@ internal fun AssistantSettingsSubmenu(
         checked = settings.miniModeOverlay,
         onCheckedChange = { onUpdateSettings(settings.copy(miniModeOverlay = it)) }
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AppIconPickerCard(
+    selectedMode: com.kairo.agent.data.AppIconMode,
+    onSelectMode: (com.kairo.agent.data.AppIconMode) -> Unit
+) {
+    val palette = LocalKairoPalette.current
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+    val cardShape = kairoCornerShape(palette.cornerDp.dp)
+    val options = listOf(
+        com.kairo.agent.data.AppIconMode.AUTO to "Auto (Seasonal)",
+        com.kairo.agent.data.AppIconMode.DEFAULT to "Default",
+        com.kairo.agent.data.AppIconMode.MATERIAL_YOU to "Material You",
+        com.kairo.agent.data.AppIconMode.DUTCH_FLAG to "Dutch Flag 🇳🇱",
+        com.kairo.agent.data.AppIconMode.GOLD to "Aurora Gold",
+        com.kairo.agent.data.AppIconMode.SINTERKLAAS to "Sinterklaas",
+        com.kairo.agent.data.AppIconMode.CHRISTMAS to "Christmas",
+        com.kairo.agent.data.AppIconMode.NEW_YEAR to "New Year's",
+        com.kairo.agent.data.AppIconMode.HALLOWEEN to "Halloween"
+    )
+    Surface(
+        color = palette.surface,
+        shape = cardShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .oneUiSurfaceRim(palette.cornerDp.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = "App Icon",
+                color = palette.accent,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Auto switches on Halloween, Christmas, New Year's, and Sinterklaas (Dutch locale).",
+                color = onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                options.forEach { (mode, label) ->
+                    FilterChip(
+                        selected = selectedMode == mode,
+                        onClick = { onSelectMode(mode) },
+                        label = {
+                            Text(
+                                text = label,
+                                color = if (selectedMode == mode) palette.accent else onSurface,
+                                style = MaterialTheme.typography.labelMedium
+                            )
+                        }
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -1024,6 +1093,11 @@ internal fun UpdatesAboutSubmenu(
         }
     }
 
+    Text(
+        text = "Proudly made in the Netherlands 🇳🇱",
+        style = MaterialTheme.typography.labelSmall,
+        color = palette.accent
+    )
     Text(
         text = stringResource(R.string.credits_twidget),
         style = MaterialTheme.typography.labelSmall,
