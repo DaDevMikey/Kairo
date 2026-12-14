@@ -150,13 +150,18 @@ fun GemmATheme(
         KairoPalette()
     }
 
-    val adaptedIconColors = remember(iconSettings.adaptInAppIcon, iconSettings.appIconMode, iconSettings.appLanguage, resolvedScheme.primary, resolvedScheme.secondary) {
+    val effectiveIconVariant = remember(iconSettings.adaptInAppIcon, iconSettings.appIconMode, iconSettings.appLanguage) {
         if (!iconSettings.adaptInAppIcon) {
             null
         } else {
-            val effective = com.kairo.agent.data.AppIconManager.currentEffectiveVariant(iconSettings)
+            val resolved = com.kairo.agent.data.AppIconManager.currentEffectiveVariant(iconSettings)
+            if (resolved == com.kairo.agent.data.AppIconMode.DEFAULT || resolved == com.kairo.agent.data.AppIconMode.AUTO) null else resolved
+        }
+    }
+    val adaptedIconColors = remember(effectiveIconVariant, resolvedScheme.primary, resolvedScheme.tertiary) {
+        effectiveIconVariant?.let { variant ->
             com.kairo.agent.data.AppIconManager.sparkleColorsFor(
-                variant = effective,
+                variant = variant,
                 dynamicPrimary = resolvedScheme.primary,
                 dynamicSecondary = resolvedScheme.tertiary
             )
@@ -167,7 +172,8 @@ fun GemmATheme(
         LocalKairoPalette provides palette,
         LocalSesl9Enabled provides seslEnabled,
         LocalActiveThemePackage provides activePlugin?.packageName,
-        com.kairo.agent.ui.components.LocalActiveAppIconColors provides adaptedIconColors
+        com.kairo.agent.ui.components.LocalActiveAppIconColors provides adaptedIconColors,
+        com.kairo.agent.ui.components.LocalActiveAppIconVariant provides effectiveIconVariant
     ) {
         MaterialTheme(
             colorScheme = resolvedScheme,

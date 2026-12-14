@@ -77,7 +77,7 @@ object AppIconManager {
         AppIconMode.CHRISTMAS -> listOf(Color(0xFFFFFDE7), Color(0xFF81C784), Color(0xFFEF5350), Color(0xFFFFD54F))
         AppIconMode.NEW_YEAR -> listOf(Color(0xFFFFF59D), Color(0xFF80D8FF), Color(0xFFFF80AB), Color(0xFFD4AF37))
         AppIconMode.HALLOWEEN -> listOf(Color(0xFFFFC107), Color(0xFFFF5722), Color(0xFF9C27B0), Color(0xFFFF9800))
-        AppIconMode.DUTCH_FLAG -> listOf(Color(0xFFAE1C28), Color(0xFFFFFFFF), Color(0xFF21468B), Color(0xFFFFCA28))
+        AppIconMode.DUTCH_FLAG -> listOf(Color(0xFFFF6B00), Color(0xFFFF9E00), Color(0xFFFFB74D), Color(0xFFFF7A00))
         AppIconMode.GOLD -> listOf(Color(0xFFFFF59D), Color(0xFFFFD54F), Color(0xFFD49B1A), Color(0xFFFFE082))
         AppIconMode.MATERIAL_YOU -> if (dynamicPrimary != null && dynamicSecondary != null) {
             listOf(dynamicPrimary, dynamicSecondary, dynamicPrimary.copy(alpha = 0.85f), dynamicSecondary)
