@@ -129,7 +129,7 @@ class AgentRunner(
             return when {
                 confirmToolAction != null -> confirmToolAction(toolName, friendly, kind)
                 confirmDangerousTool != null -> confirmDangerousTool(toolName, friendly)
-                else -> true
+                else -> screenText.isNullOrBlank()
             }
         }
 
