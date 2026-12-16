@@ -69,11 +69,13 @@ import com.kairo.agent.agent.PluginSettingItem
 import com.kairo.agent.agent.PluginToolBridge
 import com.kairo.agent.agent.isLoopbackServerUrl
 import com.kairo.agent.data.AgentSettings
+import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginCategory
 import com.kairo.agent.data.PluginManager
 import com.kairo.agent.data.PluginScope
+import com.kairo.agent.data.isUsableRemoteControlCredential
 import com.kairo.agent.remote.KairoRemoteServer
 import com.kairo.agent.remote.KairoRemoteService
 import com.kairo.agent.service.KairoAccessibilityService
@@ -827,6 +829,7 @@ internal fun RemoteAutomationSubmenu(
     val successColor = Color(0xFF81C995)
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
     val urlCopiedMsg = stringResource(R.string.url_copied_toast)
+    val credentialCopiedMsg = stringResource(R.string.remote_credential_copied)
 
     Surface(
         color = palette.surface,
@@ -847,8 +850,16 @@ internal fun RemoteAutomationSubmenu(
                 subtitle = stringResource(R.string.remote_web_sub),
                 checked = settings.remoteControlEnabled,
                 onCheckedChange = { enabled ->
-                    onUpdateSettings(settings.copy(remoteControlEnabled = enabled))
-                    KairoRemoteService.syncWithSettings(ctx, enabled)
+                    val updatedSettings = if (enabled) {
+                        val securedSettings = AgentSettingsStore(ctx).ensureRemoteControlCredential()
+                        securedSettings.copy(
+                            remoteControlEnabled = isUsableRemoteControlCredential(securedSettings.remoteControlPin)
+                        )
+                    } else {
+                        settings.copy(remoteControlEnabled = false)
+                    }
+                    onUpdateSettings(updatedSettings)
+                    KairoRemoteService.syncWithSettings(ctx, updatedSettings.remoteControlEnabled)
                 },
                 inCard = false
             )
@@ -873,14 +884,34 @@ internal fun RemoteAutomationSubmenu(
                 }
                 OutlinedTextField(
                     value = settings.remoteControlPin,
-                    onValueChange = { pin ->
-                        onUpdateSettings(settings.copy(remoteControlPin = pin.take(12)))
-                    },
+                    onValueChange = {},
                     label = { Text(stringResource(R.string.remote_pin_label)) },
                     placeholder = { Text(stringResource(R.string.remote_pin_placeholder)) },
+                    readOnly = true,
+                    trailingIcon = {
+                        TextButton(onClick = {
+                            copyTextToClipboard(
+                                ctx,
+                                "Kairo Remote Credential",
+                                settings.remoteControlPin,
+                                credentialCopiedMsg,
+                                sensitive = true
+                            )
+                        }) {
+                            Text(stringResource(R.string.btn_copy))
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                TextButton(
+                    onClick = {
+                        onUpdateSettings(AgentSettingsStore(ctx).regenerateRemoteControlCredential())
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(stringResource(R.string.remote_credential_regenerate))
+                }
             }
         }
     }

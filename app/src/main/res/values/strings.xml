@@ -328,8 +328,10 @@
     <string name="remote_web_title">Web Remote Control (LAN)</string>
     <string name="remote_web_sub">Control Kairo from a browser on your local Wi-Fi network</string>
     <string name="remote_url_label">Open on another device:</string>
-    <string name="remote_pin_label">Optional Access PIN</string>
-    <string name="remote_pin_placeholder">Leave blank for no PIN</string>
+    <string name="remote_pin_label">Access Credential</string>
+    <string name="remote_pin_placeholder">Generated when Web Remote is enabled</string>
+    <string name="remote_credential_copied">Access credential copied</string>
+    <string name="remote_credential_regenerate">Generate New Credential</string>
     <string name="remote_accessibility_title">UI Automation Service</string>
     <string name="remote_accessibility_enabled">Enabled — Kairo can tap, swipe, and read screens</string>
     <string name="remote_accessibility_disabled">Disabled — Enable in Android Accessibility to let Kairo control UI</string>

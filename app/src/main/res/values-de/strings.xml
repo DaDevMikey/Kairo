@@ -289,8 +289,10 @@
     <string name="remote_web_title">Web-Fernsteuerung (LAN)</string>
     <string name="remote_web_sub">Steuere Kairo über einen Browser im lokalen WLAN</string>
     <string name="remote_url_label">Auf einem anderen Gerät öffnen:</string>
-    <string name="remote_pin_label">Optionale Zugangs-PIN</string>
-    <string name="remote_pin_placeholder">Leer lassen für keine PIN</string>
+    <string name="remote_pin_label">Zugangscode</string>
+    <string name="remote_pin_placeholder">Wird beim Aktivieren der Web-Fernsteuerung generiert</string>
+    <string name="remote_credential_copied">Zugangscode kopiert</string>
+    <string name="remote_credential_regenerate">Neuen Zugangscode generieren</string>
     <string name="remote_accessibility_title">UI-Automatisierungsdienst</string>
     <string name="remote_accessibility_enabled">Aktiviert — Kairo kann tippen, wischen und Bildschirme lesen</string>
     <string name="remote_accessibility_disabled">Deaktiviert — In den Bedienungshilfen aktivieren für UI-Steuerung</string>

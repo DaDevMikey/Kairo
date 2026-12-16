@@ -14,6 +14,7 @@ import androidx.core.app.NotificationCompat
 import com.kairo.agent.MainActivity
 import com.kairo.agent.R
 import com.kairo.agent.data.AgentSettingsStore
+import com.kairo.agent.data.isUsableRemoteControlCredential
 
 /**
  * Foreground service hosting [KairoRemoteServer] on the local Wi-Fi network.
@@ -34,7 +35,12 @@ class KairoRemoteService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val port = AgentSettingsStore(this).load().remoteControlPort
+        val settings = AgentSettingsStore(this).ensureRemoteControlCredential()
+        if (!isUsableRemoteControlCredential(settings.remoteControlPin)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        val port = settings.remoteControlPort
         val url = KairoRemoteServer.buildLocalUrl(port)
         val notification = buildNotification(url)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -99,6 +105,8 @@ class KairoRemoteService : Service() {
             val appCtx = context.applicationContext
             val intent = Intent(appCtx, KairoRemoteService::class.java)
             if (enabled) {
+                val settings = AgentSettingsStore(appCtx).ensureRemoteControlCredential()
+                if (!isUsableRemoteControlCredential(settings.remoteControlPin)) return
                 appCtx.startForegroundService(intent)
             } else {
                 appCtx.stopService(intent)

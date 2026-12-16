@@ -3,6 +3,7 @@ package com.kairo.agent.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.PersistableBundle
 import android.widget.Toast
 import java.net.URI
 import androidx.compose.foundation.clickable
@@ -54,10 +55,17 @@ fun copyTextToClipboard(
     context: Context,
     label: String,
     text: String,
-    toastMessage: String? = null
+    toastMessage: String? = null,
+    sensitive: Boolean = false
 ) {
     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    cb.setPrimaryClip(ClipData.newPlainText(label, text))
+    val clip = ClipData.newPlainText(label, text)
+    if (sensitive) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+    }
+    cb.setPrimaryClip(clip)
     if (!toastMessage.isNullOrBlank()) {
         Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
     }
