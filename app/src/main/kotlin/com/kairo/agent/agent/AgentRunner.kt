@@ -2,6 +2,7 @@ package com.kairo.agent.agent
 
 import android.graphics.Bitmap
 import com.kairo.agent.data.AgentSettings
+import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.engine.GemmaAssistantEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -131,9 +132,19 @@ class AgentRunner(
             }
             if (kind == null) return true
             val friendly = tools.formatFriendlyToolDescription(toolName, rawCallOutput)
+            val detail = if (kind == ToolConfirmationKind.SENSITIVE_DATA && settings.backendMode == EngineBackendMode.CLOUD_AI) {
+                buildCloudSensitiveDataConfirmationDetail(
+                    toolName = toolName,
+                    actionDescription = friendly,
+                    endpointUrl = settings.cloudEndpointUrl,
+                    userPurpose = userPrompt
+                )
+            } else {
+                friendly
+            }
             return when {
-                confirmToolAction != null -> confirmToolAction(toolName, friendly, kind)
-                confirmDangerousTool != null -> confirmDangerousTool(toolName, friendly)
+                confirmToolAction != null -> confirmToolAction(toolName, detail, kind)
+                confirmDangerousTool != null -> confirmDangerousTool(toolName, detail)
                 else -> false
             }
         }
@@ -256,6 +267,26 @@ class AgentRunner(
     private fun String.containsAny(vararg needles: String): Boolean = needles.any { this.contains(it) }
 
     private enum class MicroAgentRoute { TOOL_ACTION, SUMMARIZE, MEMORY_QUERY, GENERAL }
+}
+
+internal fun canProceedWithoutToolConfirmation(
+    kind: ToolConfirmationKind,
+    backendMode: EngineBackendMode
+): Boolean = kind != ToolConfirmationKind.SENSITIVE_DATA || backendMode != EngineBackendMode.CLOUD_AI
+
+internal fun buildCloudSensitiveDataConfirmationDetail(
+    toolName: String,
+    actionDescription: String,
+    endpointUrl: String,
+    userPurpose: String
+): String {
+    val endpoint = endpointUrl.trim().ifBlank { "the configured cloud endpoint" }
+    val purpose = userPurpose.trim()
+        .replace(Regex("\\s+"), " ")
+        .ifBlank { "the current request" }
+        .take(240)
+    return "$actionDescription using `$toolName`, then send the result to the Cloud AI endpoint:\n" +
+        "$endpoint\n\nPurpose: answer your request \"$purpose\""
 }
 
 internal fun isUnattendedToolAllowed(
