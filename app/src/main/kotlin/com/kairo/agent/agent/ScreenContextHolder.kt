@@ -7,20 +7,56 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 
+data class ScreenContext(
+    val sessionId: String,
+    val screenshot: Bitmap?,
+    val screenText: String?
+) {
+    val hasContent: Boolean
+        get() = screenshot != null || !screenText.isNullOrBlank()
+}
+
 /**
- * Holds the latest screen screenshot and AssistStructure text captured by VoiceInteractionSession,
- * plus helpers to decode user-selected images into bounded Bitmaps for Gemma 4.
+ * Holds one finalized VoiceInteractionSession capture, plus helpers to decode user-selected images
+ * into bounded Bitmaps for Gemma 4.
  */
 object ScreenContextHolder {
-    @Volatile
-    var capturedScreenshot: Bitmap? = null
+    private var activeSessionId: String? = null
+    private var finalizedContext: ScreenContext? = null
 
-    @Volatile
-    var extractedScreenText: String? = null
+    @Synchronized
+    fun beginSession(sessionId: String) {
+        activeSessionId = sessionId
+        finalizedContext = null
+    }
 
-    fun clear() {
-        capturedScreenshot = null
-        extractedScreenText = null
+    @Synchronized
+    fun completeSession(sessionId: String, screenshot: Bitmap?, screenText: String?): Boolean {
+        if (activeSessionId != sessionId || finalizedContext != null) return false
+        finalizedContext = ScreenContext(sessionId, screenshot, screenText)
+        return true
+    }
+
+    @Synchronized
+    fun snapshot(sessionId: String): ScreenContext? {
+        return finalizedContext?.takeIf { it.sessionId == sessionId }
+    }
+
+    @Synchronized
+    fun consumeSession(sessionId: String): ScreenContext? {
+        if (activeSessionId != sessionId) return null
+        val context = finalizedContext
+        activeSessionId = null
+        finalizedContext = null
+        return context
+    }
+
+    @Synchronized
+    fun discardSession(sessionId: String) {
+        if (activeSessionId == sessionId) {
+            activeSessionId = null
+            finalizedContext = null
+        }
     }
 
     fun decodeBitmapFromUri(context: Context, uri: Uri, maxDimension: Int = 1024): Bitmap? {

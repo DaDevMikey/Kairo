@@ -90,7 +90,8 @@ internal fun addSuppressedWarningKey(suppressed: Set<String>, key: String): Set<
 internal fun toolConfirmationWarningKey(kind: ToolConfirmationKind): String? = when (kind) {
     ToolConfirmationKind.INTERNET_CONNECTION -> TOOL_INTERNET_WARNING_KEY
     ToolConfirmationKind.EXTERNAL_APP -> TOOL_EXTERNAL_APP_WARNING_KEY
-    ToolConfirmationKind.DEVICE_ACTION -> null
+    ToolConfirmationKind.DEVICE_ACTION,
+    ToolConfirmationKind.SENSITIVE_DATA -> null
 }
 
 fun isExternalWarningSuppressed(context: Context, key: String): Boolean =
@@ -448,7 +449,8 @@ fun ToolConfirmationDialog(
             stringResource(R.string.confirm_open_btn),
             Icons.AutoMirrored.Filled.OpenInNew
         )
-        ToolConfirmationKind.DEVICE_ACTION -> Triple(
+        ToolConfirmationKind.DEVICE_ACTION,
+        ToolConfirmationKind.SENSITIVE_DATA -> Triple(
             stringResource(R.string.confirm_action_colon, toolName),
             stringResource(R.string.allow),
             Icons.Default.Warning

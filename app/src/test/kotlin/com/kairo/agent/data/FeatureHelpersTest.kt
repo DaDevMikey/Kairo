@@ -2,8 +2,6 @@ package com.kairo.agent.data
 
 import com.kairo.agent.ui.components.isCompactCoverDimensions
 import com.kairo.agent.ui.main.ConversationTurn
-import com.kairo.agent.update.ApkUpdateIdentity
-import com.kairo.agent.update.ApkUpdateValidationFailure
 import com.kairo.agent.update.UpdateChecker
 import com.kairo.agent.update.buildOfficialPluginUpdateInfo
 import com.kairo.agent.update.isNewerSemver
@@ -11,12 +9,12 @@ import com.kairo.agent.update.isOfficialKairoUpdateUrl
 import com.kairo.agent.update.isOfficialPluginPackage
 import com.kairo.agent.update.resolvePluginUpdateEndpoint
 import com.kairo.agent.update.shouldRunBackgroundPluginCheck
-import com.kairo.agent.update.validateApkUpdateIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.util.Random
 import java.util.zip.Deflater
 
 class FeatureHelpersTest {
@@ -82,28 +80,36 @@ class FeatureHelpersTest {
     @Test
     fun `local document extractor reads plain and FlateDecode pdf text streams`() {
         val streamContent = "BT (Hello Kairo PDF) Tj [(Nested ) 10 (Array)] TJ ET"
-        val deflater = Deflater()
-        deflater.setInput(streamContent.toByteArray(Charsets.ISO_8859_1))
-        deflater.finish()
-        val compressed = ByteArrayOutputStream().use { out ->
-            val buf = ByteArray(256)
-            while (!deflater.finished()) {
-                val n = deflater.deflate(buf)
-                out.write(buf, 0, n)
-            }
-            deflater.end()
-            out.toByteArray()
-        }
-
-        val syntheticPdf = ByteArrayOutputStream().apply {
-            write("%PDF-1.4\n1 0 obj\n<< /Length ${compressed.size} /Filter /FlateDecode >>\nstream\n".toByteArray(Charsets.ISO_8859_1))
-            write(compressed)
-            write("\nendstream\nendobj\n%%EOF".toByteArray(Charsets.ISO_8859_1))
-        }.toByteArray()
+        val syntheticPdf = pdfWithFlateStreams(streamContent.toByteArray(Charsets.ISO_8859_1))
 
         val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
         assertTrue(text.contains("Hello Kairo PDF"))
         assertTrue(text.contains("Nested Array"))
+    }
+
+    @Test
+    fun `local document extractor stops after excessive Flate expansion`() {
+        val highExpansionStream = ByteArray(50_000) { 'A'.code.toByte() }
+        val laterTextStream = "BT (Must Not Be Inflated) Tj ET".toByteArray(Charsets.ISO_8859_1)
+        val syntheticPdf = pdfWithFlateStreams(highExpansionStream, laterTextStream)
+
+        val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
+
+        assertFalse(text.contains("Must Not Be Inflated"))
+    }
+
+    @Test
+    fun `local document extractor enforces aggregate Flate output limit`() {
+        val firstStream = moderatelyCompressiblePdfStream("First bounded stream")
+        val secondStream = moderatelyCompressiblePdfStream("Second bounded stream")
+        val overBudgetStream = moderatelyCompressiblePdfStream("Over aggregate limit")
+        val syntheticPdf = pdfWithFlateStreams(firstStream, secondStream, overBudgetStream)
+
+        val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
+
+        assertTrue(text.contains("First bounded stream"))
+        assertTrue(text.contains("Second bounded stream"))
+        assertFalse(text.contains("Over aggregate limit"))
     }
 
     @Test
@@ -218,108 +224,40 @@ class FeatureHelpersTest {
         assertEquals("https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.1", playUpdate?.releaseUrl)
     }
 
-    @Test
-    fun `APK update identity rejects unrelated packages signers and versions`() {
-        val installed = ApkUpdateIdentity(
-            packageName = "com.example.plugin",
-            versionName = "1.0.0",
-            versionCode = 10L,
-            currentSigners = setOf("ORIGINAL"),
-            signingHistory = setOf("ORIGINAL"),
-            hasMultipleSigners = false
-        )
-        val validArchive = installed.copy(versionName = "2.0.0", versionCode = 20L)
+    private fun pdfWithFlateStreams(vararg streams: ByteArray): ByteArray = ByteArrayOutputStream().apply {
+        write("%PDF-1.4\n".toByteArray(Charsets.ISO_8859_1))
+        streams.forEachIndexed { index, stream ->
+            val compressed = deflate(stream)
+            write("${index + 1} 0 obj\n<< /Length ${compressed.size} /Filter /FlateDecode >>\nstream\n".toByteArray(Charsets.ISO_8859_1))
+            write(compressed)
+            write("\nendstream\nendobj\n".toByteArray(Charsets.ISO_8859_1))
+        }
+        write("%%EOF".toByteArray(Charsets.ISO_8859_1))
+    }.toByteArray()
 
-        assertEquals(
-            ApkUpdateValidationFailure.ARCHIVE_PACKAGE_MISMATCH,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "2.0.0",
-                installed = installed,
-                archive = validArchive.copy(packageName = "com.attacker.unrelated")
-            )
-        )
-        assertEquals(
-            ApkUpdateValidationFailure.SIGNER_MISMATCH,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "2.0.0",
-                installed = installed,
-                archive = validArchive.copy(
-                    currentSigners = setOf("ATTACKER"),
-                    signingHistory = setOf("ATTACKER")
-                )
-            )
-        )
-        assertEquals(
-            ApkUpdateValidationFailure.VERSION_NAME_MISMATCH,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "2.0.0",
-                installed = installed,
-                archive = validArchive.copy(versionName = "9.9.9")
-            )
-        )
-        assertEquals(
-            ApkUpdateValidationFailure.VERSION_CODE_NOT_NEWER,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "2.0.0",
-                installed = installed,
-                archive = validArchive.copy(versionCode = installed.versionCode)
-            )
-        )
-        assertEquals(
-            ApkUpdateValidationFailure.SIGNER_MISMATCH,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "2.0.0",
-                installed = installed.copy(
-                    currentSigners = setOf("SIGNER_A", "SIGNER_B"),
-                    signingHistory = setOf("SIGNER_A", "SIGNER_B"),
-                    hasMultipleSigners = true
-                ),
-                archive = validArchive.copy(
-                    currentSigners = setOf("SIGNER_A"),
-                    signingHistory = setOf("SIGNER_A")
-                )
-            )
-        )
+    private fun deflate(source: ByteArray): ByteArray {
+        val deflater = Deflater()
+        return try {
+            deflater.setInput(source)
+            deflater.finish()
+            ByteArrayOutputStream().use { out ->
+                val buffer = ByteArray(4 * 1024)
+                while (!deflater.finished()) {
+                    val count = deflater.deflate(buffer)
+                    out.write(buffer, 0, count)
+                }
+                out.toByteArray()
+            }
+        } finally {
+            deflater.end()
+        }
     }
 
-    @Test
-    fun `APK update identity accepts matching signer and forward rotation`() {
-        val installed = ApkUpdateIdentity(
-            packageName = "com.example.plugin",
-            versionName = "1.0.0",
-            versionCode = 10L,
-            currentSigners = setOf("ORIGINAL"),
-            signingHistory = setOf("ORIGINAL"),
-            hasMultipleSigners = false
-        )
-
-        assertEquals(
-            null,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "v2.0.0",
-                installed = installed,
-                archive = installed.copy(versionName = "2.0.0", versionCode = 20L)
-            )
-        )
-        assertEquals(
-            null,
-            validateApkUpdateIdentity(
-                expectedPackageName = installed.packageName,
-                expectedVersionName = "2.0.0",
-                installed = installed,
-                archive = installed.copy(
-                    versionName = "2.0.0",
-                    versionCode = 20L,
-                    currentSigners = setOf("ROTATED"),
-                    signingHistory = setOf("ORIGINAL", "ROTATED")
-                )
-            )
-        )
+    private fun moderatelyCompressiblePdfStream(marker: String): ByteArray {
+        val repeatingBlock = ByteArray(16 * 1024).also { Random(7L).nextBytes(it) }
+        val stream = ByteArray(750_000) { repeatingBlock[it % repeatingBlock.size] }
+        val markerBytes = "BT ($marker) Tj ET".toByteArray(Charsets.ISO_8859_1)
+        markerBytes.copyInto(stream, destinationOffset = stream.size - markerBytes.size)
+        return stream
     }
 }

@@ -2,6 +2,7 @@ package com.kairo.agent.data
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Build
@@ -53,6 +54,7 @@ data class KairoPlugin(
     val versionName: String = "1.0.0",
     val versionCode: Long = 1L,
     val signingSha256: String? = null,
+    val firstInstallTime: Long = 0L,
     val isOfficialSigned: Boolean = false,
     val isOpenSource: Boolean = false,
     val sourceUrl: String? = null,
@@ -173,6 +175,13 @@ object PluginManager {
     private const val KEY_ENABLED_THEME = "enabled_theme_pkg"
     private const val KEY_ENABLED_LANG_PREFIX = "enabled_lang_"
     private const val KEY_SCOPE_PREFIX = "scope_"
+    private const val KEY_AUTHORIZED_SIGNER_PREFIX = "authorized_signer_"
+    private const val KEY_AUTHORIZED_INSTALL_PREFIX = "authorized_install_"
+
+    private data class PluginAuthorizationIdentity(
+        val signingSha256: String,
+        val firstInstallTime: Long
+    )
 
     private val KNOWN_OPEN_SOURCE_HOSTS = listOf(
         "https://github.com/",
@@ -253,7 +262,8 @@ object PluginManager {
             @Suppress("DEPRECATION")
             (pkgInfo?.versionCode?.toLong() ?: 1L)
         }
-        val pluginSha = getPackageSigningSha256(pm, packageName)
+        val pluginIdentity = getPackageAuthorizationIdentity(pm, packageName)
+        val pluginSha = pluginIdentity?.signingSha256
         val isOfficial = hostSha256 != null && pluginSha != null && hostSha256.equals(pluginSha, ignoreCase = true)
         val sourceUrl = meta.getString("kairo.plugin.source_url")?.trim()?.takeIf { it.isNotEmpty() }
         val declaredOpenSource = meta.getBoolean("kairo.plugin.open_source", false) ||
@@ -276,6 +286,7 @@ object PluginManager {
             versionName = versionName,
             versionCode = versionCode,
             signingSha256 = pluginSha,
+            firstInstallTime = pluginIdentity?.firstInstallTime ?: 0L,
             isOfficialSigned = isOfficial,
             isOpenSource = declaredOpenSource,
             sourceUrl = sourceUrl,
@@ -301,68 +312,121 @@ object PluginManager {
         )
     }
 
-    fun getPackageSigningSha256(pm: PackageManager, packageName: String): String? = runCatching {
+    private fun getPackageAuthorizationIdentity(
+        pm: PackageManager,
+        packageName: String
+    ): PluginAuthorizationIdentity? = runCatching {
+        val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getPackageInfo(
+                packageName,
+                PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getPackageInfo(
+                packageName,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    PackageManager.GET_SIGNING_CERTIFICATES
+                } else {
+                    PackageManager.GET_SIGNATURES
+                }
+            )
+        }
         val certBytes = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            val pkgInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                pm.getPackageInfo(
-                    packageName,
-                    PackageManager.PackageInfoFlags.of(PackageManager.GET_SIGNING_CERTIFICATES.toLong())
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                pm.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-            }
             val signingInfo = pkgInfo.signingInfo ?: return@runCatching null
             val signers = if (signingInfo.hasMultipleSigners()) signingInfo.apkContentsSigners else signingInfo.signingCertificateHistory
             signers?.firstOrNull()?.toByteArray()
         } else {
             @Suppress("DEPRECATION")
-            val pkgInfo = pm.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
-            @Suppress("DEPRECATION")
             pkgInfo.signatures?.firstOrNull()?.toByteArray()
         } ?: return@runCatching null
+        val firstInstallTime = pkgInfo.firstInstallTime.takeIf { it > 0L } ?: return@runCatching null
         val digest = MessageDigest.getInstance("SHA-256").digest(certBytes)
-        digest.joinToString(":") { "%02X".format(it) }
+        PluginAuthorizationIdentity(
+            signingSha256 = digest.joinToString(":") { "%02X".format(it) },
+            firstInstallTime = firstInstallTime
+        )
     }.getOrNull()
 
+    fun getPackageSigningSha256(pm: PackageManager, packageName: String): String? =
+        getPackageAuthorizationIdentity(pm, packageName)?.signingSha256
+
+    private fun getStoredEnabledThemePackage(context: Context): String? =
+        pluginPreferences(context).getString(KEY_ENABLED_THEME, null)
+
     fun getEnabledThemePackage(context: Context): String? =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getString(KEY_ENABLED_THEME, null)
+        getActiveThemePlugin(context)?.packageName
 
     fun setEnabledThemePackage(context: Context, packageName: String?) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(KEY_ENABLED_THEME, packageName)
-            .apply()
-        com.kairo.agent.widget.refreshKairoWidgets(context)
+        if (packageName == null) {
+            pluginPreferences(context).edit().remove(KEY_ENABLED_THEME).apply()
+            com.kairo.agent.widget.refreshKairoWidgets(context)
+            return
+        }
+        val plugin = discoverPlugins(context).firstOrNull {
+            it.packageName == packageName && it.category == PluginCategory.THEME
+        }
+        if (plugin == null) {
+            pluginPreferences(context).edit().remove(KEY_ENABLED_THEME).apply()
+            com.kairo.agent.widget.refreshKairoWidgets(context)
+            return
+        }
+        setPluginEnabled(context, plugin, true)
     }
 
-    fun isPluginEnabled(context: Context, plugin: KairoPlugin): Boolean =
-        if (plugin.category == PluginCategory.THEME) getEnabledThemePackage(context) == plugin.packageName
-        else context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean("$KEY_ENABLED_LANG_PREFIX${plugin.packageName}", false)
+    fun isPluginEnabled(context: Context, plugin: KairoPlugin): Boolean {
+        if (!hasCurrentAuthorizationIdentity(context, plugin)) return false
+        val prefs = pluginPreferences(context)
+        return if (plugin.category == PluginCategory.THEME) {
+            prefs.getString(KEY_ENABLED_THEME, null) == plugin.packageName
+        } else {
+            prefs.getBoolean(enabledPluginKey(plugin.packageName), false)
+        }
+    }
 
     fun setPluginEnabled(context: Context, plugin: KairoPlugin, enabled: Boolean) {
+        if (!enabled) {
+            val editor = pluginPreferences(context).edit()
+            if (plugin.category == PluginCategory.THEME) {
+                if (getStoredEnabledThemePackage(context) == plugin.packageName) editor.remove(KEY_ENABLED_THEME)
+            } else {
+                editor.remove(enabledPluginKey(plugin.packageName))
+            }
+            editor.apply()
+            if (plugin.category == PluginCategory.THEME) com.kairo.agent.widget.refreshKairoWidgets(context)
+            return
+        }
+
+        val prefs = bindCurrentAuthorizationIdentity(context, plugin) ?: return
         if (plugin.category == PluginCategory.THEME) {
-            setEnabledThemePackage(context, if (enabled) plugin.packageName else null)
+            prefs.edit().putString(KEY_ENABLED_THEME, plugin.packageName).apply()
+            com.kairo.agent.widget.refreshKairoWidgets(context)
         } else {
-            context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                .putBoolean("$KEY_ENABLED_LANG_PREFIX${plugin.packageName}", enabled)
+            prefs.edit()
+                .putBoolean(enabledPluginKey(plugin.packageName), true)
                 .apply()
         }
     }
 
-    fun isPluginScopeGranted(context: Context, packageName: String, scope: PluginScope): Boolean =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            .getBoolean("$KEY_SCOPE_PREFIX${packageName}_${scope.key}", false)
-
-    fun setPluginScopeGranted(context: Context, packageName: String, scope: PluginScope, granted: Boolean) {
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean("$KEY_SCOPE_PREFIX${packageName}_${scope.key}", granted)
-            .apply()
+    fun isPluginScopeGranted(context: Context, plugin: KairoPlugin, scope: PluginScope): Boolean {
+        if (!hasCurrentAuthorizationIdentity(context, plugin)) return false
+        return pluginPreferences(context).getBoolean(scopeKey(plugin.packageName, scope), false)
     }
 
-    fun getGrantedScopes(context: Context, plugin: KairoPlugin): Set<PluginScope> =
-        plugin.requestedScopes.filter { isPluginScopeGranted(context, plugin.packageName, it) }.toSet()
+    fun setPluginScopeGranted(context: Context, plugin: KairoPlugin, scope: PluginScope, granted: Boolean) {
+        if (!granted) {
+            pluginPreferences(context).edit().remove(scopeKey(plugin.packageName, scope)).apply()
+            return
+        }
+        val prefs = bindCurrentAuthorizationIdentity(context, plugin) ?: return
+        prefs.edit().putBoolean(scopeKey(plugin.packageName, scope), true).apply()
+    }
+
+    fun getGrantedScopes(context: Context, plugin: KairoPlugin): Set<PluginScope> {
+        if (!hasCurrentAuthorizationIdentity(context, plugin)) return emptySet()
+        val prefs = pluginPreferences(context)
+        return plugin.requestedScopes.filter { prefs.getBoolean(scopeKey(plugin.packageName, it), false) }.toSet()
+    }
 
     fun getMissingScopes(context: Context, plugin: KairoPlugin): Set<PluginScope> =
         plugin.requestedScopes - getGrantedScopes(context, plugin)
@@ -373,8 +437,109 @@ object PluginManager {
             .flatMap { plugin -> plugin.tools.map { spec -> plugin to spec } }
 
     fun getActiveThemePlugin(context: Context): KairoPlugin? {
-        val pkg = getEnabledThemePackage(context) ?: return null
-        return discoverPlugins(context).firstOrNull { it.packageName == pkg && it.category == PluginCategory.THEME }
+        val pkg = getStoredEnabledThemePackage(context) ?: return null
+        val plugin = discoverPlugins(context).firstOrNull {
+            it.packageName == pkg && it.category == PluginCategory.THEME
+        }
+        if (plugin == null) {
+            clearPluginAuthorization(context, pkg)
+            return null
+        }
+        return plugin.takeIf { isPluginEnabled(context, it) }
+    }
+
+    /** Revokes enablement and scope grants after a package leaves its current install identity. */
+    fun clearPluginAuthorization(context: Context, packageName: String) {
+        val clearedActiveTheme = clearPluginAuthorization(pluginPreferences(context), packageName)
+        if (clearedActiveTheme) com.kairo.agent.widget.refreshKairoWidgets(context)
+    }
+
+    private fun pluginPreferences(context: Context): SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    private fun enabledPluginKey(packageName: String): String = "$KEY_ENABLED_LANG_PREFIX$packageName"
+
+    private fun scopeKey(packageName: String, scope: PluginScope): String =
+        "$KEY_SCOPE_PREFIX${packageName}_${scope.key}"
+
+    private fun authorizedSignerKey(packageName: String): String = "$KEY_AUTHORIZED_SIGNER_PREFIX$packageName"
+
+    private fun authorizedInstallKey(packageName: String): String = "$KEY_AUTHORIZED_INSTALL_PREFIX$packageName"
+
+    private fun KairoPlugin.authorizationIdentity(): PluginAuthorizationIdentity? {
+        val signer = signingSha256?.takeIf { it.isNotBlank() } ?: return null
+        val installTime = firstInstallTime.takeIf { it > 0L } ?: return null
+        return PluginAuthorizationIdentity(signer, installTime)
+    }
+
+    private fun readAuthorizedIdentity(
+        prefs: SharedPreferences,
+        packageName: String
+    ): PluginAuthorizationIdentity? {
+        val signer = prefs.getString(authorizedSignerKey(packageName), null) ?: return null
+        val installTime = prefs.getLong(authorizedInstallKey(packageName), 0L).takeIf { it > 0L } ?: return null
+        return PluginAuthorizationIdentity(signer, installTime)
+    }
+
+    private fun PluginAuthorizationIdentity.matches(other: PluginAuthorizationIdentity?): Boolean =
+        other != null &&
+            signingSha256.equals(other.signingSha256, ignoreCase = true) &&
+            firstInstallTime == other.firstInstallTime
+
+    private fun currentAuthorizationIdentity(context: Context, packageName: String): PluginAuthorizationIdentity? =
+        getPackageAuthorizationIdentity(context.applicationContext.packageManager, packageName)
+
+    private fun hasCurrentAuthorizationIdentity(context: Context, plugin: KairoPlugin): Boolean {
+        val prefs = pluginPreferences(context)
+        val current = currentAuthorizationIdentity(context, plugin.packageName)
+        val snapshot = plugin.authorizationIdentity()
+        val authorized = readAuthorizedIdentity(prefs, plugin.packageName)
+        val matches = current?.matches(snapshot) == true && current.matches(authorized)
+        if (!matches && hasAuthorizationState(prefs, plugin.packageName)) {
+            val clearedActiveTheme = clearPluginAuthorization(prefs, plugin.packageName)
+            if (clearedActiveTheme) com.kairo.agent.widget.refreshKairoWidgets(context)
+        }
+        return matches
+    }
+
+    private fun bindCurrentAuthorizationIdentity(context: Context, plugin: KairoPlugin): SharedPreferences? {
+        val snapshot = plugin.authorizationIdentity() ?: return null
+        val current = currentAuthorizationIdentity(context, plugin.packageName)
+        if (!snapshot.matches(current)) {
+            clearPluginAuthorization(context, plugin.packageName)
+            return null
+        }
+
+        val prefs = pluginPreferences(context)
+        val authorized = readAuthorizedIdentity(prefs, plugin.packageName)
+        if (!current!!.matches(authorized)) {
+            val clearedActiveTheme = clearPluginAuthorization(prefs, plugin.packageName)
+            prefs.edit()
+                .putString(authorizedSignerKey(plugin.packageName), current.signingSha256)
+                .putLong(authorizedInstallKey(plugin.packageName), current.firstInstallTime)
+                .apply()
+            if (clearedActiveTheme) com.kairo.agent.widget.refreshKairoWidgets(context)
+        }
+        return prefs
+    }
+
+    private fun hasAuthorizationState(prefs: SharedPreferences, packageName: String): Boolean =
+        prefs.getString(KEY_ENABLED_THEME, null) == packageName ||
+            prefs.contains(enabledPluginKey(packageName)) ||
+            prefs.contains(authorizedSignerKey(packageName)) ||
+            prefs.contains(authorizedInstallKey(packageName)) ||
+            PluginScope.entries.any { prefs.contains(scopeKey(packageName, it)) }
+
+    private fun clearPluginAuthorization(prefs: SharedPreferences, packageName: String): Boolean {
+        val clearedActiveTheme = prefs.getString(KEY_ENABLED_THEME, null) == packageName
+        val editor = prefs.edit()
+            .remove(enabledPluginKey(packageName))
+            .remove(authorizedSignerKey(packageName))
+            .remove(authorizedInstallKey(packageName))
+        if (clearedActiveTheme) editor.remove(KEY_ENABLED_THEME)
+        PluginScope.entries.forEach { editor.remove(scopeKey(packageName, it)) }
+        editor.apply()
+        return clearedActiveTheme
     }
 
     /**

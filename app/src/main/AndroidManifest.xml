@@ -232,22 +232,22 @@
             android:label="Kairo Overlay"
             android:noHistory="true"
             android:taskAffinity="com.kairo.agent.overlay"
-            android:theme="@style/Theme.GemmA.Translucent" />
-
-        <activity
-            android:name=".AssistantOverlayActivity"
-            android:excludeFromRecents="true"
-            android:exported="true"
-            android:launchMode="singleInstance"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
-            android:taskAffinity="com.kairo.agent.overlay"
-            android:windowSoftInputMode="adjustNothing"
             android:theme="@style/Theme.GemmA.Translucent">
             <intent-filter>
                 <action android:name="android.intent.action.ASSIST" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".AssistantOverlayActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|uiMode"
+            android:taskAffinity="com.kairo.agent.overlay"
+            android:windowSoftInputMode="adjustNothing"
+            android:theme="@style/Theme.GemmA.Translucent" />
 
         <service
             android:name=".service.GemmAVoiceInteractionService"

@@ -602,7 +602,7 @@ fun SettingsScreen(
                             }
                         },
                         onTogglePluginScope = { plugin, scopeItem, granted ->
-                            PluginManager.setPluginScopeGranted(ctx, plugin.packageName, scopeItem, granted)
+                            PluginManager.setPluginScopeGranted(ctx, plugin, scopeItem, granted)
                             localPluginBump++
                         },
                         onOpenUrl = onOpenUrl
