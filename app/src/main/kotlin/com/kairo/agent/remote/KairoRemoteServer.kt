@@ -8,7 +8,6 @@ import com.kairo.agent.agent.AgentStreamEvent
 import com.kairo.agent.agent.AndroidAgentTools
 import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.MemoryStore
-import com.kairo.agent.data.isUsableRemoteControlCredential
 import com.kairo.agent.engine.GemmaAssistantEngine
 import com.kairo.agent.service.KairoAccessibilityService
 import kotlinx.coroutines.CoroutineScope
@@ -49,29 +48,24 @@ object KairoRemoteBridge {
 }
 
 /**
- * Lightweight embedded HTTPS/1.1 LAN server for controlling Kairo and the device
- * from any browser on the same Wi-Fi network.
+ * Lightweight embedded HTTPS LAN server for controlling Kairo and the device
+ * from a browser that has verified the handset certificate fingerprint.
  */
 class KairoRemoteServer(
     private val context: Context,
     private val port: Int = 8765
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val sessions = RemoteSessionManager()
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var running = false
-    private val sessionAuthenticator = RemoteSessionAuthenticator()
 
     fun start() {
         if (running) return
-        if (!isUsableRemoteControlCredential(AgentSettingsStore(context).load().remoteControlPin)) {
-            KairoRemoteBridge.isRunning = false
-            KairoRemoteBridge.activeUrl = null
-            return
-        }
         running = true
         scope.launch {
             runCatching {
-                val socket = RemoteTls.createServerSocket(port)
+                val socket = KairoRemoteTls.createServerSocket(port)
                 serverSocket = socket
                 KairoRemoteBridge.isRunning = true
                 KairoRemoteBridge.activeUrl = buildLocalUrl(port)
@@ -87,9 +81,9 @@ class KairoRemoteServer(
 
     fun stop() {
         running = false
-        sessionAuthenticator.clearSessions()
         KairoRemoteBridge.isRunning = false
         KairoRemoteBridge.activeUrl = null
+        sessions.clear()
         runCatching { serverSocket?.close() }
         serverSocket = null
     }
@@ -97,140 +91,78 @@ class KairoRemoteServer(
     private fun handleClient(client: Socket) {
         client.use { sock ->
             sock.soTimeout = 15000
-            if (sock is SSLSocket) sock.startHandshake()
+            val tlsSocket = sock as? SSLSocket ?: return
+            tlsSocket.startHandshake()
             val input = BufferedInputStream(sock.getInputStream())
             val headerBytes = ByteArrayOutputStream()
             var prev4 = 0
-            var headersComplete = false
             while (headerBytes.size() < 16384) {
                 val b = input.read()
                 if (b == -1) break
                 headerBytes.write(b)
                 prev4 = ((prev4 shl 8) or (b and 0xFF))
-                if (prev4 == 0x0D0A0D0A) {
-                    headersComplete = true
-                    break
-                }
-            }
-            if (!headersComplete) {
-                writeJson(sock, 431, JSONObject().put("error", "Request headers are incomplete or too large"))
-                return
+                if (prev4 == 0x0D0A0D0A) break
             }
             val headerText = headerBytes.toString(StandardCharsets.UTF_8.name())
             val lines = headerText.split("\r\n")
             val requestLine = lines.firstOrNull().orEmpty().split(" ")
-            if (requestLine.size < 3) {
-                writeJson(sock, 400, JSONObject().put("error", "Malformed request line"))
-                return
-            }
-            val method = requestLine[0].uppercase()
-            val rawPath = requestLine[1]
+            val method = requestLine.getOrNull(0)?.uppercase() ?: "GET"
+            val rawPath = requestLine.getOrNull(1) ?: "/"
             val path = rawPath.substringBefore('?')
 
-            var contentLength = 0L
-            var contentLengthSeen = false
+            var contentLength = 0
             var authorizationHeader = ""
-            var authorizationSeen = false
-            var malformedHeaders = false
             for (line in lines.drop(1)) {
                 val idx = line.indexOf(':')
                 if (idx > 0) {
                     val key = line.substring(0, idx).trim().lowercase()
                     val value = line.substring(idx + 1).trim()
-                    when (key) {
-                        "content-length" -> {
-                            val parsedLength = value.toLongOrNull()
-                            if (contentLengthSeen || parsedLength == null || parsedLength < 0L) {
-                                malformedHeaders = true
-                            } else {
-                                contentLength = parsedLength
-                                contentLengthSeen = true
-                            }
-                        }
-                        "transfer-encoding" -> if (value.isNotEmpty()) malformedHeaders = true
-                        "authorization" -> {
-                            if (authorizationSeen) malformedHeaders = true
-                            authorizationHeader = value
-                            authorizationSeen = true
-                        }
-                    }
+                    if (key == "content-length") contentLength = value.toIntOrNull() ?: 0
+                    if (key == "authorization") authorizationHeader = value
                 }
-            }
-            if (malformedHeaders) {
-                writeJson(sock, 400, JSONObject().put("error", "Unsupported or malformed request headers"))
-                return
             }
 
-            val bodyRead = readRemoteRequestBody(input, contentLength)
-            when (bodyRead.status) {
-                RemoteBodyReadStatus.COMPLETE -> Unit
-                RemoteBodyReadStatus.TOO_LARGE -> {
-                    writeJson(sock, 413, JSONObject().put("error", "Request body is too large"))
-                    return
+            val bodyBytes = if (contentLength in 1..262144) {
+                val buf = ByteArray(contentLength)
+                var readTotal = 0
+                while (readTotal < contentLength) {
+                    val r = input.read(buf, readTotal, contentLength - readTotal)
+                    if (r <= 0) break
+                    readTotal += r
                 }
-                RemoteBodyReadStatus.INVALID_LENGTH,
-                RemoteBodyReadStatus.INCOMPLETE -> {
-                    writeJson(sock, 400, JSONObject().put("error", "Request body is incomplete"))
-                    return
-                }
-            }
-            val bodyBytes = bodyRead.body
+                String(buf, 0, readTotal, StandardCharsets.UTF_8)
+            } else ""
 
             val settings = AgentSettingsStore(context).load()
-            val requiredCredential = settings.remoteControlPin
-            val clientAddress = sock.inetAddress.hostAddress ?: sock.inetAddress.toString()
+            val requiredPin = settings.remoteControlPin.trim()
 
-            if (method == "POST" && path == "/api/session") {
-                val credential = runCatching { JSONObject(bodyBytes).optString("credential") }.getOrDefault("")
-                val issue = sessionAuthenticator.issueSession(clientAddress, credential, requiredCredential)
-                when (issue.status) {
-                    RemoteSessionIssueStatus.ISSUED -> writeJson(
-                        sock,
-                        200,
-                        JSONObject()
-                            .put("token", issue.token)
-                            .put("expiresInSeconds", issue.expiresInSeconds)
-                    )
-                    RemoteSessionIssueStatus.INVALID_CREDENTIAL ->
-                        writeJson(sock, 401, JSONObject().put("error", "Invalid or missing credential"))
-                    RemoteSessionIssueStatus.RATE_LIMITED ->
-                        writeJson(sock, 429, JSONObject().put("error", "Too many authentication attempts"))
-                    RemoteSessionIssueStatus.CREDENTIAL_UNAVAILABLE ->
-                        writeJson(sock, 503, JSONObject().put("error", "Remote access credential is unavailable"))
-                }
+            if (path.startsWith("/api/") &&
+                path != "/api/session" &&
+                !sessions.isAuthorized(authorizationHeader, requiredPin)
+            ) {
+                writeJson(sock, 401, JSONObject().put("error", "Invalid or expired session"))
                 return
-            }
-
-            if (path.startsWith("/api/")) {
-                val requireFreshAuthorization = method == "POST" &&
-                    (path == "/api/chat" || path == "/api/action")
-                when (
-                    sessionAuthenticator.authorize(
-                        authorizationHeader,
-                        requiredCredential,
-                        requireFreshAuthorization
-                    )
-                ) {
-                    RemoteSessionAuthorization.AUTHORIZED -> Unit
-                    RemoteSessionAuthorization.INVALID,
-                    RemoteSessionAuthorization.EXPIRED -> {
-                        writeJson(sock, 401, JSONObject().put("error", "Invalid or missing credential"))
-                        return
-                    }
-                    RemoteSessionAuthorization.REAUTHENTICATION_REQUIRED -> {
-                        writeJson(sock, 403, JSONObject().put("error", "Fresh credential authorization is required"))
-                        return
-                    }
-                    RemoteSessionAuthorization.CREDENTIAL_UNAVAILABLE -> {
-                        writeJson(sock, 503, JSONObject().put("error", "Remote access credential is unavailable"))
-                        return
-                    }
-                }
             }
 
             when {
                 method == "GET" && path == "/" -> {
                     writeHtml(sock, 200, buildWebUiHtml())
+                }
+                method == "POST" && path == "/api/session" -> {
+                    val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
+                    val suppliedPin = req.optString("pin").trim()
+                    if (requiredPin.isNotEmpty() && !constantTimePinMatches(requiredPin, suppliedPin)) {
+                        writeJson(sock, 401, JSONObject().put("error", "Invalid or missing PIN"))
+                        return
+                    }
+                    val session = sessions.issue(requiredPin)
+                    writeJson(
+                        sock,
+                        200,
+                        JSONObject()
+                            .put("token", session.token)
+                            .put("expiresAt", session.expiresAtEpochMs)
+                    )
                 }
                 method == "GET" && path == "/api/status" -> {
                     val turns = KairoRemoteBridge.getTurnsSnapshot?.invoke() ?: KairoRemoteBridge.backgroundTurns.toList()
@@ -251,8 +183,7 @@ class KairoRemoteServer(
                         .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
                         .put("version", pkgVer)
                         .put("backend", settings.backendMode.name)
-                        .put("pinRequired", true)
-                        .put("credentialRequired", true)
+                        .put("pinRequired", requiredPin.isNotEmpty())
                         .put("generating", KairoRemoteBridge.isGenerating?.invoke() ?: false)
                         .put("accessibilityEnabled", KairoAccessibilityService.isEnabled())
                         .put("turns", turnsArr)
@@ -366,12 +297,7 @@ class KairoRemoteServer(
 
     private fun writeHtml(sock: Socket, status: Int, html: String) {
         val bytes = html.toByteArray(StandardCharsets.UTF_8)
-        val headers = "HTTP/1.1 $status OK\r\n" +
-            "Content-Type: text/html; charset=utf-8\r\n" +
-            "Content-Length: ${bytes.size}\r\n" +
-            "Cache-Control: no-store\r\n" +
-            "X-Content-Type-Options: nosniff\r\n" +
-            "Connection: close\r\n\r\n"
+        val headers = "HTTP/1.1 $status OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
         sock.getOutputStream().apply {
             write(headers.toByteArray(StandardCharsets.UTF_8))
             write(bytes)
@@ -381,24 +307,8 @@ class KairoRemoteServer(
 
     private fun writeJson(sock: Socket, status: Int, json: JSONObject) {
         val bytes = json.toString().toByteArray(StandardCharsets.UTF_8)
-        val statusText = when (status) {
-            200 -> "OK"
-            400 -> "Bad Request"
-            401 -> "Unauthorized"
-            403 -> "Forbidden"
-            404 -> "Not Found"
-            413 -> "Content Too Large"
-            429 -> "Too Many Requests"
-            431 -> "Request Header Fields Too Large"
-            503 -> "Service Unavailable"
-            else -> "Error"
-        }
-        val headers = "HTTP/1.1 $status $statusText\r\n" +
-            "Content-Type: application/json; charset=utf-8\r\n" +
-            "Content-Length: ${bytes.size}\r\n" +
-            "Cache-Control: no-store\r\n" +
-            "X-Content-Type-Options: nosniff\r\n" +
-            "Connection: close\r\n\r\n"
+        val statusText = if (status == 200) "OK" else if (status == 401) "Unauthorized" else "Error"
+        val headers = "HTTP/1.1 $status $statusText\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n"
         sock.getOutputStream().apply {
             write(headers.toByteArray(StandardCharsets.UTF_8))
             write(bytes)
@@ -437,9 +347,9 @@ class KairoRemoteServer(
   <button onclick="refreshStatus()">Refresh</button>
 </header>
 <div id="pinBar">
-  <span style="font-size:13px">Credential required:</span>
-  <input id="pinInput" type="password" autocomplete="current-password" placeholder="Enter credential" style="max-width:240px;padding:6px 10px"/>
-  <button class="primary" onclick="unlock()">Unlock</button>
+  <span style="font-size:13px">PIN required:</span>
+  <input id="pinInput" type="password" placeholder="Enter PIN" style="max-width:160px;padding:6px 10px"/>
+  <button class="primary" onclick="savePin()">Unlock</button>
 </div>
 <div class="actions">
   <button onclick="runAction('home')">Home</button>
@@ -457,60 +367,23 @@ class KairoRemoteServer(
   <button class="primary" onclick="sendPrompt()">Send</button>
 </footer>
 <script>
-let bearer = sessionStorage.getItem('kairo_session') || '';
-let credential = '';
-function hdrs(){
-  const headers = {'Content-Type':'application/json'};
-  if(bearer) headers.Authorization = 'Bearer ' + bearer;
-  return headers;
+let sessionToken = '';
+function hdrs(){ return {'Content-Type':'application/json','Authorization':'Bearer ' + sessionToken}; }
+async function createSession(pin){
+  const r = await fetch('/api/session', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({pin})});
+  if(r.status === 401){ document.getElementById('pinBar').style.display='flex'; document.getElementById('meta').textContent='Locked (Enter PIN)'; return false; }
+  if(!r.ok){ document.getElementById('meta').textContent='Secure session failed'; return false; }
+  const d = await r.json(); sessionToken = d.token || ''; return sessionToken.length > 0;
 }
-function showLocked(message){
-  document.getElementById('pinBar').style.display='flex';
-  document.getElementById('meta').textContent=message;
-}
-async function requestSession(useInput){
-  const supplied = useInput ? document.getElementById('pinInput').value : credential;
-  if(!supplied){ showLocked('Locked (Enter credential)'); return false; }
-  const r = await fetch('/api/session', {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({credential:supplied})
-  });
-  if(!r.ok){
-    bearer=''; sessionStorage.removeItem('kairo_session');
-    showLocked(r.status === 429 ? 'Locked (Try again later)' : 'Locked (Enter credential)');
-    return false;
-  }
-  const response = await r.json();
-  credential=supplied;
-  bearer=response.token;
-  sessionStorage.setItem('kairo_session', bearer);
-  document.getElementById('pinInput').value='';
-  document.getElementById('pinBar').style.display='none';
-  return true;
-}
-async function unlock(){ if(await requestSession(true)) refreshStatus(); }
-async function apiFetch(url, options, refreshFreshAuthorization){
-  options = options || {};
-  options.headers = hdrs();
-  let response = await fetch(url, options);
-  if((response.status === 401 || response.status === 403) && refreshFreshAuthorization && credential){
-    if(await requestSession(false)){
-      options.headers = hdrs();
-      response = await fetch(url, options);
-    }
-  }
-  if(response.status === 401){
-    bearer=''; sessionStorage.removeItem('kairo_session');
-  }
-  return response;
+async function savePin(){
+  const input = document.getElementById('pinInput');
+  const unlocked = await createSession(input.value); input.value = '';
+  if(unlocked) refreshStatus();
 }
 async function refreshStatus(){
-  const r = await apiFetch('/api/status');
-  if(r.status === 401 || r.status === 403 || r.status === 503){
-    showLocked('Locked (Enter credential)');
-    return;
-  }
+  if(!sessionToken){ if(await createSession('')) return refreshStatus(); return; }
+  const r = await fetch('/api/status', {headers: hdrs()});
+  if(r.status === 401){ sessionToken=''; document.getElementById('pinBar').style.display='flex'; document.getElementById('meta').textContent='Session expired (Enter PIN)'; return; }
   document.getElementById('pinBar').style.display='none';
   const d = await r.json();
   document.getElementById('meta').textContent = d.device + ' • v' + d.version + ' • ' + d.backend + (d.accessibilityEnabled ? ' • UI Automation ON' : '');
@@ -530,14 +403,13 @@ async function sendPrompt(){
   const inp = document.getElementById('prompt');
   const p = inp.value.trim(); if(!p) return;
   inp.value = '';
-  const r = await apiFetch('/api/chat', {method:'POST', body:JSON.stringify({prompt:p})}, true);
-  if(!r.ok){ showLocked('Locked (Enter credential)'); return; }
+  await fetch('/api/chat', {method:'POST', headers: hdrs(), body: JSON.stringify({prompt: p})});
   setTimeout(refreshStatus, 400);
 }
 async function runAction(action){
-  const r = await apiFetch('/api/action', {method:'POST', body:JSON.stringify({action})}, true);
+  const r = await fetch('/api/action', {method:'POST', headers: hdrs(), body: JSON.stringify({action})});
   const d = await r.json();
-  if(d.message || d.error) alert(d.message || d.error);
+  if(d.message) alert(d.message);
   refreshStatus();
 }
 refreshStatus();
@@ -550,8 +422,12 @@ setInterval(refreshStatus, 2500);
     companion object {
         fun buildLocalUrl(port: Int): String {
             val ip = getLocalIpAddress() ?: "127.0.0.1"
-            return "https://$ip:$port"
+            return buildSecureLocalUrl(ip, port)
         }
+
+        fun certificateFingerprint(): String? = runCatching {
+            KairoRemoteTls.certificateFingerprint()
+        }.getOrNull()
 
         fun getLocalIpAddress(): String? = runCatching {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
@@ -561,5 +437,4 @@ setInterval(refreshStatus, 2500);
                 ?.hostAddress
         }.getOrNull()
     }
-
 }

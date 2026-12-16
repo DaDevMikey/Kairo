@@ -38,7 +38,7 @@ Defined in [gradle/libs.versions.toml](../gradle/libs.versions.toml) and [app/bu
   - Health Connect Client (`1.1.0-rc01`)
   - Samsung SESL9 libraries (`sesl.*` via GitHub Packages `tribalfs/*`) + `io.github.oneuiproject:icons:1.1.0`
 - **AAB Language Splits**: `bundle.language.enableSplit = false` ensures in-app language selection via `LocaleHelper` never hits missing resource splits in Play App Bundles.
-- **Backup Privacy**: `backup_rules.xml` and `data_extraction_rules.xml` exclude local chats (`recent_chats.json`), long-term facts (`gemma_memory.json`), ephemeral memory, custom macros (`custom_macros.json`), and settings prefs (`kairo_settings.xml`).
+- **Backup Privacy**: `backup_rules.xml` and `data_extraction_rules.xml` exclude local chats (`recent_chats.json`), the database domain containing long-term facts (`kairo_vector_memory.db`), the legacy memory migration file (`gemma_memory.json`), ephemeral memory, custom macros (`custom_macros.json`), and settings prefs (`kairo_settings.xml`).
 
 ---
 

@@ -69,13 +69,11 @@ import com.kairo.agent.agent.PluginSettingItem
 import com.kairo.agent.agent.PluginToolBridge
 import com.kairo.agent.agent.isLoopbackServerUrl
 import com.kairo.agent.data.AgentSettings
-import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginCategory
 import com.kairo.agent.data.PluginManager
 import com.kairo.agent.data.PluginScope
-import com.kairo.agent.data.isUsableRemoteControlCredential
 import com.kairo.agent.remote.KairoRemoteServer
 import com.kairo.agent.remote.KairoRemoteService
 import com.kairo.agent.service.KairoAccessibilityService
@@ -98,7 +96,9 @@ import com.kairo.agent.update.PluginUpdateInfo
 import com.kairo.agent.update.UpdateCheckResult
 import com.kairo.agent.update.UpdateChecker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun EngineSettingsSubmenu(
@@ -829,7 +829,15 @@ internal fun RemoteAutomationSubmenu(
     val successColor = Color(0xFF81C995)
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
     val urlCopiedMsg = stringResource(R.string.url_copied_toast)
-    val credentialCopiedMsg = stringResource(R.string.remote_credential_copied)
+    var tlsFingerprint by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(settings.remoteControlEnabled) {
+        tlsFingerprint = if (settings.remoteControlEnabled) {
+            withContext(Dispatchers.IO) { KairoRemoteServer.certificateFingerprint() }
+        } else {
+            null
+        }
+    }
 
     Surface(
         color = palette.surface,
@@ -850,16 +858,8 @@ internal fun RemoteAutomationSubmenu(
                 subtitle = stringResource(R.string.remote_web_sub),
                 checked = settings.remoteControlEnabled,
                 onCheckedChange = { enabled ->
-                    val updatedSettings = if (enabled) {
-                        val securedSettings = AgentSettingsStore(ctx).ensureRemoteControlCredential()
-                        securedSettings.copy(
-                            remoteControlEnabled = isUsableRemoteControlCredential(securedSettings.remoteControlPin)
-                        )
-                    } else {
-                        settings.copy(remoteControlEnabled = false)
-                    }
-                    onUpdateSettings(updatedSettings)
-                    KairoRemoteService.syncWithSettings(ctx, updatedSettings.remoteControlEnabled)
+                    onUpdateSettings(settings.copy(remoteControlEnabled = enabled))
+                    KairoRemoteService.syncWithSettings(ctx, enabled)
                 },
                 inCard = false
             )
@@ -884,33 +884,30 @@ internal fun RemoteAutomationSubmenu(
                 }
                 OutlinedTextField(
                     value = settings.remoteControlPin,
-                    onValueChange = {},
+                    onValueChange = { pin ->
+                        onUpdateSettings(settings.copy(remoteControlPin = pin.take(12)))
+                    },
                     label = { Text(stringResource(R.string.remote_pin_label)) },
                     placeholder = { Text(stringResource(R.string.remote_pin_placeholder)) },
-                    readOnly = true,
-                    trailingIcon = {
-                        TextButton(onClick = {
-                            copyTextToClipboard(
-                                ctx,
-                                "Kairo Remote Credential",
-                                settings.remoteControlPin,
-                                credentialCopiedMsg,
-                                sensitive = true
-                            )
-                        }) {
-                            Text(stringResource(R.string.btn_copy))
-                        }
-                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
-                TextButton(
-                    onClick = {
-                        onUpdateSettings(AgentSettingsStore(ctx).regenerateRemoteControlCredential())
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(stringResource(R.string.remote_credential_regenerate))
+                tlsFingerprint?.let { fingerprint ->
+                    Text(
+                        text = stringResource(R.string.remote_tls_fingerprint_label),
+                        color = onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        text = fingerprint,
+                        color = onSurface,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = stringResource(R.string.remote_tls_verify_help),
+                        color = onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         }
@@ -1186,7 +1183,7 @@ internal fun PluginsSettingsSubmenu(
                                                 )
                                                 plugin.requestedScopes.forEach { scopeItem ->
                                                     val granted = remember(plugin.packageName, scopeItem, pluginRevision) {
-                                                        PluginManager.isPluginScopeGranted(ctx, plugin.packageName, scopeItem)
+                                                        PluginManager.isPluginScopeGranted(ctx, plugin, scopeItem)
                                                     }
                                                     Row(
                                                         modifier = Modifier

@@ -9,6 +9,7 @@ import android.service.voice.VoiceInteractionSession
 import android.service.voice.VoiceInteractionSessionService
 import com.kairo.agent.AssistantOverlayActivity
 import com.kairo.agent.agent.ScreenContextHolder
+import java.util.UUID
 
 /**
  * Captures on-screen text and screenshot when Kairo is invoked as the system assistant,
@@ -16,31 +17,68 @@ import com.kairo.agent.agent.ScreenContextHolder
  */
 class GemmAVoiceInteractionSessionService : VoiceInteractionSessionService() {
     override fun onNewSession(args: Bundle?): VoiceInteractionSession {
+        val sessionId = UUID.randomUUID().toString()
+        ScreenContextHolder.beginSession(sessionId)
+
         return object : VoiceInteractionSession(this) {
+            private var capturedScreenshot: Bitmap? = null
+            private var extractedScreenText: String? = null
+            private var assistHandled = false
+            private var screenshotHandled = false
+            private var pendingShowFlags: Int? = null
+            private var overlayLaunched = false
 
             override fun onHandleAssist(state: AssistState) {
                 super.onHandleAssist(state)
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
-                val structure = state.assistStructure ?: return
-                val extracted = extractTextFromStructure(structure)
-                if (extracted.isNotBlank()) {
-                    ScreenContextHolder.extractedScreenText = extracted
+                extractedScreenText = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    state.assistStructure
+                        ?.let { extractTextFromStructure(it) }
+                        ?.takeIf { it.isNotBlank() }
+                } else {
+                    null
                 }
+                assistHandled = true
+                launchOverlayWhenCaptureComplete()
             }
 
             override fun onHandleScreenshot(screenshot: Bitmap?) {
                 super.onHandleScreenshot(screenshot)
-                if (screenshot != null) {
-                    ScreenContextHolder.capturedScreenshot =
-                        ScreenContextHolder.scaleDownIfNeeded(screenshot)
-                }
+                capturedScreenshot = screenshot?.let { ScreenContextHolder.scaleDownIfNeeded(it) }
+                screenshotHandled = true
+                launchOverlayWhenCaptureComplete()
             }
 
             override fun onShow(args: Bundle?, showFlags: Int) {
                 super.onShow(args, showFlags)
+                pendingShowFlags = showFlags
+                launchOverlayWhenCaptureComplete()
+            }
+
+            private fun launchOverlayWhenCaptureComplete() {
+                val showFlags = pendingShowFlags ?: return
+                if (overlayLaunched) return
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+                    (showFlags and VoiceInteractionSession.SHOW_WITH_ASSIST) != 0 &&
+                    !assistHandled
+                ) return
+                if ((showFlags and VoiceInteractionSession.SHOW_WITH_SCREENSHOT) != 0 &&
+                    !screenshotHandled
+                ) return
+
+                overlayLaunched = true
+                val completed = ScreenContextHolder.completeSession(
+                    sessionId = sessionId,
+                    screenshot = capturedScreenshot,
+                    screenText = extractedScreenText
+                )
+                if (!completed) {
+                    hide()
+                    return
+                }
+
                 val intent = Intent(context, AssistantOverlayActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    putExtra(AssistantOverlayActivity.EXTRA_FROM_ASSIST_SESSION, true)
+                    putExtra(AssistantOverlayActivity.EXTRA_ASSIST_SESSION_ID, sessionId)
                 }
                 context.startActivity(intent)
                 hide()
