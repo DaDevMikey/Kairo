@@ -14,7 +14,7 @@
 ---
 
 ## 2. Local Storage & Cloud Backup Exclusion
-- **Private App Storage:** Conversation history (`recent_chats.json`), saved user memories (`gemma_memory.json`), ephemeral 7-day screen/clipboard snippets (`kairo_ephemeral_memory.xml`), and settings (`kairo_settings.xml`) stay strictly inside private app storage (`filesDir` / `shared_prefs`).
+- **Private App Storage:** Conversation history (`recent_chats.json`), saved user memories (`kairo_vector_memory.db`), the legacy memory migration file (`gemma_memory.json`), ephemeral 7-day screen/clipboard snippets (`kairo_ephemeral_memory.xml`), and settings (`kairo_settings.xml`) stay strictly inside private app storage (`filesDir` / `databases` / `shared_prefs`).
 - **Backup Excluded:** Android `backup_rules.xml` and `data_extraction_rules.xml` explicitly exclude chats, memories, API keys, and app settings from cloud auto-backup and device-to-device restore. You can clear chats or memories at any time inside Kairo.
 
 ---
