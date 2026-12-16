@@ -29,7 +29,7 @@ sealed interface AgentStreamEvent {
  * Runs a multi-turn, two-step on-device agent loop with:
  * - Conversation history retention
  * - Persona switching
- * - Automatic <memory> extraction
+ * - User-confirmed long-term memory writes
  * - Live tok/s, TTFT, and RAM stats
  */
 class AgentRunner(
@@ -103,19 +103,16 @@ class AgentRunner(
         }
 
         val rawOutput = firstTurnRaw.toString()
-        val autoSavedMemories = if (incognito) emptyList() else tools.extractAndSaveMemories(rawOutput)
 
         if (!tools.hasToolCall(rawOutput)) {
             val clean = tools.stripToolCallMarkup(rawOutput)
                 .ifBlank {
-                    if (autoSavedMemories.isNotEmpty()) "Got it — I've remembered that (${autoSavedMemories.first()})."
-                    else "I didn't receive a response from the model for that prompt. Try rephrasing or tapping Regenerate."
+                    "I didn't receive a response from the model for that prompt. Try rephrasing or tapping Regenerate."
                 }
-            val memSummary = if (autoSavedMemories.isNotEmpty()) "Remembered: ${autoSavedMemories.first()}" else null
             emit(
                 AgentStreamEvent.Finished(
                     finalText = clean,
-                    actionSummary = memSummary,
+                    actionSummary = null,
                     actionSuccess = true,
                     stats = computeStats(startMs, firstTokenMs, chunkCount)
                 )
@@ -129,6 +126,7 @@ class AgentRunner(
             return when {
                 confirmToolAction != null -> confirmToolAction(toolName, friendly, kind)
                 confirmDangerousTool != null -> confirmDangerousTool(toolName, friendly)
+                toolName == "save_memory" -> false
                 else -> true
             }
         }
@@ -150,7 +148,9 @@ class AgentRunner(
         var actionResult = tools.executeFromModelOutput(
             rawOutput = rawOutput,
             attachedImage = image,
-            rootPowerMode = settings.rootPowerMode
+            rootPowerMode = settings.rootPowerMode,
+            incognito = incognito,
+            userConfirmedMemoryWrite = detectedTool == "save_memory"
         )
 
         // Self-healing retry loop: if a tool call fails, feed the error back once so Kairo can course-correct
@@ -176,7 +176,9 @@ class AgentRunner(
                     actionResult = tools.executeFromModelOutput(
                         rawOutput = retryStr,
                         attachedImage = image,
-                        rootPowerMode = settings.rootPowerMode
+                        rootPowerMode = settings.rootPowerMode,
+                        incognito = incognito,
+                        userConfirmedMemoryWrite = retryTool == "save_memory"
                     )
                 }
             }

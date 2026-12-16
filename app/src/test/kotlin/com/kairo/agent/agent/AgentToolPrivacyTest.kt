@@ -25,6 +25,26 @@ class AgentToolPrivacyTest {
     }
 
     @Test
+    fun `memory writes require confirmation and incognito blocks all memory tools`() {
+        assertEquals(ToolConfirmationKind.DEVICE_ACTION, classifyToolConfirmation("save_memory"))
+        assertEquals(
+            "Saving memory requires explicit user confirmation.",
+            memoryToolBlockReason("save_memory", incognito = false, userConfirmedMemoryWrite = false)
+        )
+        assertEquals(
+            "Long-term memory is unavailable in incognito mode.",
+            memoryToolBlockReason("save_memory", incognito = true, userConfirmedMemoryWrite = true)
+        )
+        assertEquals(
+            "Long-term memory is unavailable in incognito mode.",
+            memoryToolBlockReason("read_memories", incognito = true, userConfirmedMemoryWrite = false)
+        )
+        assertNull(memoryToolBlockReason("save_memory", incognito = false, userConfirmedMemoryWrite = true))
+        assertNull(memoryToolBlockReason("read_memories", incognito = false, userConfirmedMemoryWrite = false))
+        assertNull(memoryToolBlockReason("forget_memory", incognito = false, userConfirmedMemoryWrite = false))
+    }
+
+    @Test
     fun `remote MCP requires internet confirmation while loopback stays local`() {
         val localServer = "http://127.0.0.1:3000/mcp"
         val localhostServer = "http://localhost:8080/mcp"

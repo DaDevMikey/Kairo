@@ -169,7 +169,7 @@
     <string name="btn_download_apk">APK herunterladen</string>
     <string name="memory_sheet_title">Kairo Speicher</string>
     <string name="memory_clear_all">Alle löschen</string>
-    <string name="memory_body">Kairo speichert wichtige Fakten automatisch mit &lt;memory&gt;-Tags und fügt sie in alle Chats ein.</string>
+    <string name="memory_body">Kairo speichert von dir bestätigte Fakten und personalisiert damit zukünftige Chats.</string>
     <string name="memory_add_placeholder">Erinnerung hinzufügen…</string>
     <string name="memory_save">Speichern</string>
     <string name="no_memories_yet">Noch keine Erinnerungen gespeichert.</string>

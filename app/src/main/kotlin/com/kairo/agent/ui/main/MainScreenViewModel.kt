@@ -371,8 +371,9 @@ class MainScreenViewModel(
     }
 
     fun addMemory(fact: String) {
+        if (_state.value.incognitoMode) return
         viewModelScope.launch {
-            if (memoryStore?.addMemory(fact) == true) {
+            if (memoryStore?.addUserConfirmedFact(fact) == true) {
                 refreshMemories()
             }
         }
