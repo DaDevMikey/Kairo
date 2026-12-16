@@ -2,6 +2,7 @@ package com.kairo.agent.agent
 
 import android.content.Context
 import android.os.Build
+import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginScope
 import com.kairo.agent.data.PluginToolSpec
@@ -20,9 +21,87 @@ import org.junit.Test
 class AgentToolPrivacyTest {
 
     @Test
+    fun `unattended tool policy fails closed while preserving explicit read only access`() {
+        val proactiveReadOnlyTools = setOf("get_device_status", "get_notifications")
+
+        assertFalse(isUnattendedToolAllowed("get_device_status", null, emptySet()))
+        assertTrue(isUnattendedToolAllowed("get_device_status", null, proactiveReadOnlyTools))
+        assertTrue(isUnattendedToolAllowed("get_notifications", null, proactiveReadOnlyTools))
+        assertFalse(isUnattendedToolAllowed("ui_tap", null, proactiveReadOnlyTools))
+        assertFalse(
+            isUnattendedToolAllowed(
+                "run_shell_command",
+                ToolConfirmationKind.DEVICE_ACTION,
+                proactiveReadOnlyTools + "run_shell_command"
+            )
+        )
+        assertFalse(
+            isUnattendedToolAllowed(
+                "plugin_tool",
+                ToolConfirmationKind.DEVICE_ACTION,
+                proactiveReadOnlyTools + "plugin_tool"
+            )
+        )
+    }
+
+    @Test
     fun `internet tools require explicit internet confirmation`() {
         assertEquals(ToolConfirmationKind.INTERNET_CONNECTION, classifyToolConfirmation("web_search"))
         assertEquals(ToolConfirmationKind.INTERNET_CONNECTION, classifyToolConfirmation("get_weather"))
+    }
+
+    @Test
+    fun `protected reads require non suppressible sensitive data confirmation`() {
+        val protectedReads = listOf(
+            "get_current_location",
+            "get_health_summary",
+            "get_notifications",
+            "find_contact",
+            "read_memories",
+            "search_ephemeral_memory",
+            "ui_read_screen"
+        )
+
+        protectedReads.forEach { tool ->
+            assertEquals(ToolConfirmationKind.SENSITIVE_DATA, classifyToolConfirmation(tool))
+        }
+        assertNull(toolConfirmationWarningKey(ToolConfirmationKind.SENSITIVE_DATA))
+    }
+
+    @Test
+    fun `cloud sensitive reads fail closed without confirmation handler`() {
+        assertFalse(
+            canProceedWithoutToolConfirmation(
+                ToolConfirmationKind.SENSITIVE_DATA,
+                EngineBackendMode.CLOUD_AI
+            )
+        )
+        assertTrue(
+            canProceedWithoutToolConfirmation(
+                ToolConfirmationKind.SENSITIVE_DATA,
+                EngineBackendMode.AICORE
+            )
+        )
+        assertTrue(
+            canProceedWithoutToolConfirmation(
+                ToolConfirmationKind.DEVICE_ACTION,
+                EngineBackendMode.CLOUD_AI
+            )
+        )
+    }
+
+    @Test
+    fun `cloud sensitive confirmation identifies tool endpoint and purpose`() {
+        val detail = buildCloudSensitiveDataConfirmationDetail(
+            toolName = "find_contact",
+            actionDescription = "Read matching contacts for \"Alice\"",
+            endpointUrl = "https://cloud.example/v1/chat/completions",
+            userPurpose = "Find Alice's phone number"
+        )
+
+        assertTrue(detail.contains("find_contact"))
+        assertTrue(detail.contains("https://cloud.example/v1/chat/completions"))
+        assertTrue(detail.contains("Find Alice's phone number"))
     }
 
     @Test

@@ -18,7 +18,8 @@ import java.net.URI
 enum class ToolConfirmationKind {
     DEVICE_ACTION,
     INTERNET_CONNECTION,
-    EXTERNAL_APP
+    EXTERNAL_APP,
+    SENSITIVE_DATA
 }
 
 enum class AgentPersona(val label: String, val instruction: String) {
@@ -354,6 +355,19 @@ class AndroidAgentTools(
                 val cmd = args?.optString("command").orEmpty()
                 "Run device shell command: \"$cmd\""
             }
+            "get_current_location" -> "Read your precise location and address"
+            "get_health_summary" -> "Read your Health Connect summary"
+            "get_notifications" -> "Read your recent notifications"
+            "find_contact" -> {
+                val name = args?.optString("name").orEmpty().ifBlank { "the requested name" }
+                "Read matching contacts for \"$name\""
+            }
+            "read_memories" -> "Read your saved personal memories"
+            "search_ephemeral_memory" -> {
+                val query = args?.optString("query").orEmpty().ifBlank { "the requested topic" }
+                "Search your clipboard and screen history for \"$query\""
+            }
+            "ui_read_screen" -> "Read text and controls on your active screen"
             "web_search" -> {
                 val q = args?.optString("query").orEmpty().ifBlank { "your query" }
                 "Connect online (Bing / DuckDuckGo / Wikipedia) to search for \"$q\" inside Kairo."
@@ -399,6 +413,8 @@ class AndroidAgentTools(
                             "Leave Kairo via ${plugin.name} (`${spec.name}`)$argsPreview."
                         ToolConfirmationKind.DEVICE_ACTION ->
                             "Run device action `${spec.name}` via ${plugin.name}$argsPreview."
+                        ToolConfirmationKind.SENSITIVE_DATA ->
+                            "Read sensitive device data via ${plugin.name} (`${spec.name}`)$argsPreview."
                     }
                 } else {
                     "Perform action: ${toolName.replace('_', ' ')}"
@@ -681,6 +697,10 @@ internal fun isLoopbackServerUrl(rawUrl: String): Boolean {
 
 internal fun classifyToolConfirmation(toolName: String, serverUrl: String? = null): ToolConfirmationKind? =
     when (toolName) {
+        "get_current_location", "get_health_summary", "get_notifications",
+        "find_contact", "read_memories", "search_ephemeral_memory",
+        "ui_read_screen" -> ToolConfirmationKind.SENSITIVE_DATA
+
         "call_person", "dial_phone", "text_person", "send_sms",
         "send_whatsapp", "send_email", "run_shell_command",
         "set_ringer_mode", "forget_memory" -> ToolConfirmationKind.DEVICE_ACTION

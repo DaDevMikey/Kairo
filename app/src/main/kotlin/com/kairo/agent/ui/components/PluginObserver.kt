@@ -36,6 +36,14 @@ fun rememberPluginRevision(): Int {
         }
         val packageReceiver = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
+                val isFullIdentityTransition =
+                    (intent.action == Intent.ACTION_PACKAGE_ADDED || intent.action == Intent.ACTION_PACKAGE_REMOVED) &&
+                        !intent.getBooleanExtra(Intent.EXTRA_REPLACING, false)
+                if (isFullIdentityTransition) {
+                    intent.data?.schemeSpecificPart?.let { packageName ->
+                        PluginManager.clearPluginAuthorization(context, packageName)
+                    }
+                }
                 revision++
             }
         }
