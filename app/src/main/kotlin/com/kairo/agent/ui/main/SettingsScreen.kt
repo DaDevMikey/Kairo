@@ -587,7 +587,9 @@ fun SettingsScreen(
                                             scope.launch {
                                                 val res = UpdateChecker(ctx).downloadAndInstallApk(
                                                     apkUrl = apkUrl,
-                                                    fileName = "${plugin.packageName}-${updateInfo.latestVersion}.apk"
+                                                    fileName = "${plugin.packageName}-${updateInfo.latestVersion}.apk",
+                                                    expectedPackageName = plugin.packageName,
+                                                    expectedVersionName = updateInfo.latestVersion
                                                 )
                                                 downloadingPluginPkg = null
                                                 if (res.isFailure) {

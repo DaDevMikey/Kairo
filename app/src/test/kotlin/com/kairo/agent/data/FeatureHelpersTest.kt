@@ -2,6 +2,8 @@ package com.kairo.agent.data
 
 import com.kairo.agent.ui.components.isCompactCoverDimensions
 import com.kairo.agent.ui.main.ConversationTurn
+import com.kairo.agent.update.ApkUpdateIdentity
+import com.kairo.agent.update.ApkUpdateValidationFailure
 import com.kairo.agent.update.UpdateChecker
 import com.kairo.agent.update.buildOfficialPluginUpdateInfo
 import com.kairo.agent.update.isNewerSemver
@@ -9,6 +11,7 @@ import com.kairo.agent.update.isOfficialKairoUpdateUrl
 import com.kairo.agent.update.isOfficialPluginPackage
 import com.kairo.agent.update.resolvePluginUpdateEndpoint
 import com.kairo.agent.update.shouldRunBackgroundPluginCheck
+import com.kairo.agent.update.validateApkUpdateIdentity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -213,5 +216,110 @@ class FeatureHelpersTest {
         assertEquals("1.1.0", playUpdate?.latestVersion)
         assertEquals(null, playUpdate?.apkUrl)
         assertEquals("https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.1", playUpdate?.releaseUrl)
+    }
+
+    @Test
+    fun `APK update identity rejects unrelated packages signers and versions`() {
+        val installed = ApkUpdateIdentity(
+            packageName = "com.example.plugin",
+            versionName = "1.0.0",
+            versionCode = 10L,
+            currentSigners = setOf("ORIGINAL"),
+            signingHistory = setOf("ORIGINAL"),
+            hasMultipleSigners = false
+        )
+        val validArchive = installed.copy(versionName = "2.0.0", versionCode = 20L)
+
+        assertEquals(
+            ApkUpdateValidationFailure.ARCHIVE_PACKAGE_MISMATCH,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "2.0.0",
+                installed = installed,
+                archive = validArchive.copy(packageName = "com.attacker.unrelated")
+            )
+        )
+        assertEquals(
+            ApkUpdateValidationFailure.SIGNER_MISMATCH,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "2.0.0",
+                installed = installed,
+                archive = validArchive.copy(
+                    currentSigners = setOf("ATTACKER"),
+                    signingHistory = setOf("ATTACKER")
+                )
+            )
+        )
+        assertEquals(
+            ApkUpdateValidationFailure.VERSION_NAME_MISMATCH,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "2.0.0",
+                installed = installed,
+                archive = validArchive.copy(versionName = "9.9.9")
+            )
+        )
+        assertEquals(
+            ApkUpdateValidationFailure.VERSION_CODE_NOT_NEWER,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "2.0.0",
+                installed = installed,
+                archive = validArchive.copy(versionCode = installed.versionCode)
+            )
+        )
+        assertEquals(
+            ApkUpdateValidationFailure.SIGNER_MISMATCH,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "2.0.0",
+                installed = installed.copy(
+                    currentSigners = setOf("SIGNER_A", "SIGNER_B"),
+                    signingHistory = setOf("SIGNER_A", "SIGNER_B"),
+                    hasMultipleSigners = true
+                ),
+                archive = validArchive.copy(
+                    currentSigners = setOf("SIGNER_A"),
+                    signingHistory = setOf("SIGNER_A")
+                )
+            )
+        )
+    }
+
+    @Test
+    fun `APK update identity accepts matching signer and forward rotation`() {
+        val installed = ApkUpdateIdentity(
+            packageName = "com.example.plugin",
+            versionName = "1.0.0",
+            versionCode = 10L,
+            currentSigners = setOf("ORIGINAL"),
+            signingHistory = setOf("ORIGINAL"),
+            hasMultipleSigners = false
+        )
+
+        assertEquals(
+            null,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "v2.0.0",
+                installed = installed,
+                archive = installed.copy(versionName = "2.0.0", versionCode = 20L)
+            )
+        )
+        assertEquals(
+            null,
+            validateApkUpdateIdentity(
+                expectedPackageName = installed.packageName,
+                expectedVersionName = "2.0.0",
+                installed = installed,
+                archive = installed.copy(
+                    versionName = "2.0.0",
+                    versionCode = 20L,
+                    currentSigners = setOf("ROTATED"),
+                    signingHistory = setOf("ORIGINAL", "ROTATED")
+                )
+            )
+        )
     }
 }

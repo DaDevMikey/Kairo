@@ -373,7 +373,11 @@ fun UpdateScreen(
                             runCatching { context.startActivity(permIntent) }
                             return
                         }
-                        checker.launchApkInstaller(file).onFailure { err ->
+                        checker.launchApkInstaller(
+                            targetFile = file,
+                            expectedPackageName = context.packageName,
+                            expectedVersionName = upd.latestVersion
+                        ).onFailure { err ->
                             downloadError = err.localizedMessage ?: failedInstallerMsg
                             downloadStage = UpdateDownloadStage.ERROR
                         }
