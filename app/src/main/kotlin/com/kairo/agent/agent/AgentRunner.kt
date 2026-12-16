@@ -2,6 +2,7 @@ package com.kairo.agent.agent
 
 import android.graphics.Bitmap
 import com.kairo.agent.data.AgentSettings
+import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.engine.GemmaAssistantEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -29,7 +30,7 @@ sealed interface AgentStreamEvent {
  * Runs a multi-turn, two-step on-device agent loop with:
  * - Conversation history retention
  * - Persona switching
- * - User-confirmed long-term memory writes
+ * - Automatic <memory> extraction
  * - Live tok/s, TTFT, and RAM stats
  */
 class AgentRunner(
@@ -46,11 +47,14 @@ class AgentRunner(
         settings: AgentSettings = AgentSettings(),
         incognito: Boolean = false,
         confirmDangerousTool: (suspend (toolName: String, detail: String) -> Boolean)? = null,
-        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null
+        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null,
+        unattendedToolAllowlist: Set<String> = emptySet()
     ): Flow<AgentStreamEvent> = flow {
         val startMs = System.currentTimeMillis()
         var firstTokenMs = 0L
         var chunkCount = 0
+        val pluginPromptPolicy = tools.createPluginPromptPolicy(userPrompt)
+        val modelImage = image.takeUnless { pluginPromptPolicy.isolatesPrivateContext }
 
         val route = classifyIntent(userPrompt, !screenText.isNullOrBlank())
         val baseRoutedPrompt = when (route) {
@@ -83,13 +87,14 @@ class AgentRunner(
             persona = persona,
             rootPowerMode = settings.rootPowerMode,
             preferredLanguage = settings.preferredLanguage,
-            incognito = incognito
+            incognito = incognito,
+            pluginPromptPolicy = pluginPromptPolicy
         )
         val firstTurnRaw = StringBuilder()
 
         engine.streamResponse(
             userQuery = initialPrompt,
-            image = image,
+            image = modelImage,
             thinkHarder = thinkHarder,
             settings = settings
         ).collect { chunk ->
@@ -103,16 +108,23 @@ class AgentRunner(
         }
 
         val rawOutput = firstTurnRaw.toString()
+        val autoSavedMemories = if (incognito || pluginPromptPolicy.isolatesPrivateContext) {
+            emptyList()
+        } else {
+            tools.extractAndSaveMemories(rawOutput)
+        }
 
         if (!tools.hasToolCall(rawOutput)) {
             val clean = tools.stripToolCallMarkup(rawOutput)
                 .ifBlank {
-                    "I didn't receive a response from the model for that prompt. Try rephrasing or tapping Regenerate."
+                    if (autoSavedMemories.isNotEmpty()) "Got it — I've remembered that (${autoSavedMemories.first()})."
+                    else "I didn't receive a response from the model for that prompt. Try rephrasing or tapping Regenerate."
                 }
+            val memSummary = if (autoSavedMemories.isNotEmpty()) "Remembered: ${autoSavedMemories.first()}" else null
             emit(
                 AgentStreamEvent.Finished(
                     finalText = clean,
-                    actionSummary = null,
+                    actionSummary = memSummary,
                     actionSuccess = true,
                     stats = computeStats(startMs, firstTokenMs, chunkCount)
                 )
@@ -121,13 +133,26 @@ class AgentRunner(
         }
 
         suspend fun confirmIfNeeded(toolName: String, rawCallOutput: String): Boolean {
-            val kind = tools.classifyConfirmation(toolName, rawCallOutput) ?: return true
+            val kind = tools.classifyConfirmation(toolName, rawCallOutput)
+            if (confirmToolAction == null && confirmDangerousTool == null) {
+                return isUnattendedToolAllowed(toolName, kind, unattendedToolAllowlist)
+            }
+            if (kind == null) return true
             val friendly = tools.formatFriendlyToolDescription(toolName, rawCallOutput)
+            val detail = if (kind == ToolConfirmationKind.SENSITIVE_DATA && settings.backendMode == EngineBackendMode.CLOUD_AI) {
+                buildCloudSensitiveDataConfirmationDetail(
+                    toolName = toolName,
+                    actionDescription = friendly,
+                    endpointUrl = settings.cloudEndpointUrl,
+                    userPurpose = userPrompt
+                )
+            } else {
+                friendly
+            }
             return when {
-                confirmToolAction != null -> confirmToolAction(toolName, friendly, kind)
-                confirmDangerousTool != null -> confirmDangerousTool(toolName, friendly)
-                toolName == "save_memory" -> false
-                else -> true
+                confirmToolAction != null -> confirmToolAction(toolName, detail, kind)
+                confirmDangerousTool != null -> confirmDangerousTool(toolName, detail)
+                else -> false
             }
         }
 
@@ -147,10 +172,9 @@ class AgentRunner(
 
         var actionResult = tools.executeFromModelOutput(
             rawOutput = rawOutput,
-            attachedImage = image,
+            attachedImage = modelImage,
             rootPowerMode = settings.rootPowerMode,
-            incognito = incognito,
-            userConfirmedMemoryWrite = detectedTool == "save_memory"
+            pluginPromptPolicy = pluginPromptPolicy
         )
 
         // Self-healing retry loop: if a tool call fails, feed the error back once so Kairo can course-correct
@@ -175,10 +199,9 @@ class AgentRunner(
                     emit(AgentStreamEvent.RunningTool(retryTool))
                     actionResult = tools.executeFromModelOutput(
                         rawOutput = retryStr,
-                        attachedImage = image,
+                        attachedImage = modelImage,
                         rootPowerMode = settings.rootPowerMode,
-                        incognito = incognito,
-                        userConfirmedMemoryWrite = retryTool == "save_memory"
+                        pluginPromptPolicy = pluginPromptPolicy
                     )
                 }
             }
@@ -254,3 +277,29 @@ class AgentRunner(
 
     private enum class MicroAgentRoute { TOOL_ACTION, SUMMARIZE, MEMORY_QUERY, GENERAL }
 }
+
+internal fun canProceedWithoutToolConfirmation(
+    kind: ToolConfirmationKind,
+    backendMode: EngineBackendMode
+): Boolean = kind != ToolConfirmationKind.SENSITIVE_DATA || backendMode != EngineBackendMode.CLOUD_AI
+
+internal fun buildCloudSensitiveDataConfirmationDetail(
+    toolName: String,
+    actionDescription: String,
+    endpointUrl: String,
+    userPurpose: String
+): String {
+    val endpoint = endpointUrl.trim().ifBlank { "the configured cloud endpoint" }
+    val purpose = userPurpose.trim()
+        .replace(Regex("\\s+"), " ")
+        .ifBlank { "the current request" }
+        .take(240)
+    return "$actionDescription using `$toolName`, then send the result to the Cloud AI endpoint:\n" +
+        "$endpoint\n\nPurpose: answer your request \"$purpose\""
+}
+
+internal fun isUnattendedToolAllowed(
+    toolName: String,
+    confirmationKind: ToolConfirmationKind?,
+    allowlist: Set<String>
+): Boolean = confirmationKind == null && toolName in allowlist

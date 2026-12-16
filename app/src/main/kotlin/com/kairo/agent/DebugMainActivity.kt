@@ -500,7 +500,13 @@ private fun DebugWorkbenchScreen(
                                             sandboxBusy = true
                                             scope.launch {
                                                 val args = runCatching { JSONObject(toolArgsInput) }.getOrElse { JSONObject() }
-                                                val res = PluginToolBridge.invokePluginTool(ctx, addon, spec, args)
+                                                val res = PluginToolBridge.invokePluginTool(
+                                                    ctx,
+                                                    addon,
+                                                    spec,
+                                                    args,
+                                                    PluginToolBridge.bindAuthorization(addon, spec)
+                                                )
                                                 sandboxOutput = "Tool ${spec.name} success=${res.success}\nSummary: ${res.summary}\nOutput:\n${res.resultData}"
                                                 sandboxBusy = false
                                             }

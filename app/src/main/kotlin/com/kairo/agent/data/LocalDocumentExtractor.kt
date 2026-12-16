@@ -9,6 +9,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
+import java.io.IOException
 import java.util.zip.InflaterInputStream
 
 data class AttachedDocumentContext(
@@ -26,6 +27,11 @@ data class AttachedDocumentContext(
 object LocalDocumentExtractor {
     private const val MAX_BYTES = 1_500_000
     private const val MAX_EXTRACTED_CHARS = 18_000
+    private const val MAX_PDF_INFLATED_STREAM_BYTES = 1_000_000
+    private const val MAX_PDF_INFLATED_DOCUMENT_BYTES = 2_000_000
+    private const val MAX_PDF_INFLATE_RATIO = 100
+    private const val MAX_PDF_FLATE_STREAMS = 128
+    private const val PDF_INFLATE_BUFFER_BYTES = 8 * 1024
 
     fun extractFromUri(context: Context, uri: Uri): AttachedDocumentContext? {
         val resolver = context.contentResolver
@@ -132,12 +138,14 @@ object LocalDocumentExtractor {
     internal fun extractPdfText(pdfBytes: ByteArray): String {
         val rawLatin = String(pdfBytes, Charsets.ISO_8859_1)
         val collected = StringBuilder()
+        val inflationBudget = PdfInflationBudget(MAX_PDF_INFLATED_DOCUMENT_BYTES)
 
         // Extract plain text blocks directly if uncompressed
         extractTjOperators(rawLatin, collected)
 
         // Inflate FlateDecode streams for modern compressed PDFs
         var cursor = 0
+        var flateStreamCount = 0
         while (cursor < pdfBytes.size) {
             val streamIdx = indexOfAscii(pdfBytes, "stream", cursor)
             if (streamIdx < 0) break
@@ -150,10 +158,20 @@ object LocalDocumentExtractor {
             val headerWindowStart = (streamIdx - 220).coerceAtLeast(0)
             val headerWindow = String(pdfBytes, headerWindowStart, streamIdx - headerWindowStart, Charsets.ISO_8859_1)
             if (headerWindow.contains("FlateDecode")) {
-                runCatching {
-                    val compressed = pdfBytes.copyOfRange(dataStart, endStreamIdx)
-                    val inflated = InflaterInputStream(ByteArrayInputStream(compressed)).readBytes()
+                if (flateStreamCount >= MAX_PDF_FLATE_STREAMS) break
+                flateStreamCount++
+                try {
+                    val inflated = inflatePdfStream(
+                        pdfBytes = pdfBytes,
+                        dataStart = dataStart,
+                        dataEnd = endStreamIdx,
+                        budget = inflationBudget
+                    )
                     extractTjOperators(String(inflated, Charsets.ISO_8859_1), collected)
+                } catch (_: PdfInflationLimitExceeded) {
+                    break
+                } catch (_: IOException) {
+                    // Preserve the existing behavior of skipping malformed compressed streams.
                 }
             }
             cursor = endStreamIdx + 9
@@ -161,6 +179,42 @@ object LocalDocumentExtractor {
         }
         return collected.toString().replace(Regex("""\s+"""), " ").trim()
     }
+
+    private fun inflatePdfStream(
+        pdfBytes: ByteArray,
+        dataStart: Int,
+        dataEnd: Int,
+        budget: PdfInflationBudget
+    ): ByteArray {
+        val compressedBytes = dataEnd - dataStart
+        val ratioLimit = compressedBytes.toLong() * MAX_PDF_INFLATE_RATIO
+        val streamLimit = minOf(
+            MAX_PDF_INFLATED_STREAM_BYTES.toLong(),
+            budget.remainingBytes.toLong(),
+            ratioLimit
+        ).toInt()
+        if (streamLimit <= 0) throw PdfInflationLimitExceeded()
+
+        val output = ByteArrayOutputStream(minOf(PDF_INFLATE_BUFFER_BYTES, streamLimit))
+        val chunk = ByteArray(PDF_INFLATE_BUFFER_BYTES)
+        var streamBytes = 0
+        InflaterInputStream(ByteArrayInputStream(pdfBytes, dataStart, compressedBytes)).use { input ->
+            while (true) {
+                val remaining = minOf(streamLimit - streamBytes, budget.remainingBytes)
+                val read = input.read(chunk, 0, minOf(chunk.size, remaining + 1))
+                if (read < 0) break
+                if (read > remaining) throw PdfInflationLimitExceeded()
+                output.write(chunk, 0, read)
+                streamBytes += read
+                budget.remainingBytes -= read
+            }
+        }
+        return output.toByteArray()
+    }
+
+    private data class PdfInflationBudget(var remainingBytes: Int)
+
+    private class PdfInflationLimitExceeded : IOException()
 
     private fun extractTjOperators(source: String, out: StringBuilder) {
         val literalRegex = Regex("""\(((?:\\.|[^\\)])+)\)\s*Tj""")
