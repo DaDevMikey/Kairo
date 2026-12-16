@@ -506,10 +506,11 @@ internal class ContextAndWebTools(
     }
 
     fun runPythonScript(script: String): AgentActionResult {
+        // Model-provided code must stay inside the allowlisted evaluator. Native Python would
+        // inherit Kairo's app-private file and network access on devices that expose python3.
         val res = LocalPythonScriptRunner.run(
             script = script,
-            cacheDir = context.cacheDir,
-            allowNativePython = true
+            allowNativePython = false
         )
         val runnerTag = if (res.usedNativePython) "python3" else "local Python"
         return AgentActionResult(
