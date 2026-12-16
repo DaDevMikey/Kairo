@@ -289,8 +289,10 @@
     <string name="remote_web_title">局域网网页控制 (LAN)</string>
     <string name="remote_web_sub">通过同一 Wi-Fi 下的浏览器远程控制 Kairo</string>
     <string name="remote_url_label">在其他设备上打开:</string>
-    <string name="remote_pin_label">可选访问 PIN 码</string>
-    <string name="remote_pin_placeholder">留空则不设 PIN 码</string>
+    <string name="remote_pin_label">访问凭据</string>
+    <string name="remote_pin_placeholder">启用网页远程控制时自动生成</string>
+    <string name="remote_credential_copied">访问凭据已复制</string>
+    <string name="remote_credential_regenerate">生成新访问凭据</string>
     <string name="remote_accessibility_title">界面自动化服务</string>
     <string name="remote_accessibility_enabled">已启用 — Kairo 可执行点击、滑动和屏幕读取</string>
     <string name="remote_accessibility_disabled">未启用 — 在无障碍设置中开启以允许界面操作</string>

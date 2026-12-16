@@ -289,8 +289,10 @@
     <string name="remote_web_title">Web-afstandsbediening (LAN)</string>
     <string name="remote_web_sub">Bedien Kairo vanuit een browser op je lokale wifi-netwerk</string>
     <string name="remote_url_label">Open op een ander apparaat:</string>
-    <string name="remote_pin_label">Optionele toegangscode (PIN)</string>
-    <string name="remote_pin_placeholder">Laat leeg voor geen PIN</string>
+    <string name="remote_pin_label">Toegangscode</string>
+    <string name="remote_pin_placeholder">Wordt gegenereerd wanneer webafstandsbediening is ingeschakeld</string>
+    <string name="remote_credential_copied">Toegangscode gekopieerd</string>
+    <string name="remote_credential_regenerate">Nieuwe toegangscode genereren</string>
     <string name="remote_accessibility_title">UI-automatiseringsservice</string>
     <string name="remote_accessibility_enabled">Ingeschakeld — Kairo kan tikken, vegen en schermen lezen</string>
     <string name="remote_accessibility_disabled">Uitgeschakeld — Schakel in bij Toegankelijkheid voor UI-bediening</string>

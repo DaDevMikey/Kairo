@@ -289,8 +289,10 @@
     <string name="remote_web_title">Веб-управление по Wi-Fi (LAN)</string>
     <string name="remote_web_sub">Управляйте Kairo через браузер в локальной сети Wi-Fi</string>
     <string name="remote_url_label">Откройте на другом устройстве:</string>
-    <string name="remote_pin_label">Необязательный PIN-код доступа</string>
-    <string name="remote_pin_placeholder">Оставьте пустым без PIN</string>
+    <string name="remote_pin_label">Код доступа</string>
+    <string name="remote_pin_placeholder">Создаётся при включении веб-управления</string>
+    <string name="remote_credential_copied">Код доступа скопирован</string>
+    <string name="remote_credential_regenerate">Создать новый код доступа</string>
     <string name="remote_accessibility_title">Служба UI-автоматизации</string>
     <string name="remote_accessibility_enabled">Включено — Kairo может нажимать, свайпать и читать экран</string>
     <string name="remote_accessibility_disabled">Отключено — включите в Специальных возможностях Android</string>
