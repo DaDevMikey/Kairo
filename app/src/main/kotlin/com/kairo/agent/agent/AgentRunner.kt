@@ -53,6 +53,8 @@ class AgentRunner(
         val startMs = System.currentTimeMillis()
         var firstTokenMs = 0L
         var chunkCount = 0
+        val pluginPromptPolicy = tools.createPluginPromptPolicy(userPrompt)
+        val modelImage = image.takeUnless { pluginPromptPolicy.isolatesPrivateContext }
 
         val route = classifyIntent(userPrompt, !screenText.isNullOrBlank())
         val baseRoutedPrompt = when (route) {
@@ -85,13 +87,14 @@ class AgentRunner(
             persona = persona,
             rootPowerMode = settings.rootPowerMode,
             preferredLanguage = settings.preferredLanguage,
-            incognito = incognito
+            incognito = incognito,
+            pluginPromptPolicy = pluginPromptPolicy
         )
         val firstTurnRaw = StringBuilder()
 
         engine.streamResponse(
             userQuery = initialPrompt,
-            image = image,
+            image = modelImage,
             thinkHarder = thinkHarder,
             settings = settings
         ).collect { chunk ->
@@ -105,7 +108,11 @@ class AgentRunner(
         }
 
         val rawOutput = firstTurnRaw.toString()
-        val autoSavedMemories = if (incognito) emptyList() else tools.extractAndSaveMemories(rawOutput)
+        val autoSavedMemories = if (incognito || pluginPromptPolicy.isolatesPrivateContext) {
+            emptyList()
+        } else {
+            tools.extractAndSaveMemories(rawOutput)
+        }
 
         if (!tools.hasToolCall(rawOutput)) {
             val clean = tools.stripToolCallMarkup(rawOutput)
@@ -165,8 +172,9 @@ class AgentRunner(
 
         var actionResult = tools.executeFromModelOutput(
             rawOutput = rawOutput,
-            attachedImage = image,
-            rootPowerMode = settings.rootPowerMode
+            attachedImage = modelImage,
+            rootPowerMode = settings.rootPowerMode,
+            pluginPromptPolicy = pluginPromptPolicy
         )
 
         // Self-healing retry loop: if a tool call fails, feed the error back once so Kairo can course-correct
@@ -191,8 +199,9 @@ class AgentRunner(
                     emit(AgentStreamEvent.RunningTool(retryTool))
                     actionResult = tools.executeFromModelOutput(
                         rawOutput = retryStr,
-                        attachedImage = image,
-                        rootPowerMode = settings.rootPowerMode
+                        attachedImage = modelImage,
+                        rootPowerMode = settings.rootPowerMode,
+                        pluginPromptPolicy = pluginPromptPolicy
                     )
                 }
             }
