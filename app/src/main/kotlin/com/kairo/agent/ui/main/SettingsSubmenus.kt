@@ -96,7 +96,9 @@ import com.kairo.agent.update.PluginUpdateInfo
 import com.kairo.agent.update.UpdateCheckResult
 import com.kairo.agent.update.UpdateChecker
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun EngineSettingsSubmenu(
@@ -827,6 +829,15 @@ internal fun RemoteAutomationSubmenu(
     val successColor = Color(0xFF81C995)
     val cardShape = kairoCornerShape(palette.cornerDp.dp)
     val urlCopiedMsg = stringResource(R.string.url_copied_toast)
+    var tlsFingerprint by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(settings.remoteControlEnabled) {
+        tlsFingerprint = if (settings.remoteControlEnabled) {
+            withContext(Dispatchers.IO) { KairoRemoteServer.certificateFingerprint() }
+        } else {
+            null
+        }
+    }
 
     Surface(
         color = palette.surface,
@@ -881,6 +892,23 @@ internal fun RemoteAutomationSubmenu(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                tlsFingerprint?.let { fingerprint ->
+                    Text(
+                        text = stringResource(R.string.remote_tls_fingerprint_label),
+                        color = onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                    Text(
+                        text = fingerprint,
+                        color = onSurface,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = stringResource(R.string.remote_tls_verify_help),
+                        color = onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
             }
         }
     }
