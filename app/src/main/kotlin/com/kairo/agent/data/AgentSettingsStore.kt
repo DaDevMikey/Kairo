@@ -167,6 +167,19 @@ class AgentSettingsStore(context: Context) {
         load()
     }
 
+    fun ensureRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        val settings = load()
+        if (settings.remoteControlPin.isNotBlank()) return@synchronized settings
+
+        val securedSettings = settings.copy(remoteControlPin = generateRemoteControlCredential())
+        save(securedSettings)
+        securedSettings
+    }
+
+    fun regenerateRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        load().copy(remoteControlPin = generateRemoteControlCredential()).also(::save)
+    }
+
     fun syncLauncherIcon(settings: AgentSettings) {
         AppIconManager.syncForSettings(appContext, settings)
     }
