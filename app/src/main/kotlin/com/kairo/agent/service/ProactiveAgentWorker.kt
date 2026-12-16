@@ -42,13 +42,14 @@ class ProactiveAgentWorker(
         val tools = AndroidAgentTools(appContext)
         val runner = AgentRunner(engine, tools)
 
-        val prompt = "Provide a brief 2-sentence proactive morning summary based on device status, current weather, and recent notifications."
+        val prompt = "Provide a brief 2-sentence proactive morning summary based on device status and recent notifications."
 
         try {
             val event = runner.run(
                 userPrompt = prompt,
                 persona = AgentPersona.TLDR,
-                settings = settings
+                settings = settings,
+                unattendedToolAllowlist = PROACTIVE_READ_ONLY_TOOLS
             ).lastOrNull()
 
             if (event is AgentStreamEvent.Finished && event.finalText.isNotBlank()) {
@@ -104,6 +105,7 @@ class ProactiveAgentWorker(
     companion object {
         private const val WORK_NAME = "kairo_proactive_brief_work"
         private const val PROACTIVE_NOTIFICATION_ID = 8842
+        private val PROACTIVE_READ_ONLY_TOOLS = setOf("get_device_status", "get_notifications")
 
         fun schedule(context: Context) {
             val workRequest = PeriodicWorkRequestBuilder<ProactiveAgentWorker>(12, TimeUnit.HOURS)
