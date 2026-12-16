@@ -169,7 +169,7 @@
     <string name="btn_download_apk">APK downloaden</string>
     <string name="memory_sheet_title">Kairo Geheugen</string>
     <string name="memory_clear_all">Alles wissen</string>
-    <string name="memory_body">Kairo slaat automatisch belangrijke feiten op met &lt;memory&gt;-tags en injecteert ze in alle chats.</string>
+    <string name="memory_body">Kairo bewaart feiten die je goedkeurt en gebruikt ze om toekomstige chats te personaliseren.</string>
     <string name="memory_add_placeholder">Geheugen toevoegen…</string>
     <string name="memory_save">Opslaan</string>
     <string name="no_memories_yet">Nog geen geheugens opgeslagen.</string>
