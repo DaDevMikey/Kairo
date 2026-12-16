@@ -46,7 +46,8 @@ class AgentRunner(
         settings: AgentSettings = AgentSettings(),
         incognito: Boolean = false,
         confirmDangerousTool: (suspend (toolName: String, detail: String) -> Boolean)? = null,
-        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null
+        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null,
+        unattendedToolAllowlist: Set<String> = emptySet()
     ): Flow<AgentStreamEvent> = flow {
         val startMs = System.currentTimeMillis()
         var firstTokenMs = 0L
@@ -124,12 +125,16 @@ class AgentRunner(
         }
 
         suspend fun confirmIfNeeded(toolName: String, rawCallOutput: String): Boolean {
-            val kind = tools.classifyConfirmation(toolName, rawCallOutput) ?: return true
+            val kind = tools.classifyConfirmation(toolName, rawCallOutput)
+            if (confirmToolAction == null && confirmDangerousTool == null) {
+                return isUnattendedToolAllowed(toolName, kind, unattendedToolAllowlist)
+            }
+            if (kind == null) return true
             val friendly = tools.formatFriendlyToolDescription(toolName, rawCallOutput)
             return when {
                 confirmToolAction != null -> confirmToolAction(toolName, friendly, kind)
                 confirmDangerousTool != null -> confirmDangerousTool(toolName, friendly)
-                else -> true
+                else -> false
             }
         }
 
@@ -252,3 +257,9 @@ class AgentRunner(
 
     private enum class MicroAgentRoute { TOOL_ACTION, SUMMARIZE, MEMORY_QUERY, GENERAL }
 }
+
+internal fun isUnattendedToolAllowed(
+    toolName: String,
+    confirmationKind: ToolConfirmationKind?,
+    allowlist: Set<String>
+): Boolean = confirmationKind == null && toolName in allowlist
