@@ -109,7 +109,8 @@ class AgentSettingsStore(context: Context) {
         debugDateDay = prefs.getInt(KEY_DEBUG_DATE_DAY, 0)
     )
 
-    fun save(settings: AgentSettings) {
+    fun save(settings: AgentSettings): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        val persistedRemoteCredential = prefs.getString(KEY_REMOTE_PIN, "").orEmpty()
         prefs.edit()
             .putBoolean(KEY_ONBOARDING, settings.hasCompletedOnboarding)
             .putBoolean(KEY_BYPASS, settings.bypassCompatibility)
@@ -132,7 +133,6 @@ class AgentSettingsStore(context: Context) {
             .putString(KEY_IGNORED_UPDATE_VER, settings.ignoredUpdateVersion)
             .putBoolean(KEY_REMOTE_ENABLED, settings.remoteControlEnabled)
             .putInt(KEY_REMOTE_PORT, settings.remoteControlPort)
-            .putString(KEY_REMOTE_PIN, settings.remoteControlPin)
             .putString(KEY_APP_LANG, settings.appLanguage)
             .putString(KEY_LANG, settings.preferredLanguage)
             .putStringSet(KEY_SUPPRESSED_EXTERNAL_WARNINGS, settings.suppressedExternalWarnings.toSet())
@@ -146,6 +146,25 @@ class AgentSettingsStore(context: Context) {
             .putInt(KEY_DEBUG_DATE_MONTH, settings.debugDateMonth)
             .putInt(KEY_DEBUG_DATE_DAY, settings.debugDateDay)
             .apply()
+
+        settings.withPersistedRemoteControlCredential(persistedRemoteCredential)
+    }
+
+    fun ensureRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        val settings = load()
+        if (isUsableRemoteControlCredential(settings.remoteControlPin)) return@synchronized settings
+
+        prefs.edit()
+            .putString(KEY_REMOTE_PIN, generateRemoteControlCredential())
+            .commit()
+        load()
+    }
+
+    fun regenerateRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        prefs.edit()
+            .putString(KEY_REMOTE_PIN, generateRemoteControlCredential())
+            .commit()
+        load()
     }
 
     fun ensureRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
@@ -214,3 +233,11 @@ class AgentSettingsStore(context: Context) {
         const val KEY_DEBUG_DATE_DAY = "debug_date_day"
     }
 }
+
+internal const val REMOTE_CONTROL_CREDENTIAL_MIN_LENGTH = 32
+
+internal fun isUsableRemoteControlCredential(credential: String): Boolean =
+    credential.length >= REMOTE_CONTROL_CREDENTIAL_MIN_LENGTH && credential.none { it.isWhitespace() }
+
+internal fun AgentSettings.withPersistedRemoteControlCredential(credential: String): AgentSettings =
+    copy(remoteControlPin = credential)

@@ -169,7 +169,7 @@
     <string name="btn_download_apk">Скачать APK</string>
     <string name="memory_sheet_title">Память Kairo</string>
     <string name="memory_clear_all">Очистить всё</string>
-    <string name="memory_body">Kairo автоматически сохраняет важные факты с тегами &lt;memory&gt; и добавляет их во все чаты.</string>
+    <string name="memory_body">Kairo сохраняет подтверждённые вами факты и использует их для персонализации будущих чатов.</string>
     <string name="memory_add_placeholder">Добавить воспоминание…</string>
     <string name="memory_save">Сохранить</string>
     <string name="no_memories_yet">Нет сохранённых воспоминаний.</string>

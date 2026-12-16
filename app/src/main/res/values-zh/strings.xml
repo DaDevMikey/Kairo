@@ -169,7 +169,7 @@
     <string name="btn_download_apk">下载 APK</string>
     <string name="memory_sheet_title">Kairo 记忆</string>
     <string name="memory_clear_all">全部清空</string>
-    <string name="memory_body">Kairo 自动使用 &lt;memory&gt; 标签保存重要事实，并在所有对话中注入。</string>
+    <string name="memory_body">Kairo 会保存您确认的事实，并用它们为今后的对话提供个性化体验。</string>
     <string name="memory_add_placeholder">添加记忆…</string>
     <string name="memory_save">保存</string>
     <string name="no_memories_yet">暂无已保存的记忆。</string>

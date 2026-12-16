@@ -155,10 +155,10 @@ class MainScreenViewModel(
         val prev = _state.value.settings
         val profileChanged = newSettings.aiCoreModelProfile != prev.aiCoreModelProfile
         val iconChanged = newSettings.appIconMode != prev.appIconMode || newSettings.appLanguage != prev.appLanguage
-        settingsStore?.save(newSettings)
-        _state.update { it.copy(settings = newSettings) }
+        val persistedSettings = settingsStore?.save(newSettings) ?: newSettings
+        _state.update { it.copy(settings = persistedSettings) }
         if (iconChanged) {
-            settingsStore?.syncLauncherIcon(newSettings)
+            settingsStore?.syncLauncherIcon(persistedSettings)
         }
         if (profileChanged) {
             refreshStatus()
@@ -267,13 +267,13 @@ class MainScreenViewModel(
             val found = checker.checkInstalledPluginUpdates()
             val nowMs = System.currentTimeMillis()
             val updatedSettings = _state.value.settings.copy(lastPluginUpdateCheckMs = nowMs)
-            settingsStore?.save(updatedSettings)
+            val persistedSettings = settingsStore?.save(updatedSettings) ?: updatedSettings
             if (isBackground && found.isNotEmpty()) {
                 checker.notifyPluginUpdates(found)
             }
             _state.update {
                 it.copy(
-                    settings = updatedSettings,
+                    settings = persistedSettings,
                     pluginUpdates = found.associateBy { upd -> upd.packageName },
                     isCheckingPluginUpdates = false,
                     lastPluginCheckWasUpToDate = !isBackground && found.isEmpty()
@@ -371,8 +371,9 @@ class MainScreenViewModel(
     }
 
     fun addMemory(fact: String) {
+        if (_state.value.incognitoMode) return
         viewModelScope.launch {
-            if (memoryStore?.addMemory(fact) == true) {
+            if (memoryStore?.addUserConfirmedFact(fact) == true) {
                 refreshMemories()
             }
         }

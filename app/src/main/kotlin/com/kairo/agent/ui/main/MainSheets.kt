@@ -742,12 +742,13 @@ internal fun MemorySheet(
                 OutlinedTextField(
                     value = newMemoryText,
                     onValueChange = { newMemoryText = it },
+                    enabled = !state.incognitoMode,
                     placeholder = { Text(stringResource(R.string.memory_add_placeholder), color = onSurfaceVariant) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                     shape = kairoCornerShape(14.dp)
                 )
-                FilledTonalButton(onClick = {
+                FilledTonalButton(enabled = !state.incognitoMode, onClick = {
                     if (newMemoryText.isNotBlank()) {
                         onAddMemory(newMemoryText)
                         newMemoryText = ""
