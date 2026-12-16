@@ -36,7 +36,7 @@ object LocalPythonScriptRunner {
     fun run(
         script: String,
         cacheDir: File? = null,
-        allowNativePython: Boolean = true
+        allowNativePython: Boolean = false
     ): PythonScriptResult {
         val clean = script.trim()
         if (clean.isEmpty()) {

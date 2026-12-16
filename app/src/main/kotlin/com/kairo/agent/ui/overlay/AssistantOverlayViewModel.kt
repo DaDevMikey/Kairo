@@ -34,6 +34,7 @@ data class AssistantOverlayUiState(
     val actionSummary: String? = null,
     val actionSuccess: Boolean = true,
     val attachedImage: Bitmap? = null,
+    val attachedScreenText: String? = null,
     val isScreenAttachment: Boolean = false,
     val selectedPersona: AgentPersona = AgentPersona.DEFAULT,
     val nerdStats: NerdStats? = null,
@@ -53,6 +54,7 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
     val uiState: StateFlow<AssistantOverlayUiState> = _uiState.asStateFlow()
 
     private var activeGenerationJob: Job? = null
+    private var activeAssistSessionId: String? = null
 
     init {
         val settings = settingsStore.load()
@@ -82,7 +84,7 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
     fun applyInitialExtras(
         initialResponse: String?,
         initialAction: String?,
-        fromAssistSession: Boolean,
+        assistSessionId: String?,
         autoListen: Boolean
     ) {
         _uiState.update { state ->
@@ -101,21 +103,26 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
             newState
         }
 
-        if (fromAssistSession) {
+        if (assistSessionId != null) {
+            activeAssistSessionId
+                ?.takeIf { it != assistSessionId }
+                ?.let(ScreenContextHolder::discardSession)
+            activeAssistSessionId = assistSessionId
             attachCapturedScreen()
+        } else {
+            discardAssistContext()
         }
     }
 
     fun attachCapturedScreen() {
-        val screenshot = ScreenContextHolder.capturedScreenshot
-        val screenText = ScreenContextHolder.extractedScreenText
-        if (screenshot != null || !screenText.isNullOrBlank()) {
-            _uiState.update {
-                it.copy(
-                    attachedImage = screenshot,
-                    isScreenAttachment = true
-                )
-            }
+        val sessionId = activeAssistSessionId ?: return
+        val context = ScreenContextHolder.snapshot(sessionId)
+        _uiState.update {
+            it.copy(
+                attachedImage = context?.screenshot,
+                attachedScreenText = context?.screenText,
+                isScreenAttachment = context?.hasContent == true
+            )
         }
     }
 
@@ -155,11 +162,15 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
 
         val currentState = _uiState.value
         val imageToSend = currentState.attachedImage
-        val screenText = if (currentState.isScreenAttachment) ScreenContextHolder.extractedScreenText else null
+        val screenText = currentState.attachedScreenText.takeIf { currentState.isScreenAttachment }
+
+        activeAssistSessionId?.let(ScreenContextHolder::consumeSession)
+        activeAssistSessionId = null
 
         _uiState.update {
             it.copy(
                 attachedImage = null,
+                attachedScreenText = null,
                 isScreenAttachment = false
             )
         }
@@ -274,6 +285,7 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
             _uiState.update {
                 it.copy(
                     attachedImage = bitmap,
+                    attachedScreenText = null,
                     isScreenAttachment = false,
                     statusMessage = null
                 )
@@ -287,8 +299,26 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
         _uiState.update {
             it.copy(
                 attachedImage = null,
+                attachedScreenText = null,
                 isScreenAttachment = false
             )
+        }
+    }
+
+    fun discardAssistContext() {
+        val sessionId = activeAssistSessionId ?: return
+        ScreenContextHolder.discardSession(sessionId)
+        activeAssistSessionId = null
+        _uiState.update {
+            if (it.isScreenAttachment) {
+                it.copy(
+                    attachedImage = null,
+                    attachedScreenText = null,
+                    isScreenAttachment = false
+                )
+            } else {
+                it.copy(attachedScreenText = null)
+            }
         }
     }
 
@@ -298,6 +328,7 @@ class AssistantOverlayViewModel(application: Application) : AndroidViewModel(app
 
     override fun onCleared() {
         activeGenerationJob?.cancel()
+        discardAssistContext()
         runCatching { engine.shutdown() }
         super.onCleared()
     }

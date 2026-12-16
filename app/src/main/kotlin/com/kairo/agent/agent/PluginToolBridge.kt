@@ -34,6 +34,21 @@ data class PluginSettingsActionResult(
 )
 
 /**
+ * Binds a plugin invocation to the package signer and exact tool contract that was exposed to
+ * the user/model. Re-discovery must produce the same identity before arguments may cross IPC.
+ */
+internal data class PluginToolAuthorization(
+    val packageName: String,
+    val signingSha256: String,
+    val spec: PluginToolSpec
+) {
+    fun matches(plugin: KairoPlugin, candidate: PluginToolSpec): Boolean =
+        packageName == plugin.packageName &&
+            signingSha256.equals(plugin.signingSha256, ignoreCase = true) &&
+            spec == candidate
+}
+
+/**
  * Dynamic IPC tool & inline-settings bridge for standalone `com.kairo.agent.PLUGIN` Addon APKs.
  * Uses Android bound `Messenger` IPC with explicit user-granted scopes.
  */
@@ -59,6 +74,14 @@ object PluginToolBridge {
 
     private const val TIMEOUT_MS = 10_000L
 
+    internal fun bindAuthorization(
+        plugin: KairoPlugin,
+        spec: PluginToolSpec
+    ): PluginToolAuthorization? {
+        val signer = plugin.signingSha256?.takeIf { it.isNotBlank() } ?: return null
+        return PluginToolAuthorization(plugin.packageName, signer, spec)
+    }
+
     fun resolveRegisteredPluginTool(
         context: Context,
         toolName: String
@@ -69,12 +92,31 @@ object PluginToolBridge {
             ?: entries.firstOrNull { (_, spec) -> "plugin_${spec.name}".equals(clean, ignoreCase = true) }
     }
 
-    suspend fun invokePluginTool(
+    internal suspend fun invokePluginTool(
         context: Context,
         plugin: KairoPlugin,
         spec: PluginToolSpec,
-        args: JSONObject
+        args: JSONObject,
+        authorization: PluginToolAuthorization?
     ): AgentActionResult {
+        if (authorization?.matches(plugin, spec) != true) {
+            return AgentActionResult(
+                executed = true,
+                summary = "${plugin.name} authorization expired",
+                resultData = "Plugin identity or tool metadata changed. Select '${spec.name}' again before running it.",
+                success = false
+            )
+        }
+
+        if (!PluginManager.isPluginEnabled(context, plugin)) {
+            return AgentActionResult(
+                executed = true,
+                summary = "${plugin.name} requires reauthorization",
+                resultData = "Plugin '${plugin.name}' is no longer enabled for its current installed identity.",
+                success = false
+            )
+        }
+
         val missingScopes = PluginManager.getMissingScopes(context, plugin)
         if (missingScopes.isNotEmpty()) {
             val missingList = missingScopes.joinToString(", ") { it.label }
@@ -228,6 +270,15 @@ object PluginToolBridge {
 
                 val conn = object : ServiceConnection {
                     override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                        if (requestWhat == MSG_EXECUTE_TOOL && !PluginManager.isPluginEnabled(appContext, plugin)) {
+                            finishOnce(
+                                onError(
+                                    "${plugin.name} requires reauthorization",
+                                    "Plugin '${plugin.name}' changed identity before IPC and was not invoked."
+                                )
+                            )
+                            return
+                        }
                         if (binder == null) {
                             finishOnce(onError("${plugin.name} returned null binder", "Failed to connect to ${plugin.name}."))
                             return

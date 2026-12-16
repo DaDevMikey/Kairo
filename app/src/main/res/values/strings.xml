@@ -326,10 +326,12 @@
     <!-- Remote Control & UI Automation -->
     <string name="remote_section_title">Remote Control &amp; UI Automation</string>
     <string name="remote_web_title">Web Remote Control (LAN)</string>
-    <string name="remote_web_sub">Control Kairo from a browser on your local Wi-Fi network</string>
+    <string name="remote_web_sub">Control Kairo securely from a browser on your local Wi-Fi network</string>
     <string name="remote_url_label">Open on another device:</string>
     <string name="remote_pin_label">Optional Access PIN</string>
     <string name="remote_pin_placeholder">Leave blank for no PIN</string>
+    <string name="remote_tls_fingerprint_label">TLS certificate SHA-256 fingerprint</string>
+    <string name="remote_tls_verify_help">Before trusting the browser certificate warning, compare its SHA-256 fingerprint with this value to verify your handset.</string>
     <string name="remote_accessibility_title">UI Automation Service</string>
     <string name="remote_accessibility_enabled">Enabled — Kairo can tap, swipe, and read screens</string>
     <string name="remote_accessibility_disabled">Disabled — Enable in Android Accessibility to let Kairo control UI</string>

@@ -84,8 +84,8 @@ class AssistantOverlayActivity : ComponentActivity() {
         setContent {
             val uiState by viewModel.uiState.collectAsState()
             val voiceState by voiceController.state.collectAsState()
-            val hasScreenText = !ScreenContextHolder.extractedScreenText.isNullOrBlank() ||
-                ScreenContextHolder.capturedScreenshot != null
+            val hasScreenContext = uiState.attachedImage != null ||
+                !uiState.attachedScreenText.isNullOrBlank()
 
             val windowLayoutInfo by WindowInfoTracker.getOrCreate(this)
                 .windowLayoutInfo(this)
@@ -108,7 +108,7 @@ class AssistantOverlayActivity : ComponentActivity() {
                     actionSuccess = uiState.actionSuccess,
                     attachedImage = uiState.attachedImage,
                     isScreenAttachment = uiState.isScreenAttachment,
-                    hasScreenContext = hasScreenText,
+                    hasScreenContext = hasScreenContext,
                     selectedPersona = uiState.selectedPersona,
                     nerdStats = uiState.nerdStats,
                     showNerdStats = settingsStore.load().showNerdStats,
@@ -164,6 +164,7 @@ class AssistantOverlayActivity : ComponentActivity() {
                             }
                         }
                         com.kairo.agent.data.OverlayHandoffHolder.setTurns(turnsToHandoff)
+                        viewModel.discardAssistContext()
                         runCatching {
                             val launch = packageManager.getLaunchIntentForPackage(packageName)
                                 ?: Intent(this, MainActivity::class.java)
@@ -172,7 +173,10 @@ class AssistantOverlayActivity : ComponentActivity() {
                         }
                         finish()
                     },
-                    onDismiss = { finish() }
+                    onDismiss = {
+                        viewModel.discardAssistContext()
+                        finish()
+                    }
                 )
 
                 uiState.pendingToolConfirmation?.let { pending ->
@@ -197,7 +201,7 @@ class AssistantOverlayActivity : ComponentActivity() {
         viewModel.applyInitialExtras(
             initialResponse = intent?.getStringExtra(EXTRA_INITIAL_RESPONSE),
             initialAction = intent?.getStringExtra(EXTRA_ACTION_SUMMARY),
-            fromAssistSession = intent?.getBooleanExtra(EXTRA_FROM_ASSIST_SESSION, false) == true,
+            assistSessionId = intent?.getStringExtra(EXTRA_ASSIST_SESSION_ID),
             autoListen = intent?.getBooleanExtra(EXTRA_AUTO_LISTEN, false) == true ||
                 intent?.getBooleanExtra("start_voice", false) == true
         )
@@ -220,6 +224,7 @@ class AssistantOverlayActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        viewModel.discardAssistContext()
         runCatching { voiceController.release() }
         super.onDestroy()
     }
@@ -228,6 +233,6 @@ class AssistantOverlayActivity : ComponentActivity() {
         const val EXTRA_INITIAL_RESPONSE = "extra_initial_response"
         const val EXTRA_ACTION_SUMMARY = "extra_action_summary"
         const val EXTRA_AUTO_LISTEN = "extra_auto_listen"
-        const val EXTRA_FROM_ASSIST_SESSION = "extra_from_assist_session"
+        const val EXTRA_ASSIST_SESSION_ID = "extra_assist_session_id"
     }
 }

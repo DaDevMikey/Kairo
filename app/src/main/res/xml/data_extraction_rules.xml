@@ -4,12 +4,14 @@
     <cloud-backup>
         <exclude domain="file" path="recent_chats.json" />
         <exclude domain="file" path="gemma_memory.json" />
+        <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="kairo_ephemeral_memory.xml" />
         <exclude domain="sharedpref" path="kairo_settings.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="recent_chats.json" />
         <exclude domain="file" path="gemma_memory.json" />
+        <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="kairo_ephemeral_memory.xml" />
         <exclude domain="sharedpref" path="kairo_settings.xml" />
     </device-transfer>
