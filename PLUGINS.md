@@ -99,7 +99,7 @@ Kairo enforces opt-in per-plugin scopes in **Settings → Plugins & Extensions**
 - `ui_actions` — Open External Screens & Intents
 
 #### Bound `Messenger` IPC Protocol (`PluginToolBridge`)
-When an enabled addon declares tools (appearing in the `/` bar and Kairo's tool registry), Kairo binds to the plugin's exported `<service>` (`Context.BIND_AUTO_CREATE`, plus `Context.BIND_ALLOW_ACTIVITY_STARTS` on API 34+, 10s timeout):
+When an enabled addon declares tools (appearing in the `/` bar and Kairo's tool registry), Kairo binds to the plugin's exported `<service>` (`Context.BIND_AUTO_CREATE`, 10s timeout):
 1. Kairo sends `Message.what = 1001` (`MSG_EXECUTE_TOOL`) with `replyTo` set and `Bundle` extras:
    - `"tool"` (`String`): Normalized tool name
    - `"args_json"` (`String`): Serialized JSON arguments from Kairo

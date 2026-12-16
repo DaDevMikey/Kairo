@@ -1,7 +1,6 @@
 package com.kairo.agent.agent
 
 import android.content.Context
-import android.os.Build
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginScope
 import com.kairo.agent.data.PluginToolSpec
@@ -121,13 +120,11 @@ class AgentToolPrivacyTest {
     }
 
     @Test
-    fun `plugin bind flags include BIND_ALLOW_ACTIVITY_STARTS on API 34 plus`() {
-        val flags33 = buildPluginBindFlags(Build.VERSION_CODES.TIRAMISU)
-        val flags34 = buildPluginBindFlags(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    fun `plugin binds do not delegate activity starts`() {
+        val flags = buildPluginBindFlags()
 
-        assertEquals(Context.BIND_AUTO_CREATE, flags33)
-        assertTrue((flags34 and Context.BIND_AUTO_CREATE) != 0)
-        assertTrue((flags34 and Context.BIND_ALLOW_ACTIVITY_STARTS) != 0)
+        assertEquals(Context.BIND_AUTO_CREATE, flags)
+        assertEquals(0, flags and Context.BIND_ALLOW_ACTIVITY_STARTS)
     }
 
     @Test
