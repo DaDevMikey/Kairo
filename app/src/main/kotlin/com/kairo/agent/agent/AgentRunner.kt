@@ -47,7 +47,8 @@ class AgentRunner(
         settings: AgentSettings = AgentSettings(),
         incognito: Boolean = false,
         confirmDangerousTool: (suspend (toolName: String, detail: String) -> Boolean)? = null,
-        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null
+        confirmToolAction: (suspend (toolName: String, detail: String, kind: ToolConfirmationKind) -> Boolean)? = null,
+        unattendedToolAllowlist: Set<String> = emptySet()
     ): Flow<AgentStreamEvent> = flow {
         val startMs = System.currentTimeMillis()
         var firstTokenMs = 0L
@@ -125,7 +126,11 @@ class AgentRunner(
         }
 
         suspend fun confirmIfNeeded(toolName: String, rawCallOutput: String): Boolean {
-            val kind = tools.classifyConfirmation(toolName, rawCallOutput) ?: return true
+            val kind = tools.classifyConfirmation(toolName, rawCallOutput)
+            if (confirmToolAction == null && confirmDangerousTool == null) {
+                return isUnattendedToolAllowed(toolName, kind, unattendedToolAllowlist)
+            }
+            if (kind == null) return true
             val friendly = tools.formatFriendlyToolDescription(toolName, rawCallOutput)
             val detail = if (kind == ToolConfirmationKind.SENSITIVE_DATA && settings.backendMode == EngineBackendMode.CLOUD_AI) {
                 buildCloudSensitiveDataConfirmationDetail(
@@ -140,7 +145,7 @@ class AgentRunner(
             return when {
                 confirmToolAction != null -> confirmToolAction(toolName, detail, kind)
                 confirmDangerousTool != null -> confirmDangerousTool(toolName, detail)
-                else -> canProceedWithoutToolConfirmation(kind, settings.backendMode)
+                else -> false
             }
         }
 
@@ -283,3 +288,9 @@ internal fun buildCloudSensitiveDataConfirmationDetail(
     return "$actionDescription using `$toolName`, then send the result to the Cloud AI endpoint:\n" +
         "$endpoint\n\nPurpose: answer your request \"$purpose\""
 }
+
+internal fun isUnattendedToolAllowed(
+    toolName: String,
+    confirmationKind: ToolConfirmationKind?,
+    allowlist: Set<String>
+): Boolean = confirmationKind == null && toolName in allowlist

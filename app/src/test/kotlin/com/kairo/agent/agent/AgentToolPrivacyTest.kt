@@ -20,6 +20,30 @@ import org.junit.Test
 class AgentToolPrivacyTest {
 
     @Test
+    fun `unattended tool policy fails closed while preserving explicit read only access`() {
+        val proactiveReadOnlyTools = setOf("get_device_status", "get_notifications")
+
+        assertFalse(isUnattendedToolAllowed("get_device_status", null, emptySet()))
+        assertTrue(isUnattendedToolAllowed("get_device_status", null, proactiveReadOnlyTools))
+        assertTrue(isUnattendedToolAllowed("get_notifications", null, proactiveReadOnlyTools))
+        assertFalse(isUnattendedToolAllowed("ui_tap", null, proactiveReadOnlyTools))
+        assertFalse(
+            isUnattendedToolAllowed(
+                "run_shell_command",
+                ToolConfirmationKind.DEVICE_ACTION,
+                proactiveReadOnlyTools + "run_shell_command"
+            )
+        )
+        assertFalse(
+            isUnattendedToolAllowed(
+                "plugin_tool",
+                ToolConfirmationKind.DEVICE_ACTION,
+                proactiveReadOnlyTools + "plugin_tool"
+            )
+        )
+    }
+
+    @Test
     fun `internet tools require explicit internet confirmation`() {
         assertEquals(ToolConfirmationKind.INTERNET_CONNECTION, classifyToolConfirmation("web_search"))
         assertEquals(ToolConfirmationKind.INTERNET_CONNECTION, classifyToolConfirmation("get_weather"))
