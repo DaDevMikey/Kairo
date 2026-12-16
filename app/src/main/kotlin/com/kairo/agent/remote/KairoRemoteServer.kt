@@ -2,6 +2,7 @@ package com.kairo.agent.remote
 
 import android.content.Context
 import android.os.Build
+import android.os.SystemClock
 import com.kairo.agent.agent.AgentPersona
 import com.kairo.agent.agent.AgentRunner
 import com.kairo.agent.agent.AgentStreamEvent
@@ -25,6 +26,7 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
 
 data class RemoteTurnDto(
@@ -57,9 +59,16 @@ class KairoRemoteServer(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var running = false
+    private val authenticationFailures = mutableMapOf<String, AuthenticationFailureState>()
+    private val authenticationFailuresLock = Any()
 
     fun start() {
         if (running) return
+        if (AgentSettingsStore(context).load().remoteControlPin.isBlank()) {
+            KairoRemoteBridge.isRunning = false
+            KairoRemoteBridge.activeUrl = null
+            return
+        }
         running = true
         scope.launch {
             runCatching {
@@ -104,7 +113,6 @@ class KairoRemoteServer(
             val method = requestLine.getOrNull(0)?.uppercase() ?: "GET"
             val rawPath = requestLine.getOrNull(1) ?: "/"
             val path = rawPath.substringBefore('?')
-            val query = rawPath.substringAfter('?', "")
 
             var contentLength = 0
             var pinHeader = ""
@@ -118,6 +126,27 @@ class KairoRemoteServer(
                 }
             }
 
+            val settings = AgentSettingsStore(context).load()
+            val requiredPin = settings.remoteControlPin.trim()
+
+            if (path.startsWith("/api/")) {
+                when (authenticateApiRequest(sock, pinHeader, requiredPin)) {
+                    ApiAuthentication.AUTHENTICATED -> Unit
+                    ApiAuthentication.INVALID -> {
+                        writeJson(sock, 401, JSONObject().put("error", "Invalid or missing credential"))
+                        return
+                    }
+                    ApiAuthentication.RATE_LIMITED -> {
+                        writeJson(sock, 429, JSONObject().put("error", "Too many authentication attempts"))
+                        return
+                    }
+                    ApiAuthentication.UNAVAILABLE -> {
+                        writeJson(sock, 503, JSONObject().put("error", "Remote access credential is unavailable"))
+                        return
+                    }
+                }
+            }
+
             val bodyBytes = if (contentLength in 1..262144) {
                 val buf = ByteArray(contentLength)
                 var readTotal = 0
@@ -128,20 +157,6 @@ class KairoRemoteServer(
                 }
                 String(buf, 0, readTotal, StandardCharsets.UTF_8)
             } else ""
-
-            val settings = AgentSettingsStore(context).load()
-            val requiredPin = settings.remoteControlPin.trim()
-
-            if (path.startsWith("/api/") && requiredPin.isNotEmpty()) {
-                val queryPin = query.split('&')
-                    .firstOrNull { it.startsWith("pin=") }
-                    ?.substringAfter("pin=")
-                    .orEmpty()
-                if (pinHeader != requiredPin && queryPin != requiredPin) {
-                    writeJson(sock, 401, JSONObject().put("error", "Invalid or missing PIN"))
-                    return
-                }
-            }
 
             when {
                 method == "GET" && path == "/" -> {
@@ -166,7 +181,7 @@ class KairoRemoteServer(
                         .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
                         .put("version", pkgVer)
                         .put("backend", settings.backendMode.name)
-                        .put("pinRequired", requiredPin.isNotEmpty())
+                        .put("pinRequired", true)
                         .put("generating", KairoRemoteBridge.isGenerating?.invoke() ?: false)
                         .put("accessibilityEnabled", KairoAccessibilityService.isEnabled())
                         .put("turns", turnsArr)
@@ -278,6 +293,53 @@ class KairoRemoteServer(
         }
     }
 
+    private fun authenticateApiRequest(
+        sock: Socket,
+        providedCredential: String,
+        requiredCredential: String
+    ): ApiAuthentication {
+        if (requiredCredential.isEmpty()) return ApiAuthentication.UNAVAILABLE
+
+        val matches = MessageDigest.isEqual(
+            providedCredential.toByteArray(StandardCharsets.UTF_8),
+            requiredCredential.toByteArray(StandardCharsets.UTF_8)
+        )
+        val clientAddress = sock.inetAddress.hostAddress ?: sock.inetAddress.toString()
+        if (matches) {
+            synchronized(authenticationFailuresLock) {
+                authenticationFailures.remove(clientAddress)
+            }
+            return ApiAuthentication.AUTHENTICATED
+        }
+
+        val now = SystemClock.elapsedRealtime()
+        return synchronized(authenticationFailuresLock) {
+            val previous = authenticationFailures[clientAddress]
+            if (previous != null && previous.blockedUntilMs > now) {
+                return@synchronized ApiAuthentication.RATE_LIMITED
+            }
+
+            val state = if (
+                previous == null ||
+                previous.blockedUntilMs != 0L ||
+                now - previous.windowStartedAtMs >= AUTH_FAILURE_WINDOW_MS
+            ) {
+                AuthenticationFailureState(windowStartedAtMs = now).also {
+                    authenticationFailures[clientAddress] = it
+                }
+            } else {
+                previous
+            }
+            state.failedAttempts += 1
+            if (state.failedAttempts >= MAX_AUTH_FAILURES) {
+                state.blockedUntilMs = now + AUTH_BLOCK_DURATION_MS
+                ApiAuthentication.RATE_LIMITED
+            } else {
+                ApiAuthentication.INVALID
+            }
+        }
+    }
+
     private fun writeHtml(sock: Socket, status: Int, html: String) {
         val bytes = html.toByteArray(StandardCharsets.UTF_8)
         val headers = "HTTP/1.1 $status OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
@@ -290,7 +352,13 @@ class KairoRemoteServer(
 
     private fun writeJson(sock: Socket, status: Int, json: JSONObject) {
         val bytes = json.toString().toByteArray(StandardCharsets.UTF_8)
-        val statusText = if (status == 200) "OK" else if (status == 401) "Unauthorized" else "Error"
+        val statusText = when (status) {
+            200 -> "OK"
+            401 -> "Unauthorized"
+            429 -> "Too Many Requests"
+            503 -> "Service Unavailable"
+            else -> "Error"
+        }
         val headers = "HTTP/1.1 $status $statusText\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n"
         sock.getOutputStream().apply {
             write(headers.toByteArray(StandardCharsets.UTF_8))
@@ -330,8 +398,8 @@ class KairoRemoteServer(
   <button onclick="refreshStatus()">Refresh</button>
 </header>
 <div id="pinBar">
-  <span style="font-size:13px">PIN required:</span>
-  <input id="pinInput" type="password" placeholder="Enter PIN" style="max-width:160px;padding:6px 10px"/>
+  <span style="font-size:13px">Credential required:</span>
+  <input id="pinInput" type="password" placeholder="Enter credential" style="max-width:160px;padding:6px 10px"/>
   <button class="primary" onclick="savePin()">Unlock</button>
 </div>
 <div class="actions">
@@ -355,7 +423,11 @@ function hdrs(){ return {'Content-Type':'application/json','X-Kairo-Pin':pin}; }
 function savePin(){ pin = document.getElementById('pinInput').value; localStorage.setItem('kairo_pin', pin); refreshStatus(); }
 async function refreshStatus(){
   const r = await fetch('/api/status', {headers: hdrs()});
-  if(r.status === 401){ document.getElementById('pinBar').style.display='flex'; document.getElementById('meta').textContent='Locked (Enter PIN)'; return; }
+  if(r.status === 401 || r.status === 429 || r.status === 503){
+    document.getElementById('pinBar').style.display='flex';
+    document.getElementById('meta').textContent = r.status === 429 ? 'Locked (Try again later)' : 'Locked (Enter credential)';
+    return;
+  }
   document.getElementById('pinBar').style.display='none';
   const d = await r.json();
   document.getElementById('meta').textContent = d.device + ' • v' + d.version + ' • ' + d.backend + (d.accessibilityEnabled ? ' • UI Automation ON' : '');
@@ -392,6 +464,10 @@ setInterval(refreshStatus, 2500);
     """.trimIndent()
 
     companion object {
+        private const val MAX_AUTH_FAILURES = 5
+        private const val AUTH_FAILURE_WINDOW_MS = 60_000L
+        private const val AUTH_BLOCK_DURATION_MS = 60_000L
+
         fun buildLocalUrl(port: Int): String {
             val ip = getLocalIpAddress() ?: "127.0.0.1"
             return "http://$ip:$port"
@@ -405,4 +481,17 @@ setInterval(refreshStatus, 2500);
                 ?.hostAddress
         }.getOrNull()
     }
+
+    private enum class ApiAuthentication {
+        AUTHENTICATED,
+        INVALID,
+        RATE_LIMITED,
+        UNAVAILABLE
+    }
+
+    private data class AuthenticationFailureState(
+        val windowStartedAtMs: Long,
+        var failedAttempts: Int = 0,
+        var blockedUntilMs: Long = 0L
+    )
 }

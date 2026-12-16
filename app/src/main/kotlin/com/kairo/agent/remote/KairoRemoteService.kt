@@ -34,7 +34,8 @@ class KairoRemoteService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val port = AgentSettingsStore(this).load().remoteControlPort
+        val settings = AgentSettingsStore(this).ensureRemoteControlCredential()
+        val port = settings.remoteControlPort
         val url = KairoRemoteServer.buildLocalUrl(port)
         val notification = buildNotification(url)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -99,6 +100,7 @@ class KairoRemoteService : Service() {
             val appCtx = context.applicationContext
             val intent = Intent(appCtx, KairoRemoteService::class.java)
             if (enabled) {
+                AgentSettingsStore(appCtx).ensureRemoteControlCredential()
                 appCtx.startForegroundService(intent)
             } else {
                 appCtx.stopService(intent)

@@ -1,6 +1,7 @@
 package com.kairo.agent.data
 
 import android.content.Context
+import java.security.SecureRandom
 
 enum class EngineBackendMode {
     AUTO,
@@ -147,11 +148,36 @@ class AgentSettingsStore(context: Context) {
             .apply()
     }
 
+    fun ensureRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        val settings = load()
+        if (settings.remoteControlPin.isNotBlank()) return@synchronized settings
+
+        val securedSettings = settings.copy(remoteControlPin = generateRemoteControlCredential())
+        save(securedSettings)
+        securedSettings
+    }
+
+    fun regenerateRemoteControlCredential(): AgentSettings = synchronized(REMOTE_CREDENTIAL_LOCK) {
+        load().copy(remoteControlPin = generateRemoteControlCredential()).also(::save)
+    }
+
     fun syncLauncherIcon(settings: AgentSettings) {
         AppIconManager.syncForSettings(appContext, settings)
     }
 
     private companion object {
+        const val REMOTE_CREDENTIAL_LENGTH = 32
+        const val REMOTE_CREDENTIAL_ALPHABET =
+            "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"
+        val REMOTE_CREDENTIAL_LOCK = Any()
+        val SECURE_RANDOM = SecureRandom()
+
+        fun generateRemoteControlCredential(): String = buildString(REMOTE_CREDENTIAL_LENGTH) {
+            repeat(REMOTE_CREDENTIAL_LENGTH) {
+                append(REMOTE_CREDENTIAL_ALPHABET[SECURE_RANDOM.nextInt(REMOTE_CREDENTIAL_ALPHABET.length)])
+            }
+        }
+
         const val KEY_ONBOARDING = "has_completed_onboarding"
         const val KEY_BYPASS = "bypass_compatibility"
         const val KEY_ROOT_POWER = "root_power_mode"
