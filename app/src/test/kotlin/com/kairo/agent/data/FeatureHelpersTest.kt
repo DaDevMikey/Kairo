@@ -14,6 +14,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayOutputStream
+import java.util.Random
 import java.util.zip.Deflater
 
 class FeatureHelpersTest {
@@ -79,28 +80,36 @@ class FeatureHelpersTest {
     @Test
     fun `local document extractor reads plain and FlateDecode pdf text streams`() {
         val streamContent = "BT (Hello Kairo PDF) Tj [(Nested ) 10 (Array)] TJ ET"
-        val deflater = Deflater()
-        deflater.setInput(streamContent.toByteArray(Charsets.ISO_8859_1))
-        deflater.finish()
-        val compressed = ByteArrayOutputStream().use { out ->
-            val buf = ByteArray(256)
-            while (!deflater.finished()) {
-                val n = deflater.deflate(buf)
-                out.write(buf, 0, n)
-            }
-            deflater.end()
-            out.toByteArray()
-        }
-
-        val syntheticPdf = ByteArrayOutputStream().apply {
-            write("%PDF-1.4\n1 0 obj\n<< /Length ${compressed.size} /Filter /FlateDecode >>\nstream\n".toByteArray(Charsets.ISO_8859_1))
-            write(compressed)
-            write("\nendstream\nendobj\n%%EOF".toByteArray(Charsets.ISO_8859_1))
-        }.toByteArray()
+        val syntheticPdf = pdfWithFlateStreams(streamContent.toByteArray(Charsets.ISO_8859_1))
 
         val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
         assertTrue(text.contains("Hello Kairo PDF"))
         assertTrue(text.contains("Nested Array"))
+    }
+
+    @Test
+    fun `local document extractor stops after excessive Flate expansion`() {
+        val highExpansionStream = ByteArray(50_000) { 'A'.code.toByte() }
+        val laterTextStream = "BT (Must Not Be Inflated) Tj ET".toByteArray(Charsets.ISO_8859_1)
+        val syntheticPdf = pdfWithFlateStreams(highExpansionStream, laterTextStream)
+
+        val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
+
+        assertFalse(text.contains("Must Not Be Inflated"))
+    }
+
+    @Test
+    fun `local document extractor enforces aggregate Flate output limit`() {
+        val firstStream = moderatelyCompressiblePdfStream("First bounded stream")
+        val secondStream = moderatelyCompressiblePdfStream("Second bounded stream")
+        val overBudgetStream = moderatelyCompressiblePdfStream("Over aggregate limit")
+        val syntheticPdf = pdfWithFlateStreams(firstStream, secondStream, overBudgetStream)
+
+        val text = LocalDocumentExtractor.extractPdfText(syntheticPdf)
+
+        assertTrue(text.contains("First bounded stream"))
+        assertTrue(text.contains("Second bounded stream"))
+        assertFalse(text.contains("Over aggregate limit"))
     }
 
     @Test
@@ -213,5 +222,42 @@ class FeatureHelpersTest {
         assertEquals("1.1.0", playUpdate?.latestVersion)
         assertEquals(null, playUpdate?.apkUrl)
         assertEquals("https://github.com/DaDevMikey/Kairo/releases/tag/v1.6.1", playUpdate?.releaseUrl)
+    }
+
+    private fun pdfWithFlateStreams(vararg streams: ByteArray): ByteArray = ByteArrayOutputStream().apply {
+        write("%PDF-1.4\n".toByteArray(Charsets.ISO_8859_1))
+        streams.forEachIndexed { index, stream ->
+            val compressed = deflate(stream)
+            write("${index + 1} 0 obj\n<< /Length ${compressed.size} /Filter /FlateDecode >>\nstream\n".toByteArray(Charsets.ISO_8859_1))
+            write(compressed)
+            write("\nendstream\nendobj\n".toByteArray(Charsets.ISO_8859_1))
+        }
+        write("%%EOF".toByteArray(Charsets.ISO_8859_1))
+    }.toByteArray()
+
+    private fun deflate(source: ByteArray): ByteArray {
+        val deflater = Deflater()
+        return try {
+            deflater.setInput(source)
+            deflater.finish()
+            ByteArrayOutputStream().use { out ->
+                val buffer = ByteArray(4 * 1024)
+                while (!deflater.finished()) {
+                    val count = deflater.deflate(buffer)
+                    out.write(buffer, 0, count)
+                }
+                out.toByteArray()
+            }
+        } finally {
+            deflater.end()
+        }
+    }
+
+    private fun moderatelyCompressiblePdfStream(marker: String): ByteArray {
+        val repeatingBlock = ByteArray(16 * 1024).also { Random(7L).nextBytes(it) }
+        val stream = ByteArray(750_000) { repeatingBlock[it % repeatingBlock.size] }
+        val markerBytes = "BT ($marker) Tj ET".toByteArray(Charsets.ISO_8859_1)
+        markerBytes.copyInto(stream, destinationOffset = stream.size - markerBytes.size)
+        return stream
     }
 }
