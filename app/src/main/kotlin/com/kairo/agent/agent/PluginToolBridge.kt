@@ -77,6 +77,15 @@ object PluginToolBridge {
         spec: PluginToolSpec,
         args: JSONObject
     ): AgentActionResult {
+        if (!PluginManager.isPluginEnabled(context, plugin)) {
+            return AgentActionResult(
+                executed = true,
+                summary = "${plugin.name} requires reauthorization",
+                resultData = "Plugin '${plugin.name}' is no longer enabled for its current installed identity.",
+                success = false
+            )
+        }
+
         val missingScopes = PluginManager.getMissingScopes(context, plugin)
         if (missingScopes.isNotEmpty()) {
             val missingList = missingScopes.joinToString(", ") { it.label }
@@ -230,6 +239,15 @@ object PluginToolBridge {
 
                 val conn = object : ServiceConnection {
                     override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                        if (requestWhat == MSG_EXECUTE_TOOL && !PluginManager.isPluginEnabled(appContext, plugin)) {
+                            finishOnce(
+                                onError(
+                                    "${plugin.name} requires reauthorization",
+                                    "Plugin '${plugin.name}' changed identity before IPC and was not invoked."
+                                )
+                            )
+                            return
+                        }
                         if (binder == null) {
                             finishOnce(onError("${plugin.name} returned null binder", "Failed to connect to ${plugin.name}."))
                             return

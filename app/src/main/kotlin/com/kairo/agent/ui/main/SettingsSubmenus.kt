@@ -1155,7 +1155,7 @@ internal fun PluginsSettingsSubmenu(
                                                 )
                                                 plugin.requestedScopes.forEach { scopeItem ->
                                                     val granted = remember(plugin.packageName, scopeItem, pluginRevision) {
-                                                        PluginManager.isPluginScopeGranted(ctx, plugin.packageName, scopeItem)
+                                                        PluginManager.isPluginScopeGranted(ctx, plugin, scopeItem)
                                                     }
                                                     Row(
                                                         modifier = Modifier
