@@ -31,6 +31,8 @@ import com.kairo.agent.agent.McpClientManager
 import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.EphemeralMemoryStore
 import com.kairo.agent.data.MemoryStore
+import com.kairo.agent.data.formatUserMemoryData
+import com.kairo.agent.data.validateUserMemoryFact
 import com.kairo.agent.service.NotificationCatchUpStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -506,9 +508,10 @@ internal class ContextAndWebTools(
     }
 
     fun runPythonScript(script: String): AgentActionResult {
+        // Model-provided code must stay inside the allowlisted evaluator. Native Python would
+        // inherit Kairo's app-private file and network access on devices that expose python3.
         val res = LocalPythonScriptRunner.run(
             script = script,
-            cacheDir = context.cacheDir,
             allowNativePython = false
         )
         val runnerTag = if (res.usedNativePython) "python3" else "local Python"
@@ -588,15 +591,26 @@ internal class ContextAndWebTools(
         }
     }
 
-    fun readMemories(): AgentActionResult {
-        val items = memoryStore.loadMemories()
-        val result = if (items.isEmpty()) "No memories are currently saved." else "Saved memories: " + items.joinToString("; ") { it.fact }
-        return AgentActionResult(executed = true, summary = "Read ${items.size} memory item(s)", resultData = result, success = true)
+    suspend fun readMemories(): AgentActionResult {
+        val snapshot = memoryStore.loadAgentMemories()
+        val result = if (snapshot.items.isEmpty() && snapshot.omittedUnsafeCount == 0) {
+            "No memories are currently saved."
+        } else {
+            formatUserMemoryData(snapshot.items.map { it.fact }, snapshot.omittedUnsafeCount)
+        }
+        return AgentActionResult(executed = true, summary = "Read ${snapshot.items.size} memory item(s)", resultData = result, success = true)
     }
 
-    fun saveMemory(fact: String): AgentActionResult {
-        val saved = memoryStore.addMemory(fact)
-        val msg = if (saved) "Remembered: $fact" else "Already in memory: $fact"
+    suspend fun saveMemory(fact: String): AgentActionResult {
+        val validatedFact = validateUserMemoryFact(fact)
+            ?: return AgentActionResult(
+                executed = true,
+                summary = "Memory was not saved",
+                resultData = "Only a single declarative user fact without instructions or tool markup can be saved.",
+                success = false
+            )
+        val saved = memoryStore.addUserConfirmedFact(validatedFact)
+        val msg = if (saved) "Remembered: $validatedFact" else "Already in memory: $validatedFact"
         return AgentActionResult(executed = true, summary = msg, resultData = msg, success = true)
     }
 

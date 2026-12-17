@@ -3,6 +3,7 @@ package com.kairo.agent.ui.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.PersistableBundle
 import android.widget.Toast
 import java.net.URI
 import androidx.compose.foundation.clickable
@@ -54,10 +55,17 @@ fun copyTextToClipboard(
     context: Context,
     label: String,
     text: String,
-    toastMessage: String? = null
+    toastMessage: String? = null,
+    sensitive: Boolean = false
 ) {
     val cb = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-    cb.setPrimaryClip(ClipData.newPlainText(label, text))
+    val clip = ClipData.newPlainText(label, text)
+    if (sensitive) {
+        clip.description.extras = PersistableBundle().apply {
+            putBoolean("android.content.extra.IS_SENSITIVE", true)
+        }
+    }
+    cb.setPrimaryClip(clip)
     if (!toastMessage.isNullOrBlank()) {
         Toast.makeText(context, toastMessage, Toast.LENGTH_SHORT).show()
     }
@@ -90,7 +98,8 @@ internal fun addSuppressedWarningKey(suppressed: Set<String>, key: String): Set<
 internal fun toolConfirmationWarningKey(kind: ToolConfirmationKind): String? = when (kind) {
     ToolConfirmationKind.INTERNET_CONNECTION -> TOOL_INTERNET_WARNING_KEY
     ToolConfirmationKind.EXTERNAL_APP -> TOOL_EXTERNAL_APP_WARNING_KEY
-    ToolConfirmationKind.DEVICE_ACTION -> null
+    ToolConfirmationKind.DEVICE_ACTION,
+    ToolConfirmationKind.SENSITIVE_DATA -> null
 }
 
 fun isExternalWarningSuppressed(context: Context, key: String): Boolean =
@@ -448,7 +457,8 @@ fun ToolConfirmationDialog(
             stringResource(R.string.confirm_open_btn),
             Icons.AutoMirrored.Filled.OpenInNew
         )
-        ToolConfirmationKind.DEVICE_ACTION -> Triple(
+        ToolConfirmationKind.DEVICE_ACTION,
+        ToolConfirmationKind.SENSITIVE_DATA -> Triple(
             stringResource(R.string.confirm_action_colon, toolName),
             stringResource(R.string.allow),
             Icons.Default.Warning

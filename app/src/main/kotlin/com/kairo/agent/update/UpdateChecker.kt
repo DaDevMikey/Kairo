@@ -2,6 +2,7 @@ package com.kairo.agent.update
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.content.FileProvider
@@ -15,6 +16,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 
 data class PluginUpdateInfo(
     val packageName: String,
@@ -50,6 +52,59 @@ sealed interface UpdateCheckResult {
     ) : UpdateCheckResult
 
     data class Unavailable(val reason: String) : UpdateCheckResult
+}
+
+internal data class ApkUpdateIdentity(
+    val packageName: String,
+    val versionName: String,
+    val versionCode: Long,
+    val currentSigners: Set<String>,
+    val signingHistory: Set<String>,
+    val hasMultipleSigners: Boolean
+)
+
+internal enum class ApkUpdateValidationFailure(val userMessage: String) {
+    INSTALLED_PACKAGE_MISMATCH("The installed package identity changed before the update could be verified."),
+    ARCHIVE_PACKAGE_MISMATCH("The downloaded APK belongs to a different app."),
+    VERSION_NAME_MISMATCH("The downloaded APK version does not match the advertised update."),
+    VERSION_CODE_NOT_NEWER("The downloaded APK is not newer than the installed app."),
+    MISSING_SIGNERS("The APK signing identity could not be verified."),
+    SIGNER_MISMATCH("The downloaded APK was signed by an incompatible signer.")
+}
+
+internal fun validateApkUpdateIdentity(
+    expectedPackageName: String,
+    expectedVersionName: String,
+    installed: ApkUpdateIdentity,
+    archive: ApkUpdateIdentity
+): ApkUpdateValidationFailure? {
+    if (installed.packageName != expectedPackageName) {
+        return ApkUpdateValidationFailure.INSTALLED_PACKAGE_MISMATCH
+    }
+    if (archive.packageName != expectedPackageName) {
+        return ApkUpdateValidationFailure.ARCHIVE_PACKAGE_MISMATCH
+    }
+
+    val expectedVersion = expectedVersionName.trim().removePrefix("v").removePrefix("V")
+    val archiveVersion = archive.versionName.trim().removePrefix("v").removePrefix("V")
+    if (expectedVersion.isBlank() || archiveVersion != expectedVersion) {
+        return ApkUpdateValidationFailure.VERSION_NAME_MISMATCH
+    }
+    if (archive.versionCode <= installed.versionCode) {
+        return ApkUpdateValidationFailure.VERSION_CODE_NOT_NEWER
+    }
+    if (installed.currentSigners.isEmpty() || archive.currentSigners.isEmpty()) {
+        return ApkUpdateValidationFailure.MISSING_SIGNERS
+    }
+
+    val compatibleSigner = if (installed.hasMultipleSigners || archive.hasMultipleSigners) {
+        installed.hasMultipleSigners &&
+            archive.hasMultipleSigners &&
+            archive.currentSigners == installed.currentSigners
+    } else {
+        archive.signingHistory.containsAll(installed.currentSigners)
+    }
+    return if (compatibleSigner) null else ApkUpdateValidationFailure.SIGNER_MISMATCH
 }
 
 /**
@@ -408,11 +463,21 @@ class UpdateChecker(private val context: Context) {
         }
     }
 
-    fun launchApkInstaller(targetFile: File): Result<Unit> =
+    fun launchApkInstaller(
+        targetFile: File,
+        expectedPackageName: String,
+        expectedVersionName: String
+    ): Result<Unit> =
         if (!AppEdition.allowInAppApkDownload) {
             Result.failure(UnsupportedOperationException("In-app APK installation is disabled in this edition."))
         } else {
             runCatching {
+                try {
+                    verifyApkUpdate(targetFile, expectedPackageName, expectedVersionName)
+                } catch (error: Throwable) {
+                    runCatching { targetFile.delete() }
+                    throw error
+                }
                 val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
                 val installIntent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, "application/vnd.android.package-archive")
@@ -425,6 +490,8 @@ class UpdateChecker(private val context: Context) {
     suspend fun downloadAndInstallApk(
         apkUrl: String,
         fileName: String,
+        expectedPackageName: String,
+        expectedVersionName: String,
         onProgress: (Int) -> Unit = {}
     ): Result<Unit> {
         if (!AppEdition.allowInAppApkDownload) {
@@ -438,12 +505,110 @@ class UpdateChecker(private val context: Context) {
         return fileRes.fold(
             onSuccess = { file ->
                 withContext(Dispatchers.Main) {
-                    launchApkInstaller(file)
+                    launchApkInstaller(file, expectedPackageName, expectedVersionName)
                 }
             },
             onFailure = { Result.failure(it) }
         )
     }
+
+    private fun verifyApkUpdate(
+        targetFile: File,
+        expectedPackageName: String,
+        expectedVersionName: String
+    ) {
+        val installed = readInstalledApkIdentity(expectedPackageName)
+        val archive = readArchiveApkIdentity(targetFile)
+        val failure = validateApkUpdateIdentity(
+            expectedPackageName = expectedPackageName,
+            expectedVersionName = expectedVersionName,
+            installed = installed,
+            archive = archive
+        )
+        if (failure != null) {
+            throw SecurityException(failure.userMessage)
+        }
+    }
+
+    private fun readInstalledApkIdentity(packageName: String): ApkUpdateIdentity {
+        val flags = signingInfoFlags()
+        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageInfo(
+                packageName,
+                PackageManager.PackageInfoFlags.of(flags.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(packageName, flags)
+        }
+        return packageInfo.toApkUpdateIdentity()
+    }
+
+    private fun readArchiveApkIdentity(targetFile: File): ApkUpdateIdentity {
+        val flags = signingInfoFlags()
+        val packageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.packageManager.getPackageArchiveInfo(
+                targetFile.absolutePath,
+                PackageManager.PackageInfoFlags.of(flags.toLong())
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageArchiveInfo(targetFile.absolutePath, flags)
+        } ?: throw SecurityException("The downloaded file is not a valid APK.")
+        return packageInfo.toApkUpdateIdentity()
+    }
+
+    private fun signingInfoFlags(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            PackageManager.GET_SIGNING_CERTIFICATES
+        } else {
+            @Suppress("DEPRECATION")
+            PackageManager.GET_SIGNATURES
+        }
+
+    private fun PackageInfo.toApkUpdateIdentity(): ApkUpdateIdentity {
+        val (currentSigners, signingHistory, hasMultipleSigners) =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                val info = signingInfo
+                    ?: throw SecurityException("The APK signing identity could not be read.")
+                val current = info.apkContentsSigners.orEmpty()
+                    .mapTo(mutableSetOf()) { signerSha256(it.toByteArray()) }
+                val multiple = info.hasMultipleSigners()
+                val history = if (multiple) {
+                    current
+                } else {
+                    info.signingCertificateHistory.orEmpty()
+                        .mapTo(mutableSetOf()) { signerSha256(it.toByteArray()) }
+                        .ifEmpty { current }
+                }
+                Triple(current, history, multiple)
+            } else {
+                @Suppress("DEPRECATION")
+                val current = signatures.orEmpty()
+                    .mapTo(mutableSetOf()) { signerSha256(it.toByteArray()) }
+                Triple(current, current, current.size > 1)
+            }
+
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            versionCode.toLong()
+        }
+        return ApkUpdateIdentity(
+            packageName = packageName,
+            versionName = versionName.orEmpty(),
+            versionCode = code,
+            currentSigners = currentSigners,
+            signingHistory = signingHistory,
+            hasMultipleSigners = hasMultipleSigners
+        )
+    }
+
+    private fun signerSha256(certificate: ByteArray): String =
+        MessageDigest.getInstance("SHA-256")
+            .digest(certificate)
+            .joinToString("") { "%02X".format(it) }
 
     internal fun isNewerVersion(latest: String, current: String): Boolean =
         isNewerSemver(latest, current)

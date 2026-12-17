@@ -88,7 +88,9 @@ import com.kairo.agent.ui.theme.LocalSesl9Enabled
 import com.kairo.agent.ui.theme.oneUiSurfaceRim
 import com.kairo.agent.update.PluginUpdateInfo
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun EngineSettingsSubmenu(
@@ -1036,7 +1038,7 @@ internal fun PluginsSettingsSubmenu(
                                                 )
                                                 plugin.requestedScopes.forEach { scopeItem ->
                                                     val granted = remember(plugin.packageName, scopeItem, pluginRevision) {
-                                                        PluginManager.isPluginScopeGranted(ctx, plugin.packageName, scopeItem)
+                                                        PluginManager.isPluginScopeGranted(ctx, plugin, scopeItem)
                                                     }
                                                     Row(
                                                         modifier = Modifier

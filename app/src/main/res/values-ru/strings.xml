@@ -169,7 +169,7 @@
     <string name="btn_download_apk">Скачать APK</string>
     <string name="memory_sheet_title">Память Kairo</string>
     <string name="memory_clear_all">Очистить всё</string>
-    <string name="memory_body">Kairo автоматически сохраняет важные факты с тегами &lt;memory&gt; и добавляет их во все чаты.</string>
+    <string name="memory_body">Kairo сохраняет подтверждённые вами факты и использует их для персонализации будущих чатов.</string>
     <string name="memory_add_placeholder">Добавить воспоминание…</string>
     <string name="memory_save">Сохранить</string>
     <string name="no_memories_yet">Нет сохранённых воспоминаний.</string>
@@ -289,8 +289,8 @@
     <string name="remote_web_title">Веб-управление по Wi-Fi (LAN)</string>
     <string name="remote_web_sub">Управляйте Kairo через браузер в локальной сети Wi-Fi</string>
     <string name="remote_url_label">Откройте на другом устройстве:</string>
-    <string name="remote_pin_label">Необязательный PIN-код доступа</string>
-    <string name="remote_pin_placeholder">Оставьте пустым без PIN</string>
+    <string name="remote_pin_label">Код доступа</string>
+    <string name="remote_pin_placeholder">Создаётся при включении веб-управления</string>
     <string name="remote_accessibility_title">Служба UI-автоматизации</string>
     <string name="remote_accessibility_enabled">Включено — Kairo может нажимать, свайпать и читать экран</string>
     <string name="remote_accessibility_disabled">Отключено — включите в Специальных возможностях Android</string>

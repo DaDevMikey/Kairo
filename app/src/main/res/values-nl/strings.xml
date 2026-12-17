@@ -169,7 +169,7 @@
     <string name="btn_download_apk">APK downloaden</string>
     <string name="memory_sheet_title">Kairo Geheugen</string>
     <string name="memory_clear_all">Alles wissen</string>
-    <string name="memory_body">Kairo slaat automatisch belangrijke feiten op met &lt;memory&gt;-tags en injecteert ze in alle chats.</string>
+    <string name="memory_body">Kairo bewaart feiten die je goedkeurt en gebruikt ze om toekomstige chats te personaliseren.</string>
     <string name="memory_add_placeholder">Geheugen toevoegen…</string>
     <string name="memory_save">Opslaan</string>
     <string name="no_memories_yet">Nog geen geheugens opgeslagen.</string>
@@ -289,8 +289,8 @@
     <string name="remote_web_title">Web-afstandsbediening (LAN)</string>
     <string name="remote_web_sub">Bedien Kairo vanuit een browser op je lokale wifi-netwerk</string>
     <string name="remote_url_label">Open op een ander apparaat:</string>
-    <string name="remote_pin_label">Optionele toegangscode (PIN)</string>
-    <string name="remote_pin_placeholder">Laat leeg voor geen PIN</string>
+    <string name="remote_pin_label">Toegangscode</string>
+    <string name="remote_pin_placeholder">Wordt gegenereerd wanneer webafstandsbediening is ingeschakeld</string>
     <string name="remote_accessibility_title">UI-automatiseringsservice</string>
     <string name="remote_accessibility_enabled">Ingeschakeld — Kairo kan tikken, vegen en schermen lezen</string>
     <string name="remote_accessibility_disabled">Uitgeschakeld — Schakel in bij Toegankelijkheid voor UI-bediening</string>

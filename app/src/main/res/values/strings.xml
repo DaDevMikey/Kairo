@@ -196,7 +196,7 @@
     <!-- Memory sheet -->
     <string name="memory_sheet_title">Kairo Memory</string>
     <string name="memory_clear_all">Clear all</string>
-    <string name="memory_body">Kairo automatically saves important facts with &lt;memory&gt; tags and injects them across all chats.</string>
+    <string name="memory_body">Kairo saves facts you approve and uses them to personalize future chats.</string>
     <string name="memory_add_placeholder">Add a memory…</string>
     <string name="memory_save">Save</string>
     <string name="no_memories_yet">No memories saved yet.</string>
@@ -326,7 +326,7 @@
     <!-- Remote Control & UI Automation -->
     <string name="remote_section_title">Remote Control &amp; UI Automation</string>
     <string name="remote_web_title">Web Remote Control (LAN)</string>
-    <string name="remote_web_sub">Control Kairo from a browser on your local Wi-Fi network</string>
+    <string name="remote_web_sub">Control Kairo securely from a browser on your local Wi-Fi network</string>
     <string name="remote_url_label">Open on another device:</string>
     <string name="remote_pin_label">Optional Access PIN</string>
     <string name="remote_pin_placeholder">Leave blank for no PIN</string>

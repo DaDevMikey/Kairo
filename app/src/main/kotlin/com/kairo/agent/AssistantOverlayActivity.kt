@@ -86,6 +86,7 @@ class AssistantOverlayActivity : ComponentActivity() {
             val bitmap = ScreenContextHolder.decodeBitmapFromUri(this, uri)
             if (bitmap != null) {
                 attachedImage = bitmap
+                capturedScreenText = null
                 isScreenAttachment = false
                 statusMessage = null
             } else {
@@ -93,6 +94,9 @@ class AssistantOverlayActivity : ComponentActivity() {
             }
         }
     }
+
+    private var activeAssistSessionId by mutableStateOf<String?>(null)
+    private var capturedScreenText by mutableStateOf<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -135,8 +139,8 @@ class AssistantOverlayActivity : ComponentActivity() {
 
         setContent {
             val voiceState by voiceController.state.collectAsState()
-            val hasScreenText = !ScreenContextHolder.extractedScreenText.isNullOrBlank() ||
-                ScreenContextHolder.capturedScreenshot != null
+            val hasScreenText = !capturedScreenText.isNullOrBlank() ||
+                activeAssistSessionId?.let { ScreenContextHolder.snapshot(it)?.hasContent == true } == true
 
             GemmATheme(darkTheme = true) {
                 GemmaAssistantSheet(
@@ -193,6 +197,8 @@ class AssistantOverlayActivity : ComponentActivity() {
                             }
                         }
                         com.kairo.agent.data.OverlayHandoffHolder.setTurns(turnsToHandoff)
+                        activeAssistSessionId?.let(ScreenContextHolder::discardSession)
+                        activeAssistSessionId = null
                         runCatching {
                             val launch = packageManager.getLaunchIntentForPackage(packageName)
                                 ?: Intent(this, MainActivity::class.java)
@@ -201,7 +207,11 @@ class AssistantOverlayActivity : ComponentActivity() {
                         }
                         finish()
                     },
-                    onDismiss = { finish() }
+                    onDismiss = {
+                        activeAssistSessionId?.let(ScreenContextHolder::discardSession)
+                        activeAssistSessionId = null
+                        finish()
+                    }
                 )
 
                 pendingToolConfirmation?.let { pending ->
@@ -231,8 +241,11 @@ class AssistantOverlayActivity : ComponentActivity() {
             actionSuccess = true
             statusMessage = null
         }
-        if (intent?.getBooleanExtra(EXTRA_FROM_ASSIST_SESSION, false) == true) {
-            attachCapturedScreen()
+        val newAssistSessionId = intent?.getStringExtra(EXTRA_ASSIST_SESSION_ID)?.takeIf { it.isNotBlank() }
+        if (newAssistSessionId != null && newAssistSessionId != activeAssistSessionId) {
+            activeAssistSessionId?.let(ScreenContextHolder::discardSession)
+            activeAssistSessionId = newAssistSessionId
+            attachCapturedScreen(newAssistSessionId)
         }
         if (intent?.getBooleanExtra(EXTRA_AUTO_LISTEN, false) == true ||
             intent?.getBooleanExtra("start_voice", false) == true
@@ -242,11 +255,12 @@ class AssistantOverlayActivity : ComponentActivity() {
         }
     }
 
-    private fun attachCapturedScreen() {
-        val screenshot = ScreenContextHolder.capturedScreenshot
-        val screenText = ScreenContextHolder.extractedScreenText
-        if (screenshot != null || !screenText.isNullOrBlank()) {
-            attachedImage = screenshot
+    private fun attachCapturedScreen(sessionId: String? = activeAssistSessionId) {
+        val id = sessionId ?: return
+        val snap = ScreenContextHolder.snapshot(id) ?: return
+        if (snap.hasContent) {
+            attachedImage = snap.screenshot
+            capturedScreenText = snap.screenText
             isScreenAttachment = true
         }
     }
@@ -281,8 +295,10 @@ class AssistantOverlayActivity : ComponentActivity() {
         voiceController.stopSpeaking()
 
         val imageToSend = attachedImage
-        val screenText = if (isScreenAttachment) ScreenContextHolder.extractedScreenText else null
+        val consumed = if (isScreenAttachment) activeAssistSessionId?.let(ScreenContextHolder::consumeSession) else null
+        val screenText = if (isScreenAttachment) (consumed?.screenText ?: capturedScreenText) else null
         attachedImage = null
+        capturedScreenText = null
         isScreenAttachment = false
         val currentSettings = settingsStore.load()
 
@@ -357,6 +373,8 @@ class AssistantOverlayActivity : ComponentActivity() {
 
     override fun onDestroy() {
         runCatching { activeGenerationJob?.cancel() }
+        activeAssistSessionId?.let(ScreenContextHolder::discardSession)
+        activeAssistSessionId = null
         runCatching { voiceController.release() }
         runCatching { engine.shutdown() }
         super.onDestroy()
@@ -366,6 +384,6 @@ class AssistantOverlayActivity : ComponentActivity() {
         const val EXTRA_INITIAL_RESPONSE = "extra_initial_response"
         const val EXTRA_ACTION_SUMMARY = "extra_action_summary"
         const val EXTRA_AUTO_LISTEN = "extra_auto_listen"
-        const val EXTRA_FROM_ASSIST_SESSION = "extra_from_assist_session"
+        const val EXTRA_ASSIST_SESSION_ID = "extra_assist_session_id"
     }
 }
