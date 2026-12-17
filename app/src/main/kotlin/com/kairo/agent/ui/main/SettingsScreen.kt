@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -99,6 +100,7 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class SettingsCategory {
     ENGINE,
     ASSISTANT,
+    CUSTOMIZATION,
     DATA_PERMISSIONS,
     PLUGINS,
     UPDATES_ABOUT
@@ -313,6 +315,7 @@ fun SettingsScreen(
         null -> stringResource(R.string.settings_title)
         SettingsCategory.ENGINE -> stringResource(R.string.settings_section_engine)
         SettingsCategory.ASSISTANT -> stringResource(R.string.settings_cat_assistant)
+        SettingsCategory.CUSTOMIZATION -> stringResource(R.string.settings_cat_customization)
         SettingsCategory.DATA_PERMISSIONS -> stringResource(R.string.settings_section_data)
         SettingsCategory.PLUGINS -> selectedInlinePlugin?.name ?: stringResource(R.string.plugins_section_title)
         SettingsCategory.UPDATES_ABOUT -> stringResource(R.string.settings_cat_updates_about)
@@ -461,6 +464,11 @@ fun SettingsScreen(
                         onToggleWakeWord = onToggleWakeWord,
                         onManageMacros = { showManageMacros = true },
                         onOpenAssistantSettings = onOpenAssistantSettings
+                    )
+
+                    SettingsCategory.CUSTOMIZATION -> CustomizationSettingsSubmenu(
+                        settings = state.settings,
+                        onUpdateSettings = onUpdateSettings
                     )
 
                     SettingsCategory.DATA_PERMISSIONS -> DataPermissionsSubmenu(
@@ -689,6 +697,14 @@ private fun SettingsHubContent(
     )
 
     val appItems = buildList {
+        add(
+            SettingsCategoryItem(
+                category = SettingsCategory.CUSTOMIZATION,
+                icon = Icons.Default.Palette,
+                title = stringResource(R.string.settings_cat_customization),
+                subtitle = stringResource(R.string.settings_cat_customization_sub)
+            )
+        )
         add(
             SettingsCategoryItem(
                 category = SettingsCategory.UPDATES_ABOUT,
