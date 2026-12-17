@@ -25,6 +25,7 @@ class PlayBoundaryTest {
             "WRITE_SETTINGS",
             "FOREGROUND_SERVICE_DATA_SYNC",
             "FOREGROUND_SERVICE_MICROPHONE",
+            "FOREGROUND_SERVICE",
             "WakeWordService",
             "BIND_ACCESSIBILITY_SERVICE",
             "KairoAccessibilityService",
