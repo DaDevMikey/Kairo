@@ -52,8 +52,6 @@
     <string name="tour_ready_cta">准备好了吗？现在亲自试试！</string>
     <string name="settings_section_agent">智能体与性能</string>
     <string name="settings_section_data">记忆与连接</string>
-    <string name="setting_wake_word_title">Hey Kairo 唤醒词</string>
-    <string name="setting_wake_word_sub">后台免提语音唤醒 (/kaj/roo/)</string>
     <string name="setting_nerd_stats_title">实时极客数据 (tok/s, RAM)</string>
     <string name="setting_nerd_stats_sub">显示本地推理速度与内存占用</string>
     <string name="setting_mini_mode_title">外屏迷你悬浮模式</string>
@@ -97,7 +95,6 @@
     <string name="drawer_kairo_by">Kairo • 由 DaManMikey 制作</string>
     <string name="drawer_on_device">本地运行 • GEMMA 4</string>
     <string name="drawer_release_notes">更新日志</string>
-    <string name="drawer_wake_word">Hey Kairo 唤醒词</string>
     <string name="drawer_search_placeholder">搜索最近对话</string>
     <string name="drawer_no_chats_yet">暂无最近对话。</string>
     <string name="drawer_no_matching_chats">未找到匹配对话。</string>

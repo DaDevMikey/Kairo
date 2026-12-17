@@ -52,8 +52,6 @@
     <string name="tour_ready_cta">Готовы? Попробуйте прямо сейчас!</string>
     <string name="settings_section_agent">Агент и производительность</string>
     <string name="settings_section_data">Память и подключения</string>
-    <string name="setting_wake_word_title">Голосовая активация Hey Kairo</string>
-    <string name="setting_wake_word_sub">Фоновое прослушивание (/kaj/roo/)</string>
     <string name="setting_nerd_stats_title">Статистика (ток/с, ОЗУ)</string>
     <string name="setting_nerd_stats_sub">Показывать метрики скорости на устройстве</string>
     <string name="setting_mini_mode_title">Мини-режим на внешнем экране</string>
@@ -97,7 +95,6 @@
     <string name="drawer_kairo_by">Kairo • от DaManMikey</string>
     <string name="drawer_on_device">НА УСТРОЙСТВЕ • GEMMA 4</string>
     <string name="drawer_release_notes">Список изменений</string>
-    <string name="drawer_wake_word">Голосовая активация Hey Kairo</string>
     <string name="drawer_search_placeholder">Поиск по чатам</string>
     <string name="drawer_no_chats_yet">Нет недавних чатов.</string>
     <string name="drawer_no_matching_chats">Чаты не найдены.</string>

@@ -188,7 +188,6 @@ import com.kairo.agent.data.MemoryStore
 import com.kairo.agent.data.PluginManager
 import com.kairo.agent.engine.CompatibilityChecker
 import com.kairo.agent.engine.ModelAvailability
-import com.kairo.agent.service.WakeWordService
 import com.kairo.agent.ui.components.ExternalAccessKind
 import com.kairo.agent.ui.components.ExternalAccessRequest
 import com.kairo.agent.ui.components.ExternalAccessWarningDialog
@@ -261,7 +260,6 @@ fun MainScreen(
 
     val viewModel: MainScreenViewModel = viewModel { MainScreenViewModel.create(context) }
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val wakeWordRunning by WakeWordService.isRunning.collectAsStateWithLifecycle()
 
     val voiceController = remember(context) {
         VoiceController(context) { spoken ->
@@ -302,14 +300,6 @@ fun MainScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) voiceController.toggleListening()
-    }
-
-    val wakePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        val micOk = results[Manifest.permission.RECORD_AUDIO] == true ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (micOk) WakeWordService.start(context)
     }
 
     val healthPermissions = remember {
@@ -478,7 +468,6 @@ fun MainScreen(
                 isListening = voiceState.isListening,
                 rmsDb = voiceState.rmsDb,
                 partialTranscript = voiceState.partialText,
-                wakeWordEnabled = wakeWordRunning,
                 attachedImage = attachedImage,
                 attachedDocument = attachedDocument,
                 onPickImage = {
@@ -556,26 +545,6 @@ fun MainScreen(
                 onAddMemory = viewModel::addMemory,
                 onDeleteMemory = viewModel::deleteMemory,
                 onClearMemories = viewModel::clearMemories,
-                onToggleWakeWord = { enable ->
-                    if (!enable) {
-                        WakeWordService.stop(context)
-                    } else if ("mic" in state.settings.disabledConnections) {
-                        Toast.makeText(context, micDisabledMsg, Toast.LENGTH_SHORT).show()
-                    } else {
-                        val needed = buildList {
-                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                                add(Manifest.permission.RECORD_AUDIO)
-                            }
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                add(Manifest.permission.POST_NOTIFICATIONS)
-                            }
-                        }
-                        if (needed.isEmpty()) WakeWordService.start(context)
-                        else wakePermissionLauncher.launch(needed.toTypedArray())
-                    }
-                },
                 onRefreshStatus = viewModel::refreshStatus,
                 onDownloadModel = viewModel::downloadModel,
                 onWarmupModel = viewModel::warmupModel,
@@ -591,7 +560,6 @@ fun MainScreen(
                         if (!granted) {
                             micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
                         } else {
-                            if (wakeWordRunning) WakeWordService.stop(context)
                             if (SpeechRecognizer.isRecognitionAvailable(context)) {
                                 voiceController.toggleListening()
                             } else {
@@ -648,7 +616,6 @@ internal fun MainScreenContent(
     isListening: Boolean,
     rmsDb: Float = 0f,
     partialTranscript: String,
-    wakeWordEnabled: Boolean,
     attachedImage: Bitmap? = null,
     attachedDocument: AttachedDocumentContext? = null,
     onPickImage: () -> Unit = {},
@@ -678,7 +645,6 @@ internal fun MainScreenContent(
     onAddMemory: (String) -> Unit,
     onDeleteMemory: (String) -> Unit,
     onClearMemories: () -> Unit,
-    onToggleWakeWord: (Boolean) -> Unit,
     onRefreshStatus: () -> Unit,
     onDownloadModel: () -> Unit,
     onWarmupModel: () -> Unit,
@@ -965,7 +931,6 @@ internal fun MainScreenContent(
                         agentQuickActions = agentQuickActions,
                         isListening = isListening,
                         rmsDb = rmsDb,
-                        wakeWordEnabled = wakeWordEnabled,
                         attachedImage = attachedImage,
                         attachedDocument = attachedDocument,
                         drawerState = drawerState,
@@ -1040,7 +1005,6 @@ internal fun MainScreenContent(
                             scrollToBottomNonce++
                             onSelectChat(chat)
                         },
-                        onToggleWakeWord = onToggleWakeWord,
                         onDownloadModel = onDownloadModel,
                         onMicClick = onMicClick,
                         onSpeakResponse = onSpeakResponse,
@@ -1056,14 +1020,12 @@ internal fun MainScreenContent(
                 MainRoute.SETTINGS -> {
                     SettingsScreen(
                         state = state,
-                        wakeWordEnabled = wakeWordEnabled,
                         initialCategory = settingsInitialCategory,
                         onBack = {
                             settingsInitialCategory = null
                             activeRoute = MainRoute.CHAT
                         },
                         onUpdateSettings = onUpdateSettings,
-                        onToggleWakeWord = onToggleWakeWord,
                         onOpenMemory = { showMemorySheet = true },
                         onOpenConnections = { showConnectionsSheet = true },
                         onOpenReleaseNotes = {
@@ -1119,9 +1081,6 @@ internal fun MainScreenContent(
                     state.settings.disabledConnections + key
                 }
                 onUpdateSettings(state.settings.copy(disabledConnections = updated))
-                if (key == "mic" && !enabled && wakeWordEnabled) {
-                    onToggleWakeWord(false)
-                }
             },
             onMicClick = onMicClick,
             onGrantLocation = onGrantLocation,
@@ -1183,7 +1142,6 @@ private fun ChatHomeScaffold(
     agentQuickActions: List<Pair<String, String>>,
     isListening: Boolean,
     rmsDb: Float,
-    wakeWordEnabled: Boolean,
     attachedImage: Bitmap?,
     attachedDocument: AttachedDocumentContext?,
     drawerState: androidx.compose.material3.DrawerState,
@@ -1216,7 +1174,6 @@ private fun ChatHomeScaffold(
     onRegenerateTurn: (Int) -> Unit,
     onSelectTurnVersion: (Int, Int) -> Unit,
     onSelectChat: (ChatRecord) -> Unit,
-    onToggleWakeWord: (Boolean) -> Unit,
     onDownloadModel: () -> Unit,
     onMicClick: () -> Unit,
     onSpeakResponse: (String) -> Unit,
@@ -1238,14 +1195,12 @@ private fun ChatHomeScaffold(
         drawerContent = {
             MainDrawerContent(
                 state = state,
-                wakeWordEnabled = wakeWordEnabled,
                 drawerScrollState = drawerScrollState,
                 isDrawerOpen = drawerState.isOpen,
                 onCloseDrawer = onCloseDrawer,
                 onNewChat = onNewChat,
                 onNewIncognitoChat = onNewIncognitoChat,
                 onOpenReleaseNotes = onOpenReleaseNotes,
-                onToggleWakeWord = onToggleWakeWord,
                 onRequestClearAllChats = onRequestClearAllChats,
                 onSelectChat = onSelectChat,
                 onRequestDeleteChat = onRequestDeleteChat,
@@ -2095,7 +2050,6 @@ fun MainScreenPreview() {
             state = GemmAHomeState(availability = ModelAvailability.AVAILABLE),
             isListening = false,
             partialTranscript = "",
-            wakeWordEnabled = false,
             onSendPrompt = {},
             onNewChat = {},
             onSelectChat = {},
@@ -2103,7 +2057,6 @@ fun MainScreenPreview() {
             onAddMemory = {},
             onDeleteMemory = {},
             onClearMemories = {},
-            onToggleWakeWord = {},
             onRefreshStatus = {},
             onDownloadModel = {},
             onWarmupModel = {},

@@ -24,6 +24,8 @@ class PlayBoundaryTest {
             "CALL_PHONE",
             "WRITE_SETTINGS",
             "FOREGROUND_SERVICE_DATA_SYNC",
+            "FOREGROUND_SERVICE_MICROPHONE",
+            "WakeWordService",
             "BIND_ACCESSIBILITY_SERVICE",
             "KairoAccessibilityService",
             "KairoRemoteService"
@@ -32,6 +34,5 @@ class PlayBoundaryTest {
             assertFalse("Play manifest must not contain $marker", manifest.contains(marker))
         }
         assertTrue(manifest.contains("com.kairo.agent.PLUGIN"))
-        assertTrue(manifest.contains("FOREGROUND_SERVICE_MICROPHONE"))
     }
 }

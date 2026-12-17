@@ -52,8 +52,6 @@
     <string name="tour_ready_cta">Bereit? Probier es jetzt selbst aus!</string>
     <string name="settings_section_agent">Agent &amp; Leistung</string>
     <string name="settings_section_data">Speicher &amp; Verbindungen</string>
-    <string name="setting_wake_word_title">Hey Kairo Aktivierungswort</string>
-    <string name="setting_wake_word_sub">Freisprech-Erkennung (/kaj/roo/) im Hintergrund</string>
     <string name="setting_nerd_stats_title">Live-Nerd-Statistiken (tok/s, RAM)</string>
     <string name="setting_nerd_stats_sub">Echtzeit-Geschwindigkeitsmetriken auf dem Gerät anzeigen</string>
     <string name="setting_mini_mode_title">Cover-Screen Mini-Modus Overlay</string>
@@ -97,7 +95,6 @@
     <string name="drawer_kairo_by">Kairo • von DaManMikey</string>
     <string name="drawer_on_device">AUF GERÄT • GEMMA 4</string>
     <string name="drawer_release_notes">Versionshinweise</string>
-    <string name="drawer_wake_word">Hey Kairo Aktivierungswort</string>
     <string name="drawer_search_placeholder">Chats durchsuchen</string>
     <string name="drawer_no_chats_yet">Noch keine Chats.</string>
     <string name="drawer_no_matching_chats">Keine passenden Chats.</string>

@@ -52,8 +52,6 @@
     <string name="tour_ready_cta">Ready? Try it yourself now!</string>
     <string name="settings_section_agent">Agent &amp; Performance</string>
     <string name="settings_section_data">Memory &amp; Connections</string>
-    <string name="setting_wake_word_title">Hey Kairo Wake Word</string>
-    <string name="setting_wake_word_sub">Listen hands-free (/kaj/roo/) in the background</string>
     <string name="setting_nerd_stats_title">Live Nerd Stats (tok/s, RAM)</string>
     <string name="setting_nerd_stats_sub">Show real-time on-device speed metrics</string>
     <string name="setting_mini_mode_title">Cover-Screen Mini-Mode Overlay</string>
@@ -104,7 +102,6 @@
     <string name="drawer_kairo_by">Kairo • by DaManMikey</string>
     <string name="drawer_on_device">ON-DEVICE • GEMMA 4</string>
     <string name="drawer_release_notes">Release Notes</string>
-    <string name="drawer_wake_word">Hey Kairo wake word</string>
     <string name="drawer_search_placeholder">Search recent chats</string>
     <string name="drawer_no_chats_yet">No recent chats yet.</string>
     <string name="drawer_no_matching_chats">No matching chats.</string>

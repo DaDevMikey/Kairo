@@ -52,8 +52,6 @@
     <string name="tour_ready_cta">Klaar? Probeer het nu zelf!</string>
     <string name="settings_section_agent">Agent &amp; Prestaties</string>
     <string name="settings_section_data">Geheugen &amp; Verbindingen</string>
-    <string name="setting_wake_word_title">Hey Kairo Wekwoord</string>
-    <string name="setting_wake_word_sub">Luister handsfree (/kaj/roo/) op de achtergrond</string>
     <string name="setting_nerd_stats_title">Live Nerd-statistieken (tok/s, RAM)</string>
     <string name="setting_nerd_stats_sub">Toon realtime lokale snelheidsstatistieken</string>
     <string name="setting_mini_mode_title">Cover-Screen Mini-Modus Overlay</string>
@@ -97,7 +95,6 @@
     <string name="drawer_kairo_by">Kairo • door DaManMikey</string>
     <string name="drawer_on_device">OP APPARAAT • GEMMA 4</string>
     <string name="drawer_release_notes">Release-opmerkingen</string>
-    <string name="drawer_wake_word">Hey Kairo wekwoord</string>
     <string name="drawer_search_placeholder">Recente chats zoeken</string>
     <string name="drawer_no_chats_yet">Nog geen recente chats.</string>
     <string name="drawer_no_matching_chats">Geen overeenkomende chats.</string>

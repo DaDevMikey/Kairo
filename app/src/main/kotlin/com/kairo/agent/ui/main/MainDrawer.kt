@@ -80,14 +80,12 @@ import com.kairo.agent.ui.theme.oneUiSurfaceRim
 @Composable
 internal fun MainDrawerContent(
     state: GemmAHomeState,
-    wakeWordEnabled: Boolean,
     drawerScrollState: androidx.compose.foundation.ScrollState,
     isDrawerOpen: Boolean = true,
     onCloseDrawer: () -> Unit,
     onNewChat: () -> Unit,
     onNewIncognitoChat: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
-    onToggleWakeWord: (Boolean) -> Unit,
     onRequestClearAllChats: () -> Unit,
     onSelectChat: (ChatRecord) -> Unit,
     onRequestDeleteChat: (ChatRecord) -> Unit,
@@ -280,40 +278,6 @@ internal fun MainDrawerContent(
                 DrawerMenuRow(Icons.Default.AutoAwesome, stringResource(R.string.drawer_about_privacy)) {
                     onCloseDrawer()
                     context.startActivity(Intent(context, AboutActivity::class.java))
-                }
-
-                // Styled consistently with DrawerMenuRow (One UI pill card when SESL9 is active)
-                val wakeShape = if (oneUi) RoundedCornerShape(24.dp) else kairoCornerShape(12.dp)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .then(if (oneUi) Modifier.padding(vertical = 3.dp) else Modifier)
-                        .clip(wakeShape)
-                        .then(
-                            if (oneUi) {
-                                Modifier
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, wakeShape)
-                                    .oneUiSurfaceRim(24.dp)
-                                    .heightIn(min = 52.dp)
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .clickable { onToggleWakeWord(!wakeWordEnabled) }
-                        .padding(horizontal = 14.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Icon(
-                            imageVector = Icons.Default.Hearing,
-                            contentDescription = null,
-                            tint = if (wakeWordEnabled) palette.accent else onSurface,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Text(stringResource(R.string.drawer_wake_word), color = onSurface, style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Switch(checked = wakeWordEnabled, onCheckedChange = onToggleWakeWord)
                 }
 
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)

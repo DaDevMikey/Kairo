@@ -120,10 +120,8 @@ private data class SettingsCategoryItem(
 @Composable
 fun SettingsScreen(
     state: GemmAHomeState,
-    wakeWordEnabled: Boolean,
     onBack: () -> Unit,
     onUpdateSettings: (AgentSettings) -> Unit,
-    onToggleWakeWord: (Boolean) -> Unit,
     onOpenMemory: () -> Unit,
     onOpenConnections: () -> Unit,
     onOpenReleaseNotes: () -> Unit,
@@ -459,9 +457,7 @@ fun SettingsScreen(
                     SettingsCategory.ASSISTANT -> AssistantSettingsSubmenu(
                         settings = state.settings,
                         macrosCount = state.customMacros.size,
-                        wakeWordEnabled = wakeWordEnabled,
                         onUpdateSettings = onUpdateSettings,
-                        onToggleWakeWord = onToggleWakeWord,
                         onManageMacros = { showManageMacros = true },
                         onOpenAssistantSettings = onOpenAssistantSettings
                     )

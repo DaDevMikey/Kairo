@@ -391,9 +391,7 @@ internal fun EngineSettingsSubmenu(
 internal fun AssistantSettingsSubmenu(
     settings: AgentSettings,
     macrosCount: Int,
-    wakeWordEnabled: Boolean,
     onUpdateSettings: (AgentSettings) -> Unit,
-    onToggleWakeWord: (Boolean) -> Unit,
     onManageMacros: () -> Unit,
     onOpenAssistantSettings: () -> Unit = {}
 ) {
@@ -440,12 +438,6 @@ internal fun AssistantSettingsSubmenu(
         subtitle = stringResource(R.string.multi_agent_subtitle),
         checked = settings.multiAgentEnabled,
         onCheckedChange = { onUpdateSettings(settings.copy(multiAgentEnabled = it)) }
-    )
-    SettingsToggleRow(
-        title = stringResource(R.string.setting_wake_word_title),
-        subtitle = stringResource(R.string.setting_wake_word_sub),
-        checked = wakeWordEnabled,
-        onCheckedChange = onToggleWakeWord
     )
     SettingsToggleRow(
         title = stringResource(R.string.setting_nerd_stats_title),

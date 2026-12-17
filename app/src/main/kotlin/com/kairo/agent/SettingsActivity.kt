@@ -27,7 +27,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kairo.agent.service.WakeWordService
 import com.kairo.agent.ui.components.ExternalAccessKind
 import com.kairo.agent.ui.components.ExternalAccessRequest
 import com.kairo.agent.ui.components.ExternalAccessWarningDialog
@@ -64,7 +63,6 @@ class SettingsActivity : ComponentActivity() {
                     val context = LocalContext.current
                     val viewModel: MainScreenViewModel = viewModel { MainScreenViewModel.create(context) }
                     val state by viewModel.state.collectAsStateWithLifecycle()
-                    val wakeWordRunning by WakeWordService.isRunning.collectAsStateWithLifecycle()
                     var pendingNetworkRequest by remember { mutableStateOf<ExternalAccessRequest?>(null) }
                     var showReleaseNotesSheet by remember { mutableStateOf(false) }
                     var showConnectionsSheet by remember { mutableStateOf(false) }
@@ -74,14 +72,6 @@ class SettingsActivity : ComponentActivity() {
                     val connPermLauncher = rememberLauncherForActivityResult(
                         ActivityResultContracts.RequestMultiplePermissions()
                     ) { _ -> }
-
-                    val wakePermissionLauncher = rememberLauncherForActivityResult(
-                        ActivityResultContracts.RequestMultiplePermissions()
-                    ) { results ->
-                        val micOk = results[Manifest.permission.RECORD_AUDIO] == true ||
-                            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-                        if (micOk) WakeWordService.start(context)
-                    }
 
                     LifecycleResumeEffect(Unit) {
                         viewModel.reloadSettings()
@@ -101,29 +91,8 @@ class SettingsActivity : ComponentActivity() {
 
                     SettingsScreen(
                         state = state,
-                        wakeWordEnabled = wakeWordRunning,
                         onBack = { finish() },
                         onUpdateSettings = viewModel::updateSettings,
-                        onToggleWakeWord = { enable ->
-                            if (!enable) {
-                                WakeWordService.stop(context)
-                            } else if ("mic" in state.settings.disabledConnections) {
-                                Toast.makeText(context, getString(R.string.conn_mic_disabled_msg), Toast.LENGTH_SHORT).show()
-                            } else {
-                                val needed = buildList {
-                                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                                        add(Manifest.permission.RECORD_AUDIO)
-                                    }
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                                    ) {
-                                        add(Manifest.permission.POST_NOTIFICATIONS)
-                                    }
-                                }
-                                if (needed.isEmpty()) WakeWordService.start(context)
-                                else wakePermissionLauncher.launch(needed.toTypedArray())
-                            }
-                        },
                         onOpenMemory = { showMemorySheet = true },
                         onOpenConnections = { showConnectionsSheet = true },
                         onOpenReleaseNotes = { showReleaseNotesSheet = true },
@@ -191,9 +160,6 @@ class SettingsActivity : ComponentActivity() {
                                     state.settings.disabledConnections + key
                                 }
                                 viewModel.updateSettings(state.settings.copy(disabledConnections = updated))
-                                if (key == "mic" && !enabled && wakeWordRunning) {
-                                    WakeWordService.stop(context)
-                                }
                             },
                             onMicClick = { connPermLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO)) },
                             onGrantLocation = {
