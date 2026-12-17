@@ -451,9 +451,11 @@
     <string name="settings_group_system">Daten, Fernzugriff &amp; Erweiterungen</string>
     <string name="settings_group_app">Updates &amp; App-Info</string>
     <string name="settings_cat_assistant">Sprache &amp; Assistent</string>
+    <string name="settings_cat_customization">Personalisierung</string>
     <string name="settings_cat_updates_about">Updates, Setup &amp; Info</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP-Server</string>
     <string name="settings_cat_assistant_sub">%1$s • Aktivierungswort, Modi &amp; Overlay</string>
+    <string name="settings_cat_customization_sub">App-Symbol, Farben &amp; saisonale Effekte</string>
     <string name="settings_cat_data_sub">%1$d Erinnerungen • Berechtigungen &amp; Datenschutz</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>
     <string name="settings_state_on">Ein</string>
