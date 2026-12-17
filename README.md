@@ -21,9 +21,13 @@
 
 - 🌐 **Website:** [kairo.mikeyslabs.xyz](https://kairo.mikeyslabs.xyz/) • [damanmikey.me](https://damanmikey.me/)
 - 📥 **Direct APK Download:** [kairo.mikeyslabs.xyz/download](https://kairo.mikeyslabs.xyz/download/)
+- 🧪 **Google Play Closed Test (Testers Wanted!):** [Join on Android](https://play.google.com/store/apps/details?id=com.kairo.agent.play) • [Join on Web](https://play.google.com/apps/testing/com.kairo.agent.play)
 - 💬 **Community & Support:** [t.me/kairoassistant](https://t.me/kairoassistant)
 - 🧩 **Documentation:** [Architecture Guide](docs/ARCHITECTURE.md) • [Plugin SDK Guide](PLUGINS.md) • [One UI Integration](docs/oneui-integration.md)
 - 🔒 **Legal:** [Privacy Policy](PRIVACY_POLICY.md) • [Terms of Service](TERMS_OF_SERVICE.md)
+
+> [!NOTE]
+> **Looking for Google Play Closed Testers!** Help us unlock Kairo's public Google Play release (`com.kairo.agent.play`). Opt in via [Web](https://play.google.com/apps/testing/com.kairo.agent.play) or [Android](https://play.google.com/store/apps/details?id=com.kairo.agent.play) (message your Play Store email in [t.me/kairoassistant](https://t.me/kairoassistant) if you need to be added to the tester list) and keep the app installed for 14 days!
 
 ---
 
