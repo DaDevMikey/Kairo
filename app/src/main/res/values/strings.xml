@@ -490,9 +490,11 @@
     <string name="settings_group_system">Data, Remote &amp; Extensions</string>
     <string name="settings_group_app">Updates &amp; App Info</string>
     <string name="settings_cat_assistant">Language &amp; Assistant</string>
+    <string name="settings_cat_customization">Customization</string>
     <string name="settings_cat_updates_about">Updates, Setup &amp; About</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP server(s)</string>
     <string name="settings_cat_assistant_sub">%1$s • Wake word, modes &amp; overlay</string>
+    <string name="settings_cat_customization_sub">App icon, colors &amp; seasonal effects</string>
     <string name="settings_cat_data_sub">%1$d memories • App permissions &amp; privacy</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>
     <string name="settings_state_on">On</string>
