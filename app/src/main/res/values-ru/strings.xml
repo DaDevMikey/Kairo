@@ -451,9 +451,11 @@
     <string name="settings_group_system">Данные, доступ и плагины</string>
     <string name="settings_group_app">Обновления и о приложении</string>
     <string name="settings_cat_assistant">Язык и ассистент</string>
+    <string name="settings_cat_customization">Персонализация</string>
     <string name="settings_cat_updates_about">Обновления, настройка и о Kairo</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP-сервер(ов)</string>
     <string name="settings_cat_assistant_sub">%1$s • Активация, режимы и оверлей</string>
+    <string name="settings_cat_customization_sub">Значок приложения, цвета и сезонные эффекты</string>
     <string name="settings_cat_data_sub">%1$d записей памяти • Разрешения и приватность</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Автоматизация: %2$s</string>
     <string name="settings_state_on">Вкл.</string>
