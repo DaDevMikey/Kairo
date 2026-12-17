@@ -77,11 +77,27 @@ class WakeWordService : Service() {
         ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) ==
             PackageManager.PERMISSION_GRANTED
 
+    private fun createRecognizer(): SpeechRecognizer? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+            SpeechRecognizer.isOnDeviceRecognitionAvailable(this)
+        ) {
+            runCatching { return SpeechRecognizer.createOnDeviceSpeechRecognizer(this) }
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) return null
+        return runCatching { SpeechRecognizer.createSpeechRecognizer(this) }.getOrNull()
+    }
+
+    private fun resetRecognizer() {
+        runCatching { speechRecognizer?.cancel() }
+        runCatching { speechRecognizer?.destroy() }
+        speechRecognizer = null
+    }
+
     private fun startListeningCycle() {
-        if (!shouldListen || !SpeechRecognizer.isRecognitionAvailable(this)) return
+        if (!shouldListen) return
 
         if (speechRecognizer == null) {
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).apply {
+            speechRecognizer = createRecognizer()?.apply {
                 setRecognitionListener(object : RecognitionListener {
                     override fun onReadyForSpeech(params: Bundle?) = Unit
                     override fun onBeginningOfSpeech() = Unit
@@ -90,52 +106,70 @@ class WakeWordService : Service() {
                     override fun onEndOfSpeech() = Unit
 
                     override fun onError(error: Int) {
-                        scheduleRestart(delayMs = if (error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY) 800L else 350L)
+                        val isBusyOrClient = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
+                            error == SpeechRecognizer.ERROR_CLIENT
+                        if (isBusyOrClient) {
+                            resetRecognizer()
+                        }
+                        scheduleRestart(delayMs = if (isBusyOrClient) 900L else 250L)
                     }
 
                     override fun onResults(results: Bundle?) {
-                        val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull()
-                            .orEmpty()
-                        checkWakePhrase(text)
-                        scheduleRestart(delayMs = 300L)
+                        val candidates = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                        val triggered = checkWakeCandidates(candidates)
+                        if (!triggered) {
+                            scheduleRestart(delayMs = 200L)
+                        }
                     }
 
                     override fun onPartialResults(partialResults: Bundle?) {
-                        val partial = partialResults
+                        val candidates = partialResults
                             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                            ?.firstOrNull()
                             .orEmpty()
-                        checkWakePhrase(partial)
+                        checkWakeCandidates(candidates)
                     }
 
                     override fun onEvent(eventType: Int, params: Bundle?) = Unit
                 })
             }
         }
+        if (speechRecognizer == null) {
+            scheduleRestart(delayMs = 1500L)
+            return
+        }
 
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault())
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1200L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 900L)
         }
         runCatching { speechRecognizer?.startListening(intent) }
-            .onFailure { scheduleRestart(delayMs = 1000L) }
+            .onFailure {
+                resetRecognizer()
+                scheduleRestart(delayMs = 1000L)
+            }
     }
 
-    private fun checkWakePhrase(rawTranscript: String) {
-        val normalized = rawTranscript.lowercase(Locale.ROOT)
-        val triggered = WAKE_PHRASES.any { normalized.contains(it) }
+    private fun checkWakeCandidates(candidates: List<String>): Boolean {
         val now = System.currentTimeMillis()
-        if (triggered && now - lastTriggerMs > COOLDOWN_MS) {
-            lastTriggerMs = now
-            val overlayIntent = Intent(this, AssistantOverlayActivity::class.java).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                putExtra(AssistantOverlayActivity.EXTRA_AUTO_LISTEN, true)
-            }
-            startActivity(overlayIntent)
+        if (now - lastTriggerMs <= COOLDOWN_MS) return false
+        val triggered = candidates.any { matchesWakePhrase(it) }
+        if (!triggered) return false
+
+        lastTriggerMs = now
+        // Release SpeechRecognizer before launching overlay so AssistantOverlayActivity can grab the mic cleanly.
+        resetRecognizer()
+        val overlayIntent = Intent(this, AssistantOverlayActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            putExtra(AssistantOverlayActivity.EXTRA_AUTO_LISTEN, true)
         }
+        runCatching { startActivity(overlayIntent) }
+        scheduleRestart(delayMs = POST_TRIGGER_RESUME_MS)
+        return true
     }
 
     private fun scheduleRestart(delayMs: Long) {
@@ -193,13 +227,22 @@ class WakeWordService : Service() {
         private const val NOTIFICATION_ID = 4201
         private const val ACTION_STOP = "com.kairo.agent.action.STOP_WAKE_WORD"
         private const val COOLDOWN_MS = 3500L
-        // Recognizes "Kairo" (/kaj/roo/) and common speech-to-text phonetic matches
+        private const val POST_TRIGGER_RESUME_MS = 6000L
+        // Recognizes "Kairo" (/kaj/roo/) and common EN/NL speech-to-text phonetic matches
         private val WAKE_PHRASES = listOf(
             "hey kairo", "ok kairo", "hi kairo", "kairo",
             "hey cairo", "ok cairo", "cairo",
             "hey kyro", "ok kyro", "kyro",
-            "kai roo", "ky roo", "kairoo", "kaiju", "karo"
+            "hey kayro", "kayro", "keiro", "kero", "kiro", "heiro",
+            "kai roo", "ky roo", "kai ro", "kai row", "kairoo", "kaiju", "karo",
+            "hey carol", "hey kilo", "hey gyro"
         )
+
+        internal fun matchesWakePhrase(rawTranscript: String): Boolean {
+            val normalized = rawTranscript.lowercase(Locale.ROOT).trim()
+            if (normalized.isEmpty()) return false
+            return WAKE_PHRASES.any { normalized.contains(it) }
+        }
 
         private val _isRunning = MutableStateFlow(false)
         val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
