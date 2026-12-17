@@ -451,9 +451,11 @@
     <string name="settings_group_system">Gegevens, Afstand &amp; Extensies</string>
     <string name="settings_group_app">Updates &amp; App-info</string>
     <string name="settings_cat_assistant">Taal &amp; Assistent</string>
+    <string name="settings_cat_customization">Personalisatie</string>
     <string name="settings_cat_updates_about">Updates, Installatie &amp; Over</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP-server(s)</string>
     <string name="settings_cat_assistant_sub">%1$s • Wekwoord, modi &amp; overlay</string>
+    <string name="settings_cat_customization_sub">App-icoon, kleuren &amp; seizoenseffecten</string>
     <string name="settings_cat_data_sub">%1$d herinneringen • Machtigingen &amp; privacy</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automatisering: %2$s</string>
     <string name="settings_state_on">Aan</string>
