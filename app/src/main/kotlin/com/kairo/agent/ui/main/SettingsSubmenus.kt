@@ -429,16 +429,6 @@ internal fun AssistantSettingsSubmenu(
         }
     }
 
-    AppIconPickerCard(
-        selectedMode = settings.appIconMode,
-        appLanguage = settings.appLanguage,
-        adaptInAppIcon = settings.adaptInAppIcon,
-        christmasSnowOverlay = settings.christmasSnowOverlay,
-        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) },
-        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) },
-        onToggleChristmasSnow = { snow -> onUpdateSettings(settings.copy(christmasSnowOverlay = snow)) }
-    )
-
     Text(
         text = stringResource(R.string.settings_section_agent),
         color = palette.accent,
@@ -474,6 +464,22 @@ internal fun AssistantSettingsSubmenu(
         subtitle = stringResource(R.string.setting_mini_mode_sub),
         checked = settings.miniModeOverlay,
         onCheckedChange = { onUpdateSettings(settings.copy(miniModeOverlay = it)) }
+    )
+}
+
+@Composable
+internal fun CustomizationSettingsSubmenu(
+    settings: AgentSettings,
+    onUpdateSettings: (AgentSettings) -> Unit
+) {
+    AppIconPickerCard(
+        selectedMode = settings.appIconMode,
+        appLanguage = settings.appLanguage,
+        adaptInAppIcon = settings.adaptInAppIcon,
+        christmasSnowOverlay = settings.christmasSnowOverlay,
+        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) },
+        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) },
+        onToggleChristmasSnow = { snow -> onUpdateSettings(settings.copy(christmasSnowOverlay = snow)) }
     )
 }
 
