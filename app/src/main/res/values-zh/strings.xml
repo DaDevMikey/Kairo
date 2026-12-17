@@ -451,9 +451,11 @@
     <string name="settings_group_system">数据、远程与扩展</string>
     <string name="settings_group_app">更新与应用信息</string>
     <string name="settings_cat_assistant">语言与助手</string>
+    <string name="settings_cat_customization">个性化</string>
     <string name="settings_cat_updates_about">更新、设置与关于</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d 个 MCP 服务器</string>
     <string name="settings_cat_assistant_sub">%1$s • 唤醒词、模式与浮窗</string>
+    <string name="settings_cat_customization_sub">应用图标、颜色和季节特效</string>
     <string name="settings_cat_data_sub">%1$d 条记忆 • 应用权限与隐私</string>
     <string name="settings_cat_remote_sub">局域网：%1$s • 自动化：%2$s</string>
     <string name="settings_state_on">开启</string>
