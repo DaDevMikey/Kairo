@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.7.5
+- **Customization Settings**: Moved app icon selection and seasonal appearance controls into a dedicated **Customization** category. Choose the standard, automatic seasonal, or individual holiday launcher icons, and control in-app icon colors and the winter snow overlay in one place.
+- **Google Play Release Readiness**: Bumped the Play build to version code 38.
+
 ## Unreleased (v1.6.x)
 - **Kairo Power Pack Companion Addon (`:power-pack-plugin`, `com.damanmikey.kairo.powerpack`)**: Added standalone open-source companion addon APK unlocking `power_shell`, `power_python`, `power_brightness`, `power_ui_read`/`tap`/`swipe`/`global` (via `PowerAccessibilityService`), and `power_release_check` over UID-verified `Messenger` IPC (`CallerVerifier` + least-privilege service binding), complete with dark One-UI-matching `PowerPackActivity` setup & updater UI.
 - **Remote & Opt-In Automatic Plugin Updates + Play Gate**: Added opt-in background plugin update checks (`autoCheckPluginUpdates`, 12h periodic + startup dedupe), `PluginUpdateNotifier` notifications deep-linking into **Settings → Plugins & Extensions**, Settings badges, `kairo.plugin.config_activity` **Open / Configure** launcher, least-privilege `PluginToolBridge` service binding, accurate `AndroidAgentTools` device vs internet confirmation classification, reactive `/` & `@` plugin chip refresh (`rememberPluginRevision`), R8 ProGuard keep rules, and `BuildConfig.ALLOW_IN_APP_APK_DOWNLOAD` (`AppEdition`) so Google Play builds open GitHub release pages or plugin activities instead of downloading APKs internally.
