@@ -1,4 +1,4 @@
-name: Build & Attach Release APKs
+name: Build & Attach Google Play Release
 
 on:
   release:
@@ -29,35 +29,29 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
-      - name: Run unit tests and build release APKs
+      - name: Run checks and build release artifacts
         env:
           GH_PACKAGES_USER: ${{ secrets.GH_PACKAGES_USER || github.actor }}
           GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
-        run: ./gradlew testDebugUnitTest :app:assembleRelease :oneui-theme-plugin:assembleRelease :chinese-lang-plugin:assembleRelease :power-pack-plugin:assembleRelease --no-daemon
+        run: ./gradlew testDebugUnitTest lintDebug :app:assembleRelease :app:bundleRelease --no-daemon
 
-      - name: Upload Release APKs to Release
+      - name: Upload release artifacts
         if: github.event_name == 'release'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk "Kairo-${TAG_NAME}.apk"
-          cp oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk "Kairo-OneUI-Theme-Plugin.apk"
-          cp chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk "Kairo-Chinese-Lang-Plugin.apk"
-          cp power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk "Kairo-Power-Pack-Plugin.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "Kairo-${TAG_NAME}.aab"
           gh release upload "${TAG_NAME}" \
             "Kairo-${TAG_NAME}.apk" \
-            "Kairo-OneUI-Theme-Plugin.apk" \
-            "Kairo-Chinese-Lang-Plugin.apk" \
-            "Kairo-Power-Pack-Plugin.apk" \
+            "Kairo-${TAG_NAME}.aab" \
             --clobber
 
-      - name: Upload Release APK artifacts
+      - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Kairo-release-apks
+          name: Kairo-google-play-release
           path: |
             app/build/outputs/apk/release/app-release.apk
-            oneui-theme-plugin/build/outputs/apk/release/oneui-theme-plugin-release.apk
-            chinese-lang-plugin/build/outputs/apk/release/chinese-lang-plugin-release.apk
-            power-pack-plugin/build/outputs/apk/release/power-pack-plugin-release.apk
+            app/build/outputs/bundle/release/app-release.aab
