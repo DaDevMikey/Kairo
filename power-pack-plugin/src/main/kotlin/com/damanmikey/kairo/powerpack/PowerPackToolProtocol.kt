@@ -22,6 +22,8 @@ internal object PowerPackProtocol {
     const val EXTRA_RESULT_SUCCESS = "success"
     const val EXTRA_RESULT_SUMMARY = "summary"
     const val EXTRA_RESULT_OUTPUT = "output"
+    const val EXTRA_OPEN_SETTINGS_ACTION = "open_settings_action"
+    const val EXTRA_OPEN_SETTINGS_URI = "open_settings_uri"
 
     const val SCOPE_READ_DEVICE = "read_device"
     const val SCOPE_INTERNET = "internet"

@@ -119,21 +119,34 @@ internal object ShellRunner {
     @Volatile
     private var resolvedSuPath: String? = null
 
+    @Volatile
+    private var lastNegativeSuProbeMs: Long = 0L
+
+    private const val NEGATIVE_SU_CACHE_TTL_MS = 15_000L
+
     fun isDirectRootUid(): Boolean = runCatching { android.os.Process.myUid() == 0 }.getOrDefault(false)
 
-    private fun probeSuBinary(candidate: String): Boolean = runCatching {
-        val probe = BoundedProcessExecutor.run(
-            command = listOf(candidate, "-c", "id"),
-            label = "Probe su",
-            timeoutMs = 1_500L
-        )
-        probe.success && probe.output.contains("uid=0")
-    }.getOrDefault(false)
+    private fun probeSuBinary(candidate: String): Boolean {
+        if (candidate.contains('/') && !File(candidate).exists()) return false
+        return runCatching {
+            val probe = BoundedProcessExecutor.run(
+                command = listOf(candidate, "-c", "id"),
+                label = "Probe su",
+                timeoutMs = 1_500L
+            )
+            probe.success && probe.output.contains("uid=0")
+        }.getOrDefault(false)
+    }
 
     fun hasSuBinary(suPaths: List<String> = SU_CANDIDATES): Boolean {
         if (isDirectRootUid()) return true
         resolvedSuPath?.let { cached ->
             if (probeSuBinary(cached)) return true
+            resolvedSuPath = null
+        }
+        val nowMs = System.currentTimeMillis()
+        if (lastNegativeSuProbeMs > 0L && nowMs - lastNegativeSuProbeMs < NEGATIVE_SU_CACHE_TTL_MS) {
+            return false
         }
         val pathEnv = System.getenv("PATH").orEmpty()
         val pathCandidates = pathEnv.split(':')
@@ -143,9 +156,11 @@ internal object ShellRunner {
         for (candidate in allCandidates) {
             if (probeSuBinary(candidate)) {
                 resolvedSuPath = candidate
+                lastNegativeSuProbeMs = 0L
                 return true
             }
         }
+        lastNegativeSuProbeMs = nowMs
         return false
     }
 

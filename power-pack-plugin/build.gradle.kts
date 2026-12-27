@@ -13,8 +13,8 @@ android {
     applicationId = "com.damanmikey.kairo.powerpack"
     minSdk = 26
     targetSdk = 36
-    versionCode = 5
-    versionName = "1.7.0"
+    versionCode = 6
+    versionName = "1.8.0"
   }
 
   signingConfigs {

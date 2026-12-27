@@ -107,6 +107,8 @@ class PowerPackPluginService : Service() {
                 putBoolean(PowerPackProtocol.EXTRA_RESULT_SUCCESS, result.success)
                 putString(PowerPackProtocol.EXTRA_RESULT_SUMMARY, result.summary)
                 putString(PowerPackProtocol.EXTRA_RESULT_OUTPUT, result.output)
+                result.openSettingsAction?.let { putString(PowerPackProtocol.EXTRA_OPEN_SETTINGS_ACTION, it) }
+                result.openSettingsUri?.let { putString(PowerPackProtocol.EXTRA_OPEN_SETTINGS_URI, it) }
             }
         }
         runCatching { replyTo.send(reply) }
@@ -140,8 +142,16 @@ class PowerPackPluginService : Service() {
                 sendSettingsReply(replyTo, PowerPackProtocol.MSG_SETTING_ACTION_RESULT, false, caller.reason, "[]")
                 return@execute
             }
-            val (ok, summary) = executeSettingAction(key, checked)
-            sendSettingsReply(replyTo, PowerPackProtocol.MSG_SETTING_ACTION_RESULT, ok, summary, buildSettingsSchemaJson())
+            val outcome = executeSettingAction(key, checked)
+            sendSettingsReply(
+                replyTo = replyTo,
+                what = PowerPackProtocol.MSG_SETTING_ACTION_RESULT,
+                success = outcome.success,
+                summary = outcome.summary,
+                settingsJson = buildSettingsSchemaJson(),
+                openSettingsAction = outcome.openSettingsAction,
+                openSettingsUri = outcome.openSettingsUri
+            )
         }
     }
 
@@ -164,45 +174,65 @@ class PowerPackPluginService : Service() {
         }
     }
 
-    private fun executeSettingAction(key: String, checked: Boolean): Pair<Boolean, String> = when (key) {
+    private data class SettingActionOutcome(
+        val success: Boolean,
+        val summary: String,
+        val openSettingsAction: String? = null,
+        val openSettingsUri: String? = null
+    )
+
+    private fun executeSettingAction(key: String, checked: Boolean): SettingActionOutcome = when (key) {
         "toggle_write_settings" -> {
             setFeatureEnabled(key, checked)
             if (checked && !Settings.System.canWrite(applicationContext)) {
-                val pkgIntent = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS, Uri.parse("package:$packageName"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val fallback = Intent(Settings.ACTION_MANAGE_WRITE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                val target = if (pkgIntent.resolveActivity(packageManager) != null) pkgIntent else fallback
-                runCatching { startActivity(target) }
-                    .fold({ true to "Opened Modify System Settings" }, { false to "Could not open System Settings" })
+                SettingActionOutcome(
+                    success = true,
+                    summary = "Opening Modify System Settings",
+                    openSettingsAction = Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                    openSettingsUri = "package:$packageName"
+                )
             } else {
-                true to if (checked) "Modify System Settings enabled" else "Modify System Settings disabled in Power Pack"
+                SettingActionOutcome(
+                    success = true,
+                    summary = if (checked) "Modify System Settings enabled" else "Modify System Settings disabled in Power Pack"
+                )
             }
         }
         "toggle_accessibility" -> {
             setFeatureEnabled(key, checked)
             if (checked && !PowerAccessibilityService.isEnabled(applicationContext)) {
-                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { startActivity(intent) }
-                    .fold({ true to "Opened Accessibility Settings" }, { false to "Could not open Accessibility Settings" })
+                SettingActionOutcome(
+                    success = true,
+                    summary = "Opening Accessibility Settings",
+                    openSettingsAction = Settings.ACTION_ACCESSIBILITY_SETTINGS
+                )
             } else {
-                true to if (checked) "Power Pack Accessibility enabled" else "Power Pack Accessibility disabled in Power Pack"
+                SettingActionOutcome(
+                    success = true,
+                    summary = if (checked) "Power Pack Accessibility enabled" else "Power Pack Accessibility disabled in Power Pack"
+                )
             }
         }
         "toggle_unknown_sources" -> {
             setFeatureEnabled(key, checked)
             if (checked && !packageManager.canRequestPackageInstalls()) {
-                val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                runCatching { startActivity(intent) }
-                    .fold({ true to "Opened Install Unknown Apps" }, { false to "Could not open Unknown Apps Settings" })
+                SettingActionOutcome(
+                    success = true,
+                    summary = "Opening Install Unknown Apps",
+                    openSettingsAction = Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    openSettingsUri = "package:$packageName"
+                )
             } else {
-                true to if (checked) "Install Unknown Apps enabled" else "Install Unknown Apps disabled in Power Pack"
+                SettingActionOutcome(
+                    success = true,
+                    summary = if (checked) "Install Unknown Apps enabled" else "Install Unknown Apps disabled in Power Pack"
+                )
             }
         }
         "check_release" -> {
             val currentVer = runCatching {
-                packageManager.getPackageInfo(packageName, 0).versionName ?: "1.6.0"
-            }.getOrDefault("1.6.0")
+                packageManager.getPackageInfo(packageName, 0).versionName ?: "1.8.0"
+            }.getOrDefault("1.8.0")
             GitHubReleaseClient.fetchLatestRelease(currentVersion = currentVer).fold(
                 onSuccess = { rel ->
                     val latestPlugin = rel.powerPackVersion
@@ -214,23 +244,23 @@ class PowerPackPluginService : Service() {
                         else ->
                             "Power Pack plugin APK not found in latest release"
                     }
-                    true to msg
+                    SettingActionOutcome(true, msg)
                 },
-                onFailure = { err -> false to (err.message ?: "GitHub release check failed") }
+                onFailure = { err -> SettingActionOutcome(false, err.message ?: "GitHub release check failed") }
             )
         }
         "shizuku_connect" -> {
             when (ShizukuBridge.status()) {
-                ShizukuStatus.READY -> true to "Shizuku connected (UID ${ShizukuBridge.getUid() ?: "?"})"
+                ShizukuStatus.READY -> SettingActionOutcome(true, "Shizuku connected (UID ${ShizukuBridge.getUid() ?: "?"})")
                 ShizukuStatus.NEEDS_PERMISSION -> {
                     ShizukuBridge.requestPermission()
-                    true to "Requested Shizuku permission — approve in popup"
+                    SettingActionOutcome(true, "Requested Shizuku permission — approve in popup")
                 }
-                ShizukuStatus.UNAVAILABLE -> false to "Shizuku is not running on device"
+                ShizukuStatus.UNAVAILABLE -> SettingActionOutcome(false, "Shizuku is not running on device")
             }
         }
-        "refresh_status" -> true to "Environment status refreshed"
-        else -> false to "Unknown setting action: $key"
+        "refresh_status" -> SettingActionOutcome(true, "Environment status refreshed")
+        else -> SettingActionOutcome(false, "Unknown setting action: $key")
     }
 
     private fun buildSettingsSchemaJson(): String {
@@ -326,13 +356,17 @@ class PowerPackPluginService : Service() {
         what: Int,
         success: Boolean,
         summary: String,
-        settingsJson: String
+        settingsJson: String,
+        openSettingsAction: String? = null,
+        openSettingsUri: String? = null
     ) {
         val reply = Message.obtain(null, what).apply {
             data = Bundle().apply {
                 putBoolean(PowerPackProtocol.EXTRA_RESULT_SUCCESS, success)
                 putString(PowerPackProtocol.EXTRA_RESULT_SUMMARY, summary)
                 putString(PowerPackProtocol.EXTRA_SETTINGS_JSON, settingsJson)
+                openSettingsAction?.let { putString(PowerPackProtocol.EXTRA_OPEN_SETTINGS_ACTION, it) }
+                openSettingsUri?.let { putString(PowerPackProtocol.EXTRA_OPEN_SETTINGS_URI, it) }
             }
         }
         runCatching { replyTo.send(reply) }

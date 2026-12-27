@@ -8,7 +8,9 @@ import androidx.core.net.toUri
 internal data class ToolExecutionResult(
     val success: Boolean,
     val summary: String,
-    val output: String
+    val output: String,
+    val openSettingsAction: String? = null,
+    val openSettingsUri: String? = null
 )
 
 /**
@@ -80,19 +82,12 @@ internal class AndroidPowerPackBridge(
 
     override fun setBrightness(percent: Int?, autoMode: Boolean): ToolExecutionResult {
         if (!Settings.System.canWrite(context)) {
-            val intent = Intent(
-                Settings.ACTION_MANAGE_WRITE_SETTINGS,
-                "package:${context.packageName}".toUri()
-            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            val launched = runCatching { context.startActivity(intent) }.isSuccess
             return ToolExecutionResult(
                 success = false,
                 summary = "Modify System Settings permission needed",
-                output = if (launched) {
-                    "Opened Android Modify System Settings for Kairo Power Pack. Toggle 'Allow modify system settings' on, then retry."
-                } else {
-                    "Grant 'Modify system settings' inside Kairo Power Pack settings, then retry."
-                }
+                output = "Opening Android Modify System Settings for Kairo Power Pack. Toggle 'Allow modify system settings' on, then retry.",
+                openSettingsAction = Settings.ACTION_MANAGE_WRITE_SETTINGS,
+                openSettingsUri = "package:${context.packageName}"
             )
         }
 

@@ -31,7 +31,7 @@ internal object GitHubReleaseClient {
     const val DEFAULT_REPO = "DaDevMikey/Kairo"
     const val LATEST_RELEASE_API = "https://api.github.com/repos/DaDevMikey/Kairo/releases/latest"
     const val RELEASES_HTML_URL = "https://github.com/DaDevMikey/Kairo/releases/latest"
-    const val SOURCE_URL = "https://github.com/DaDevMikey/Kairo/tree/main/power-pack-plugin"
+    const val SOURCE_URL = "https://github.com/DaDevMikey/Kairo/tree/power-pack-plugin"
     const val POWER_PACK_APK_NAME = "Kairo-Power-Pack-Plugin.apk"
 
     private val REPO_SLUG_REGEX = Regex("""^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$""")
@@ -58,6 +58,11 @@ internal object GitHubReleaseClient {
         }
         try {
             val code = conn.responseCode
+            if (code == 403 || code == 429) {
+                fetchLatestReleaseWebFallback(repoSlug.trim(), currentVersion, timeoutMs)
+                    ?.let { return@runCatching it }
+                error("GitHub API rate-limited (HTTP $code).")
+            }
             if (code == 404) {
                 error("No published GitHub release found yet for $repoSlug ($RELEASES_HTML_URL).")
             }
@@ -70,6 +75,72 @@ internal object GitHubReleaseClient {
             conn.disconnect()
         }
     }
+
+    private fun fetchLatestReleaseWebFallback(
+        repoSlug: String,
+        currentVersion: String,
+        timeoutMs: Int
+    ): GitHubReleaseSummary? = runCatching {
+        val latestUrl = "https://github.com/$repoSlug/releases/latest"
+        val redirectConn = (URL(latestUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            instanceFollowRedirects = false
+            setRequestProperty("User-Agent", "Kairo-PowerPack/$currentVersion")
+        }
+        val location = try {
+            redirectConn.getHeaderField("Location").orEmpty()
+        } finally {
+            redirectConn.disconnect()
+        }
+        val tagName = location.substringAfterLast("/").trim()
+            .takeIf { it.isNotBlank() && !it.equals("releases", ignoreCase = true) }
+            ?: return@runCatching null
+
+        val assetsUrl = "https://github.com/$repoSlug/releases/expanded_assets/$tagName"
+        val assetsConn = (URL(assetsUrl).openConnection() as HttpURLConnection).apply {
+            requestMethod = "GET"
+            connectTimeout = timeoutMs
+            readTimeout = timeoutMs
+            setRequestProperty("User-Agent", "Kairo-PowerPack/$currentVersion")
+        }
+        val assetsHtml = try {
+            if (assetsConn.responseCode !in 200..299) "" else assetsConn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            assetsConn.disconnect()
+        }
+
+        val apkRegex = Regex("""href="(/$repoSlug/releases/download/[^"]+\.apk)"""", RegexOption.IGNORE_CASE)
+        val apkAssets = apkRegex.findAll(assetsHtml).map { match ->
+            val downloadUrl = "https://github.com${match.groupValues[1]}"
+            ReleaseApkAsset(name = downloadUrl.substringAfterLast("/"), downloadUrl = downloadUrl)
+        }.distinctBy { it.downloadUrl }.toList()
+
+        val powerPackAsset = apkAssets.firstOrNull { asset ->
+            val lower = asset.name.lowercase()
+            lower.contains("power") && (lower.contains("pack") || lower.contains("powerpack"))
+        }
+        val kairoAsset = apkAssets.firstOrNull { asset ->
+            asset.name.startsWith("Kairo-v", ignoreCase = true) && !asset.name.contains("plugin", ignoreCase = true)
+        } ?: apkAssets.firstOrNull { !it.name.contains("plugin", ignoreCase = true) }
+
+        val declaredVer = if (powerPackAsset != null) {
+            tagName.removePrefix("v").removePrefix("V").takeIf { it.isNotBlank() }
+        } else null
+        GitHubReleaseSummary(
+            tagName = tagName,
+            title = "Kairo $tagName",
+            htmlUrl = "https://github.com/$repoSlug/releases/tag/$tagName",
+            publishedDate = "",
+            body = "",
+            powerPackVersion = declaredVer,
+            powerPackApkUrl = powerPackAsset?.downloadUrl,
+            kairoApkUrl = kairoAsset?.downloadUrl,
+            apkAssets = apkAssets,
+            hasNewerPowerPack = declaredVer?.let { isNewerSemver(latest = it, current = currentVersion) } ?: false
+        )
+    }.getOrNull()
 
     fun parseLatestReleaseJson(rawJson: String, currentVersion: String): GitHubReleaseSummary {
         val root = SimpleJson.parseObject(rawJson)
