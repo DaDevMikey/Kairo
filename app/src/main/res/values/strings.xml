@@ -328,8 +328,10 @@
     <string name="remote_web_title">Web Remote Control (LAN)</string>
     <string name="remote_web_sub">Control Kairo securely from a browser on your local Wi-Fi network</string>
     <string name="remote_url_label">Open on another device:</string>
-    <string name="remote_pin_label">Optional Access PIN</string>
-    <string name="remote_pin_placeholder">Leave blank for no PIN</string>
+    <string name="remote_pin_label">Access credential</string>
+    <string name="remote_pin_placeholder">Generated when Web Remote Control is enabled</string>
+    <string name="remote_credential_copied">Access credential copied</string>
+    <string name="remote_credential_regenerate">Regenerate access credential</string>
     <string name="remote_tls_fingerprint_label">TLS certificate SHA-256 fingerprint</string>
     <string name="remote_tls_verify_help">Before trusting the browser certificate warning, compare its SHA-256 fingerprint with this value to verify your handset.</string>
     <string name="remote_accessibility_title">UI Automation Service</string>
@@ -454,7 +456,7 @@
     <string name="easter_on_device">All thoughts stay on-device ✦</string>
     <string name="easter_toast">✦ Kairo Engine • On-Device • Built by DaManMikey</string>
     <string name="speech_unavailable_toast">Speech recognition unavailable</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- App Icon Variations: Auto seasonal switching plus Material You, Dutch Flag (Royal Orange logo), Gold, Christmas, New Year, Halloween &amp; Dutch-only Sinterklaas\n- Live icon previews, restart confirmation &amp; optional in-app sparkle and aurora adaptation\n- Seasonal &amp; holiday effects: Winter snow overlay (separately toggleable), King\'s Day confetti, Sinterklaas treats, New Year fireworks &amp; Halloween home pumpkins, bats &amp; ghosts\n- Complete localization across all 5 built-in languages &amp; proudly made in the Netherlands</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Security &amp; Reliability: Hardened Remote Control authentication &amp; TLS, atomic local storage, safer IPC &amp; HTTP cleanup, and strict MCP/context quoting\n- Faster, Offline Semantic Memory: Pure-Kotlin offline embedder with zero 16KB native alignment warnings\n- UI &amp; Customization Polish: New Settings → Customization submenu, smoother aurora &amp; sparkle animations, throttled haptics, improved insets &amp; accessibility\n- Official Plugin Trust &amp; Power Pack: Pinned release-key plugin verification, Android 14+ foreground Settings handoff, faster root detection &amp; GitHub fallback</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Welcome to Kairo</string>
@@ -492,9 +494,11 @@
     <string name="settings_group_system">Data, Remote &amp; Extensions</string>
     <string name="settings_group_app">Updates &amp; App Info</string>
     <string name="settings_cat_assistant">Language &amp; Assistant</string>
+    <string name="settings_cat_customization">Customization</string>
     <string name="settings_cat_updates_about">Updates, Setup &amp; About</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP server(s)</string>
     <string name="settings_cat_assistant_sub">%1$s • Wake word, modes &amp; overlay</string>
+    <string name="settings_cat_customization_sub">App icon, colors &amp; seasonal effects</string>
     <string name="settings_cat_data_sub">%1$d memories • App permissions &amp; privacy</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>
     <string name="settings_state_on">On</string>

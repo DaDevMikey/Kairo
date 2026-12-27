@@ -1,12 +1,15 @@
 package com.kairo.agent.service
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -19,8 +22,10 @@ import com.kairo.agent.agent.AgentRunner
 import com.kairo.agent.agent.AgentStreamEvent
 import com.kairo.agent.agent.AndroidAgentTools
 import com.kairo.agent.data.AgentSettingsStore
+import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.engine.GemmaAssistantEngine
 import com.kairo.agent.engine.ModelAvailability
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.lastOrNull
 import java.util.concurrent.TimeUnit
 
@@ -34,7 +39,10 @@ class ProactiveAgentWorker(
 
         // Skip if background proactive mode is disabled in settings or if AI model is unavailable
         val engine = GemmaAssistantEngine()
-        if (!settings.bypassCompatibility && engine.queryAvailability(settings.aiCoreModelProfile) != ModelAvailability.AVAILABLE) {
+        if (settings.backendMode == EngineBackendMode.AICORE &&
+            !settings.bypassCompatibility &&
+            engine.queryAvailability(settings.aiCoreModelProfile) != ModelAvailability.AVAILABLE
+        ) {
             engine.shutdown()
             return Result.success()
         }
@@ -55,7 +63,9 @@ class ProactiveAgentWorker(
             if (event is AgentStreamEvent.Finished && event.finalText.isNotBlank()) {
                 sendProactiveNotification(event.finalText)
             }
-        } catch (e: Exception) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
             // Silently ignore background failures
         } finally {
             engine.shutdown()
@@ -65,8 +75,13 @@ class ProactiveAgentWorker(
     }
 
     private fun sendProactiveNotification(summaryText: String) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
         val channelId = "kairo_proactive_channel"
-        val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
@@ -99,7 +114,7 @@ class ProactiveAgentWorker(
             .setAutoCancel(true)
             .build()
 
-        notificationManager.notify(PROACTIVE_NOTIFICATION_ID, notification)
+        runCatching { notificationManager.notify(PROACTIVE_NOTIFICATION_ID, notification) }
     }
 
     companion object {

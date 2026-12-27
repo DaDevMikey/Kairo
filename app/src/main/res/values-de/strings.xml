@@ -293,6 +293,8 @@
     <string name="remote_pin_placeholder">Wird beim Aktivieren der Web-Fernsteuerung generiert</string>
     <string name="remote_credential_copied">Zugangscode kopiert</string>
     <string name="remote_credential_regenerate">Neuen Zugangscode generieren</string>
+    <string name="remote_tls_fingerprint_label">SHA-256-Fingerabdruck des TLS-Zertifikats</string>
+    <string name="remote_tls_verify_help">Vergleichen Sie den SHA-256-Fingerabdruck mit diesem Wert, bevor Sie der Zertifikatswarnung im Browser vertrauen.</string>
     <string name="remote_accessibility_title">UI-Automatisierungsdienst</string>
     <string name="remote_accessibility_enabled">Aktiviert — Kairo kann tippen, wischen und Bildschirme lesen</string>
     <string name="remote_accessibility_disabled">Deaktiviert — In den Bedienungshilfen aktivieren für UI-Steuerung</string>
@@ -415,7 +417,7 @@
     <string name="easter_on_device">Alle Gedanken bleiben auf dem Gerät ✦</string>
     <string name="easter_toast">✦ Kairo Engine • Auf Gerät • Von DaManMikey</string>
     <string name="speech_unavailable_toast">Spracherkennung nicht verfügbar</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- App-Symbol-Variationen: Automatischer Saisonwechsel sowie Material You, Niederländische Flagge (Royal Orange), Gold, Weihnachten, Neujahr, Halloween &amp; Sinterklaas\n- Live-Symbolvorschau, Neustart-Hinweis &amp; optionale Anpassung von In-App-Funken und Hintergrund\n- Saisonale Effekte: Winter-Schnee-Overlay (separat umschaltbar), Koningsdag-Konfetti, Sinterklaas-Leckereien, Neujahrsfeuerwerk &amp; Halloween-Kürbisse, Fledermäuse &amp; Geister\n- Vollständige Lokalisierung in allen 5 integrierten Sprachen</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Sicherheit &amp; Stabilität: Gehärtete Fernsteuerung &amp; TLS, atomarer lokaler Speicher, sicherere IPC- &amp; HTTP-Verarbeitung und strikte MCP-/Kontext-Absicherung\n- Schnelleres Offline-Gedächtnis: Reiner Kotlin-Offline-Embedder ohne 16KB-Warnungen\n- UI &amp; Personalisierung: Neues Untermenü Einstellungen → Personalisierung, flüssigere Aurora- &amp; Funken-Animationen, verbesserte Haptik, Insets &amp; Barrierefreiheit\n- Offizielle Plugins &amp; Power Pack: Vertrauensprüfung per Release-Signatur, Android-14+-Einstellungsübergabe &amp; schnellere Root-Erkennung</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Willkommen bei Kairo</string>
@@ -453,9 +455,11 @@
     <string name="settings_group_system">Daten, Fernzugriff &amp; Erweiterungen</string>
     <string name="settings_group_app">Updates &amp; App-Info</string>
     <string name="settings_cat_assistant">Sprache &amp; Assistent</string>
+    <string name="settings_cat_customization">Personalisierung</string>
     <string name="settings_cat_updates_about">Updates, Setup &amp; Info</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP-Server</string>
     <string name="settings_cat_assistant_sub">%1$s • Aktivierungswort, Modi &amp; Overlay</string>
+    <string name="settings_cat_customization_sub">App-Symbol, Farben &amp; saisonale Effekte</string>
     <string name="settings_cat_data_sub">%1$d Erinnerungen • Berechtigungen &amp; Datenschutz</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>
     <string name="settings_state_on">Ein</string>

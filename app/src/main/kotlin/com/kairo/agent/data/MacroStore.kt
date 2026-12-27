@@ -54,23 +54,23 @@ class MacroStore(context: Context) {
         }.getOrElse { emptyList() }
     }
 
-    fun upsertMacro(macro: CustomMacro): List<CustomMacro> {
+    fun upsertMacro(macro: CustomMacro): List<CustomMacro> = synchronized(fileLock) {
         val clean = macro.copy(
             trigger = normalizeMacroTrigger(macro.trigger),
             title = macro.title.trim().ifBlank { normalizeMacroTrigger(macro.trigger) },
             promptTemplate = macro.promptTemplate.trim()
         )
-        if (clean.promptTemplate.isEmpty()) return loadMacros()
+        if (clean.promptTemplate.isEmpty()) return@synchronized loadMacros()
         val current = loadMacros().filterNot { it.id == clean.id || it.trigger == clean.trigger }
         val updated = (listOf(clean) + current).take(MAX_MACROS)
         writeMacros(updated)
-        return updated
+        updated
     }
 
-    fun deleteMacro(id: String): List<CustomMacro> {
+    fun deleteMacro(id: String): List<CustomMacro> = synchronized(fileLock) {
         val updated = loadMacros().filterNot { it.id == id }
         writeMacros(updated)
-        return updated
+        updated
     }
 
     private fun writeMacros(macros: List<CustomMacro>) {
@@ -85,7 +85,14 @@ class MacroStore(context: Context) {
                 }
             )
         }
-        runCatching { macrosFile.writeText(arr.toString()) }
+        runCatching {
+            val tmp = File(macrosFile.parentFile, "${macrosFile.name}.tmp")
+            tmp.writeText(arr.toString())
+            if (!tmp.renameTo(macrosFile)) {
+                tmp.copyTo(macrosFile, overwrite = true)
+                tmp.delete()
+            }
+        }
     }
 
     private fun defaultMacros(): List<CustomMacro> = listOf(
@@ -105,5 +112,6 @@ class MacroStore(context: Context) {
 
     private companion object {
         const val MAX_MACROS = 24
+        val fileLock = Any()
     }
 }

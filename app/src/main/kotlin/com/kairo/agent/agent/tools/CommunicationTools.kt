@@ -167,7 +167,9 @@ internal class CommunicationTools(private val context: Context) {
         ).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        context.startActivity(chooser)
+        runCatching { context.startActivity(chooser) }.onFailure {
+            return AgentActionResult(executed = true, summary = "Failed to open share sheet", resultData = it.localizedMessage ?: "No share handler available.", success = false)
+        }
         return AgentActionResult(executed = true, summary = "Opened share sheet", resultData = "Opened share sheet.", success = true)
     }
 
@@ -182,6 +184,7 @@ internal class CommunicationTools(private val context: Context) {
         }
         return runCatching {
             val dir = File(context.cacheDir, "shared_images").apply { mkdirs() }
+            dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(5)?.forEach { runCatching { it.delete() } }
             val file = File(dir, "kairo_share_${System.currentTimeMillis()}.jpg")
             FileOutputStream(file).use { out ->
                 attachedImage.compress(Bitmap.CompressFormat.JPEG, 92, out)
@@ -205,11 +208,18 @@ internal class CommunicationTools(private val context: Context) {
 
     fun findLocalImage(query: String): AgentActionResult {
         return runCatching {
-            val projection = arrayOf(
-                MediaStore.Images.Media._ID,
-                MediaStore.Images.Media.DISPLAY_NAME,
-                MediaStore.Images.Media.RELATIVE_PATH
-            )
+            val projection = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                arrayOf(
+                    MediaStore.Images.Media._ID,
+                    MediaStore.Images.Media.DISPLAY_NAME,
+                    MediaStore.Images.Media.RELATIVE_PATH
+                )
+            } else {
+                arrayOf(
+                    MediaStore.Images.Media._ID,
+                    MediaStore.Images.Media.DISPLAY_NAME
+                )
+            }
             val sortOrder = "${MediaStore.Images.Media.DATE_ADDED} DESC"
             val qLower = query.trim().lowercase()
             var foundUri: Uri? = null
@@ -223,7 +233,9 @@ internal class CommunicationTools(private val context: Context) {
             )?.use { cursor ->
                 val idCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
                 val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Images.Media.DISPLAY_NAME)
-                val pathCol = cursor.getColumnIndex(MediaStore.Images.Media.RELATIVE_PATH)
+                val pathCol = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                    cursor.getColumnIndex(MediaStore.Images.Media.RELATIVE_PATH)
+                } else -1
                 while (cursor.moveToNext()) {
                     val id = cursor.getLong(idCol)
                     val name = cursor.getString(nameCol).orEmpty()
@@ -244,13 +256,8 @@ internal class CommunicationTools(private val context: Context) {
                 true, "find_local_image", "No matching local image found",
                 "Could not find any local image matching '$query' (ensure Photos/Media permission is granted).", false
             )
-            val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+            val scaled = com.kairo.agent.agent.ScreenContextHolder.decodeBitmapFromUri(context, uri, 1024)
                 ?: return AgentActionResult(true, "find_local_image", "Failed to decode image", "Found $foundName but could not decode it.", false)
-            val maxDim = 1024
-            val scaled = if (raw.width > maxDim || raw.height > maxDim) {
-                val ratio = minOf(maxDim.toFloat() / raw.width, maxDim.toFloat() / raw.height)
-                Bitmap.createScaledBitmap(raw, (raw.width * ratio).toInt().coerceAtLeast(1), (raw.height * ratio).toInt().coerceAtLeast(1), true)
-            } else raw
             AgentActionResult(
                 executed = true,
                 toolName = "find_local_image",

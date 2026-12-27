@@ -16,7 +16,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,14 +61,15 @@ class SettingsActivity : ComponentActivity() {
             GemmATheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0B0C0E)) {
                     val context = LocalContext.current
-                    val viewModel: MainScreenViewModel = viewModel { MainScreenViewModel.create(context) }
+                    val viewModel: MainScreenViewModel = viewModel {
+                        MainScreenViewModel.create(context, isPrimaryChatHost = false)
+                    }
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val wakeWordRunning by WakeWordService.isRunning.collectAsStateWithLifecycle()
                     var pendingNetworkRequest by remember { mutableStateOf<ExternalAccessRequest?>(null) }
                     var showReleaseNotesSheet by remember { mutableStateOf(false) }
                     var showConnectionsSheet by remember { mutableStateOf(false) }
                     var showMemorySheet by remember { mutableStateOf(false) }
-                    var liveSheetFraction by remember { mutableFloatStateOf(0f) }
 
                     val connPermLauncher = rememberLauncherForActivityResult(
                         ActivityResultContracts.RequestMultiplePermissions()
@@ -189,7 +189,7 @@ class SettingsActivity : ComponentActivity() {
                                 }
                                 runCatching { startActivity(Intent.createChooser(send, getString(R.string.memory_sheet_title))) }
                             },
-                            onSheetFraction = { liveSheetFraction = it },
+                            onSheetFraction = {},
                             onDismiss = { showMemorySheet = false }
                         )
                     }
@@ -230,7 +230,7 @@ class SettingsActivity : ComponentActivity() {
                                     startActivity(Intent("androidx.health.ACTION_HEALTH_CONNECT_SETTINGS"))
                                 }
                             },
-                            onSheetFraction = { liveSheetFraction = it },
+                            onSheetFraction = {},
                             onDismiss = { showConnectionsSheet = false }
                         )
                     }
@@ -265,7 +265,7 @@ class SettingsActivity : ComponentActivity() {
                                     )
                                 ) { pendingNetworkRequest = it }
                             },
-                            onSheetFraction = { liveSheetFraction = it },
+                            onSheetFraction = {},
                             onDismiss = { showReleaseNotesSheet = false }
                         )
                     }

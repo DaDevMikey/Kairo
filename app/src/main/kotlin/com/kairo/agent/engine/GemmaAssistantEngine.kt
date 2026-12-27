@@ -19,6 +19,8 @@ import com.kairo.agent.data.AiCoreModelProfile
 import com.kairo.agent.data.EngineBackendMode
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.flow
@@ -206,7 +208,8 @@ class GemmaAssistantEngine {
                 endpointUrl = settings.cloudEndpointUrl,
                 modelName = settings.cloudModelName,
                 temperatureValue = if (thinkHarder) 0.2f else 0.4f,
-                apiKey = settings.cloudApiKey
+                apiKey = settings.cloudApiKey,
+                isCloud = true
             )
         }
 
@@ -299,7 +302,8 @@ class GemmaAssistantEngine {
         endpointUrl: String,
         modelName: String,
         temperatureValue: Float,
-        apiKey: String = ""
+        apiKey: String = "",
+        isCloud: Boolean = false
     ): Flow<String> = flow {
         val conn = (URL(endpointUrl).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
@@ -311,56 +315,65 @@ class GemmaAssistantEngine {
                 setRequestProperty("Authorization", "Bearer ${apiKey.trim()}")
             }
         }
-
-        val contentArray = JSONArray().apply {
-            put(JSONObject().put("type", "text").put("text", userQuery))
-            if (image != null) {
-                val baos = ByteArrayOutputStream()
-                image.compress(Bitmap.CompressFormat.JPEG, 85, baos)
-                val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
-                put(
-                    JSONObject().put("type", "image_url")
-                        .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64"))
-                )
-            }
-        }
-
-        val payload = JSONObject().apply {
-            put("model", modelName)
-            put("stream", true)
-            put("temperature", temperatureValue.toDouble())
-            put(
-                "messages",
-                JSONArray().put(
-                    JSONObject().put("role", "user").put("content", contentArray)
-                )
-            )
-        }
-
-        conn.outputStream.bufferedWriter().use { it.write(payload.toString()) }
-
-        val code = conn.responseCode
-        if (code !in 200..299) {
-            val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $code"
-            throw IllegalStateException("Local model endpoint error ($code): $err")
-        }
-
-        conn.inputStream.bufferedReader().useLines { lines ->
-            for (line in lines) {
-                val trimmed = line.trim()
-                if (!trimmed.startsWith("data:")) continue
-                val data = trimmed.removePrefix("data:").trim()
-                if (data == "[DONE]") break
-                runCatching {
-                    val obj = JSONObject(data)
-                    val delta = obj.optJSONArray("choices")
-                        ?.optJSONObject(0)
-                        ?.optJSONObject("delta")
-                        ?.optString("content")
-                        .orEmpty()
-                    if (delta.isNotEmpty()) emit(delta)
+        try {
+            val contentArray = JSONArray().apply {
+                put(JSONObject().put("type", "text").put("text", userQuery))
+                if (image != null) {
+                    val baos = ByteArrayOutputStream()
+                    image.compress(Bitmap.CompressFormat.JPEG, 85, baos)
+                    val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+                    put(
+                        JSONObject().put("type", "image_url")
+                            .put("image_url", JSONObject().put("url", "data:image/jpeg;base64,$b64"))
+                    )
                 }
             }
+
+            val payload = JSONObject().apply {
+                put("model", modelName)
+                put("stream", true)
+                put("temperature", temperatureValue.toDouble())
+                put(
+                    "messages",
+                    JSONArray().put(
+                        JSONObject().put("role", "user").put("content", contentArray)
+                    )
+                )
+            }
+
+            conn.outputStream.bufferedWriter().use { it.write(payload.toString()) }
+
+            val code = conn.responseCode
+            if (code !in 200..299) {
+                val err = conn.errorStream?.bufferedReader()?.use { it.readText() } ?: "HTTP $code"
+                val isLoopback = runCatching {
+                    val h = URL(endpointUrl).host.lowercase()
+                    h == "localhost" || h == "127.0.0.1" || h == "::1"
+                }.getOrDefault(false)
+                val label = if (isCloud || !isLoopback) "Cloud endpoint error" else "Local model endpoint error"
+                throw IllegalStateException("$label ($code): $err")
+            }
+
+            conn.inputStream.bufferedReader().useLines { lines ->
+                for (line in lines) {
+                    currentCoroutineContext().ensureActive()
+                    val trimmed = line.trim()
+                    if (!trimmed.startsWith("data:")) continue
+                    val data = trimmed.removePrefix("data:").trim()
+                    if (data == "[DONE]") break
+                    runCatching {
+                        val obj = JSONObject(data)
+                        val delta = obj.optJSONArray("choices")
+                            ?.optJSONObject(0)
+                            ?.optJSONObject("delta")
+                            ?.optString("content")
+                            .orEmpty()
+                        if (delta.isNotEmpty()) emit(delta)
+                    }
+                }
+            }
+        } finally {
+            conn.disconnect()
         }
     }.flowOn(Dispatchers.IO)
 

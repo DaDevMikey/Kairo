@@ -1,15 +1,18 @@
 package com.kairo.agent.agent
 
+import android.app.Activity
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.Message
 import android.os.Messenger
+import android.provider.Settings
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginManager
 import com.kairo.agent.data.PluginToolSpec
@@ -17,6 +20,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.coroutines.resume
 
 data class PluginSettingItem(
@@ -30,7 +34,9 @@ data class PluginSettingItem(
 data class PluginSettingsActionResult(
     val success: Boolean,
     val summary: String,
-    val items: List<PluginSettingItem> = emptyList()
+    val items: List<PluginSettingItem> = emptyList(),
+    val openSettingsAction: String? = null,
+    val openSettingsUri: String? = null
 )
 
 /**
@@ -71,6 +77,49 @@ object PluginToolBridge {
     const val EXTRA_RESULT_SUCCESS = "success"
     const val EXTRA_RESULT_SUMMARY = "summary"
     const val EXTRA_RESULT_OUTPUT = "output"
+    const val EXTRA_OPEN_SETTINGS_ACTION = "open_settings_action"
+    const val EXTRA_OPEN_SETTINGS_URI = "open_settings_uri"
+
+    private val ALLOWED_SETTINGS_ACTIONS = setOf(
+        Settings.ACTION_MANAGE_WRITE_SETTINGS,
+        Settings.ACTION_ACCESSIBILITY_SETTINGS,
+        Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
+    )
+
+    internal fun launchAllowlistedPluginSettings(
+        context: Context,
+        pluginPackage: String,
+        action: String?,
+        uriString: String?
+    ): Boolean {
+        val cleanAction = action?.trim().orEmpty()
+        if (cleanAction !in ALLOWED_SETTINGS_ACTIONS) return false
+        val cleanUri = uriString?.trim().orEmpty()
+        val parsedUri = if (cleanUri.isEmpty()) {
+            null
+        } else if (cleanUri == "package:$pluginPackage") {
+            Uri.parse(cleanUri)
+        } else {
+            return false
+        }
+        val intent = if (parsedUri != null) Intent(cleanAction, parsedUri) else Intent(cleanAction)
+        if (context !is Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        return runCatching {
+            context.startActivity(intent)
+            true
+        }.getOrElse {
+            if (parsedUri != null && cleanAction == Settings.ACTION_MANAGE_WRITE_SETTINGS) {
+                val fallback = Intent(cleanAction).apply {
+                    if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                runCatching { context.startActivity(fallback); true }.getOrDefault(false)
+            } else {
+                false
+            }
+        }
+    }
 
     private const val TIMEOUT_MS = 10_000L
 
@@ -146,6 +195,11 @@ object PluginToolBridge {
                     ?: "${plugin.name}: ${spec.name}"
                 val output = data.getString(EXTRA_RESULT_OUTPUT)?.takeIf { it.isNotBlank() }
                     ?: summary
+                val openAction = data.getString(EXTRA_OPEN_SETTINGS_ACTION)
+                val openUri = data.getString(EXTRA_OPEN_SETTINGS_URI)
+                if (!openAction.isNullOrBlank()) {
+                    launchAllowlistedPluginSettings(context, plugin.packageName, openAction, openUri)
+                }
                 AgentActionResult(executed = true, summary = summary, resultData = output, success = ok)
             },
             onError = { shortMsg, detail ->
@@ -194,7 +248,15 @@ object PluginToolBridge {
                 val ok = data.getBoolean(EXTRA_RESULT_SUCCESS, true)
                 val summary = data.getString(EXTRA_RESULT_SUMMARY).orEmpty()
                 val items = parseSettingsItemsJson(data.getString(EXTRA_SETTINGS_JSON))
-                PluginSettingsActionResult(success = ok, summary = summary, items = items)
+                val openAction = data.getString(EXTRA_OPEN_SETTINGS_ACTION)
+                val openUri = data.getString(EXTRA_OPEN_SETTINGS_URI)
+                PluginSettingsActionResult(
+                    success = ok,
+                    summary = summary,
+                    items = items,
+                    openSettingsAction = openAction,
+                    openSettingsUri = openUri
+                )
             },
             onError = { shortMsg, _ ->
                 PluginSettingsActionResult(success = false, summary = shortMsg)
@@ -252,7 +314,9 @@ object PluginToolBridge {
         val result = withTimeoutOrNull(TIMEOUT_MS) {
             suspendCancellableCoroutine<T> { cont ->
                 var connection: ServiceConnection? = null
+                val finished = AtomicBoolean(false)
                 fun finishOnce(value: T) {
+                    if (!finished.compareAndSet(false, true)) return
                     connection?.let { conn -> runCatching { appContext.unbindService(conn) } }
                     if (cont.isActive) cont.resume(value)
                 }
@@ -270,6 +334,7 @@ object PluginToolBridge {
 
                 val conn = object : ServiceConnection {
                     override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+                        if (!cont.isActive || finished.get()) return
                         if (requestWhat == MSG_EXECUTE_TOOL && !PluginManager.isPluginEnabled(appContext, plugin)) {
                             finishOnce(
                                 onError(
@@ -309,7 +374,9 @@ object PluginToolBridge {
                 }
                 connection = conn
                 cont.invokeOnCancellation {
-                    runCatching { appContext.unbindService(conn) }
+                    if (finished.compareAndSet(false, true)) {
+                        runCatching { appContext.unbindService(conn) }
+                    }
                 }
 
                 val bound = runCatching {

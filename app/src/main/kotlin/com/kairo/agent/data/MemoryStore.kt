@@ -103,20 +103,25 @@ class MemoryStore(context: Context) {
     private var initialized = false
 
     private suspend fun migrateIfNeeded() {
-        if (memoryFile.exists()) {
-            val oldMemories = loadOldMemories()
-            for (old in oldMemories) {
-                val embedding = embeddingEngine.getEmbedding(old.fact)
-                if (embedding != null) {
-                    memoryDb.insertMemory(MemoryEntity(
+        if (!memoryFile.exists()) return
+        val oldMemories = loadOldMemories()
+        var allMigrated = true
+        for (old in oldMemories) {
+            val ok = runCatching {
+                val embedding = runCatching { embeddingEngine.getEmbedding(old.fact) }.getOrNull() ?: FloatArray(0)
+                memoryDb.insertMemory(
+                    MemoryEntity(
                         id = old.id,
                         fact = old.fact,
                         embedding = EmbeddingEngine.floatArrayToByteArray(embedding),
                         createdAtMs = old.createdAtMs
-                    ))
-                }
-            }
-            memoryFile.delete()
+                    )
+                )
+            }.isSuccess
+            if (!ok) allMigrated = false
+        }
+        if (allMigrated) {
+            runCatching { memoryFile.delete() }
         }
     }
 
@@ -154,6 +159,11 @@ class MemoryStore(context: Context) {
                 )
             }
         }
+    }
+
+    fun close() {
+        runCatching { embeddingEngine.close() }
+        runCatching { memoryDb.close() }
     }
 
     private fun normalizeForDedup(text: String): String =

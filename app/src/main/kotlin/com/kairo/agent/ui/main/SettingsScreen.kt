@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.SystemUpdate
@@ -46,6 +47,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -104,6 +106,7 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class SettingsCategory {
     ENGINE,
     ASSISTANT,
+    CUSTOMIZATION,
     DATA_PERMISSIONS,
     REMOTE,
     PLUGINS,
@@ -320,17 +323,16 @@ fun SettingsScreen(
         null -> stringResource(R.string.settings_title)
         SettingsCategory.ENGINE -> stringResource(R.string.settings_section_engine)
         SettingsCategory.ASSISTANT -> stringResource(R.string.settings_cat_assistant)
+        SettingsCategory.CUSTOMIZATION -> stringResource(R.string.settings_cat_customization)
         SettingsCategory.DATA_PERMISSIONS -> stringResource(R.string.settings_section_data)
         SettingsCategory.REMOTE -> stringResource(R.string.remote_section_title)
         SettingsCategory.PLUGINS -> selectedInlinePlugin?.name ?: stringResource(R.string.plugins_section_title)
         SettingsCategory.UPDATES_ABOUT -> stringResource(R.string.settings_cat_updates_about)
     }
 
-    LaunchedEffect(currentCategory) {
-        scrollBehavior.state.heightOffset = 0f
+    val isTopBarFloating by remember(oneUi, scrollBehavior) {
+        derivedStateOf { oneUi && scrollBehavior.state.collapsedFraction > 0.35f }
     }
-
-    val isTopBarFloating = oneUi && scrollBehavior.state.collapsedFraction > 0.35f
 
     val predictiveBackModifier = Modifier
         .graphicsLayer {
@@ -347,7 +349,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .then(if (currentCategory == null) predictiveBackModifier else Modifier)
             .background(palette.bg)
-            .systemBarsPadding()
+            .statusBarsPadding()
             .then(if (oneUi) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier)
     ) {
         if (oneUi) {
@@ -469,6 +471,11 @@ fun SettingsScreen(
                         onToggleWakeWord = onToggleWakeWord,
                         onManageMacros = { showManageMacros = true },
                         onOpenAssistantSettings = onOpenAssistantSettings
+                    )
+
+                    SettingsCategory.CUSTOMIZATION -> CustomizationSettingsSubmenu(
+                        settings = state.settings,
+                        onUpdateSettings = onUpdateSettings
                     )
 
                     SettingsCategory.DATA_PERMISSIONS -> DataPermissionsSubmenu(
@@ -749,6 +756,14 @@ private fun SettingsHubContent(
     )
 
     val appItems = buildList {
+        add(
+            SettingsCategoryItem(
+                category = SettingsCategory.CUSTOMIZATION,
+                icon = Icons.Default.Palette,
+                title = stringResource(R.string.settings_cat_customization),
+                subtitle = stringResource(R.string.settings_cat_customization_sub)
+            )
+        )
         add(
             SettingsCategoryItem(
                 category = SettingsCategory.UPDATES_ABOUT,

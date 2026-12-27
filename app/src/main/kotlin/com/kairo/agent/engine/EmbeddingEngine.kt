@@ -1,70 +1,58 @@
 package com.kairo.agent.engine
 
 import android.content.Context
-import com.google.mediapipe.tasks.core.BaseOptions
-import com.google.mediapipe.tasks.text.textembedder.TextEmbedder
-import com.google.mediapipe.tasks.text.textembedder.TextEmbedder.TextEmbedderOptions
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.net.URL
+import java.nio.ByteBuffer
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.sqrt
 
-class EmbeddingEngine(private val context: Context) {
+/**
+ * Pure-Kotlin, 100% offline lightweight text embedder using L2-normalized
+ * hashed word + character trigram feature vectors. Avoids network downloads
+ * and unaligned native `.so` libraries while keeping semantic similarity fast.
+ */
+class EmbeddingEngine(@Suppress("UNUSED_PARAMETER") context: Context) {
 
-    private var embedder: TextEmbedder? = null
+    suspend fun initialize() = Unit
 
-    // We use a small universal sentence encoder from MediaPipe, or a downloaded MiniLM.
-    // For simplicity, we will download a known mediapipe compatible TFLite text embedder model.
-    private val modelUrl = "https://storage.googleapis.com/mediapipe-models/text_embedder/universal_sentence_encoder/float32/1/universal_sentence_encoder.tflite"
-    private val modelFile = File(context.filesDir, "universal_sentence_encoder.tflite")
+    suspend fun getEmbedding(text: String): FloatArray? {
+        val cleaned = text.trim().lowercase(Locale.ROOT)
+        if (cleaned.isEmpty()) return null
+        val vector = FloatArray(VECTOR_DIM)
+        val tokens = WORD_REGEX.findAll(cleaned).map { it.value }.toList()
+        if (tokens.isEmpty()) return null
 
-    suspend fun initialize() {
-        if (embedder != null) return
-        withContext(Dispatchers.IO) {
-            if (!modelFile.exists()) {
-                downloadModel()
-            }
-            val baseOptions = BaseOptions.builder().setModelAssetPath(modelFile.absolutePath).build()
-            val options = TextEmbedderOptions.builder().setBaseOptions(baseOptions).build()
-            embedder = TextEmbedder.createFromOptions(context, options)
-        }
-    }
-
-    private fun downloadModel() {
-        try {
-            val connection = URL(modelUrl).openConnection()
-            connection.connect()
-            connection.getInputStream().use { input ->
-                modelFile.outputStream().use { output ->
-                    input.copyTo(output)
+        for (token in tokens) {
+            val wordIdx = positiveHash("w:$token") % VECTOR_DIM
+            vector[wordIdx] += 1.0f
+            if (token.length >= 3) {
+                for (i in 0..token.length - 3) {
+                    val tri = token.substring(i, i + 3)
+                    val triIdx = positiveHash("t:$tri") % VECTOR_DIM
+                    vector[triIdx] += 0.35f
                 }
             }
-        } catch (e: Exception) {
-            if (modelFile.exists()) {
-                modelFile.delete()
-            }
-            throw e
         }
+
+        var normSq = 0f
+        for (v in vector) normSq += v * v
+        if (normSq <= 0f) return null
+        val invNorm = 1f / sqrt(normSq)
+        for (i in vector.indices) vector[i] *= invNorm
+        return vector
     }
 
-    suspend fun getEmbedding(text: String): FloatArray? = withContext(Dispatchers.Default) {
-        if (embedder == null) {
-            initialize()
-        }
-        val result = embedder?.embed(text)
-        val floatArray = result?.embeddingResult()?.embeddings()?.firstOrNull()?.floatEmbedding()
-        return@withContext floatArray
-    }
+    fun close() = Unit
 
-    fun close() {
-        embedder?.close()
-        embedder = null
-    }
+    private fun positiveHash(value: String): Int =
+        abs(value.hashCode().let { if (it == Int.MIN_VALUE) 0 else it })
 
     companion object {
+        private const val VECTOR_DIM = 256
+        private val WORD_REGEX = Regex("""[\p{L}\p{N}]+""")
+
         fun cosineSimilarity(v1: FloatArray, v2: FloatArray): Float {
-            if (v1.size != v2.size) return 0f
+            if (v1.size != v2.size || v1.isEmpty()) return 0f
             var dotProduct = 0f
             var normA = 0f
             var normB = 0f
@@ -78,19 +66,16 @@ class EmbeddingEngine(private val context: Context) {
         }
 
         fun floatArrayToByteArray(array: FloatArray): ByteArray {
-            val buffer = java.nio.ByteBuffer.allocate(array.size * 4)
-            for (value in array) {
-                buffer.putFloat(value)
-            }
+            val buffer = ByteBuffer.allocate(array.size * 4)
+            for (value in array) buffer.putFloat(value)
             return buffer.array()
         }
 
         fun byteArrayToFloatArray(array: ByteArray): FloatArray {
-            val buffer = java.nio.ByteBuffer.wrap(array)
+            if (array.isEmpty()) return FloatArray(0)
+            val buffer = ByteBuffer.wrap(array)
             val floatArray = FloatArray(array.size / 4)
-            for (i in floatArray.indices) {
-                floatArray[i] = buffer.float
-            }
+            for (i in floatArray.indices) floatArray[i] = buffer.float
             return floatArray
         }
     }

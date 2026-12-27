@@ -144,17 +144,31 @@ object AppIconManager {
         val pm = context.applicationContext.packageManager
         val pkg = context.applicationContext.packageName
 
-        for (alias in selectableAliases) {
-            val comp = ComponentName(pkg, alias)
-            val desiredState = if (alias == targetAlias) {
-                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-            } else {
-                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+        // Enable the target alias BEFORE disabling others so the launcher never sees zero enabled aliases.
+        val targetComp = ComponentName(pkg, targetAlias)
+        if (runCatching { pm.getComponentEnabledSetting(targetComp) }.getOrNull() !=
+            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        ) {
+            runCatching {
+                pm.setComponentEnabledSetting(
+                    targetComp,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP
+                )
             }
+        }
+
+        for (alias in selectableAliases) {
+            if (alias == targetAlias) continue
+            val comp = ComponentName(pkg, alias)
             val currentState = runCatching { pm.getComponentEnabledSetting(comp) }.getOrNull()
-            if (currentState != desiredState) {
+            if (currentState != PackageManager.COMPONENT_ENABLED_STATE_DISABLED) {
                 runCatching {
-                    pm.setComponentEnabledSetting(comp, desiredState, PackageManager.DONT_KILL_APP)
+                    pm.setComponentEnabledSetting(
+                        comp,
+                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        PackageManager.DONT_KILL_APP
+                    )
                 }
             }
         }

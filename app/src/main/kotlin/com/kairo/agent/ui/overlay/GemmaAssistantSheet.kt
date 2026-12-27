@@ -163,6 +163,7 @@ fun GemmaAssistantSheet(
     selectedPersona: AgentPersona,
     nerdStats: NerdStats?,
     showNerdStats: Boolean,
+    typingHapticsEnabled: Boolean = true,
     miniMode: Boolean,
     isTabletop: Boolean = false,
     onSelectPersona: (AgentPersona) -> Unit,
@@ -213,13 +214,15 @@ fun GemmaAssistantSheet(
     val isActive = isGenerating || isListening
     val isCompactMini = miniMode && responseText.isEmpty() && !isGenerating && attachedImage == null && actionSummary == null
 
-    val transition = rememberInfiniteTransition(label = "kairo_rim")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(durationMillis = if (isListening) 1800 else 3200, easing = LinearEasing)),
-        label = "rim_angle"
-    )
+    val angle = if (isActive) {
+        val transition = rememberInfiniteTransition(label = "kairo_rim")
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 360f,
+            animationSpec = infiniteRepeatable(tween(durationMillis = if (isListening) 1800 else 3200, easing = LinearEasing)),
+            label = "rim_angle"
+        ).value
+    } else 0f
 
     var isFullscreenToggle by remember { mutableStateOf(false) }
     val isFullscreen = isFullscreenToggle || isTabletop
@@ -296,7 +299,7 @@ fun GemmaAssistantSheet(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.42f))
-            .then(if (isFullscreen) Modifier else Modifier.systemBarsPadding())
+            .systemBarsPadding()
             .imePadding()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -478,7 +481,7 @@ fun GemmaAssistantSheet(
                             StreamingHapticsEffect(
                                 isStreaming = isGenerating,
                                 textLength = responseText.length,
-                                enabled = true
+                                enabled = typingHapticsEnabled
                             )
                             var wasGen by remember { mutableStateOf(isGenerating) }
                             var shine by remember { mutableStateOf(false) }
@@ -488,7 +491,6 @@ fun GemmaAssistantSheet(
                                 }
                                 wasGen = isGenerating
                             }
-                            val displayResponse = if (isGenerating) "$responseText ▌" else responseText
                             val maxResponseHeight = when {
                                 isFullscreen -> (screenHeightDp - 190).coerceAtLeast(180).dp
                                 isCompactHeight -> 136.dp
@@ -507,9 +509,10 @@ fun GemmaAssistantSheet(
                                     ResponseShineSweep(trigger = shine, modifier = Modifier.matchParentSize())
                                 }
                                 RichResponseText(
-                                    text = displayResponse,
+                                    text = responseText,
                                     textColor = primaryText,
                                     isStreaming = isGenerating,
+                                    typingHapticsEnabled = typingHapticsEnabled,
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .verticalScroll(scrollState)
@@ -570,10 +573,6 @@ fun GemmaAssistantSheet(
                         }
                     }
 
-                    if (isFullscreen) {
-                        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                    }
-
                     if (attachedImage != null || (isScreenAttachment && hasScreenContext)) {
                         Surface(color = badgeSurface, shape = kairoCornerShape(14.dp)) {
                             Row(
@@ -582,8 +581,9 @@ fun GemmaAssistantSheet(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 if (attachedImage != null) {
+                                    val attachedBitmap = remember(attachedImage) { attachedImage.asImageBitmap() }
                                     Image(
-                                        bitmap = attachedImage.asImageBitmap(),
+                                        bitmap = attachedBitmap,
                                         contentDescription = stringResource(R.string.image_attached),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.size(38.dp).clip(RoundedCornerShape(8.dp))

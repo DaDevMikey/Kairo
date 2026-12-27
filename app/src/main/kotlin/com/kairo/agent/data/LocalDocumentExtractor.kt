@@ -33,7 +33,7 @@ object LocalDocumentExtractor {
     private const val MAX_PDF_FLATE_STREAMS = 128
     private const val PDF_INFLATE_BUFFER_BYTES = 8 * 1024
 
-    fun extractFromUri(context: Context, uri: Uri): AttachedDocumentContext? {
+    fun extractFromUri(context: Context, uri: Uri, incognito: Boolean = false): AttachedDocumentContext? {
         val resolver = context.contentResolver
         val fileName = resolveFileName(context, uri)
         val mime = resolver.getType(uri) ?: guessMimeFromName(fileName)
@@ -62,10 +62,12 @@ object LocalDocumentExtractor {
             val normalizedText = extracted.ifBlank {
                 "PDF document '$fileName' ($pages page(s)) attached with page 1 rendered visually for analysis."
             }
-            EphemeralMemoryStore(context).addEntry(
-                text = normalizedText.take(900),
-                source = "doc:$fileName"
-            )
+            if (!incognito) {
+                EphemeralMemoryStore(context).addEntry(
+                    text = normalizedText.take(900),
+                    source = "doc:$fileName"
+                )
+            }
             AttachedDocumentContext(
                 fileName = fileName,
                 mimeType = "application/pdf",
@@ -79,10 +81,12 @@ object LocalDocumentExtractor {
                 .trim()
                 .take(MAX_EXTRACTED_CHARS)
             if (decoded.isBlank()) return null
-            EphemeralMemoryStore(context).addEntry(
-                text = decoded.take(900),
-                source = "doc:$fileName"
-            )
+            if (!incognito) {
+                EphemeralMemoryStore(context).addEntry(
+                    text = decoded.take(900),
+                    source = "doc:$fileName"
+                )
+            }
             AttachedDocumentContext(
                 fileName = fileName,
                 mimeType = mime,
@@ -217,19 +221,80 @@ object LocalDocumentExtractor {
     private class PdfInflationLimitExceeded : IOException()
 
     private fun extractTjOperators(source: String, out: StringBuilder) {
-        val literalRegex = Regex("""\(((?:\\.|[^\\)])+)\)\s*Tj""")
-        val arrayRegex = Regex("""\[((?:[^\[\]]|\([^)]*\))+)\]\s*TJ""")
-        literalRegex.findAll(source).forEach { m ->
-            val clean = unescapePdfLiteral(m.groupValues[1])
-            if (clean.isNotBlank()) out.append(clean).append(' ')
-        }
-        arrayRegex.findAll(source).forEach { m ->
-            val inner = m.groupValues[1]
-            Regex("""\(((?:\\.|[^\\)])+)\)""").findAll(inner).forEach { item ->
-                out.append(unescapePdfLiteral(item.groupValues[1]))
+        var i = 0
+        val n = source.length
+        while (i < n && out.length < MAX_EXTRACTED_CHARS) {
+            when (source[i]) {
+                '(' -> {
+                    val end = findClosingParen(source, i + 1)
+                    if (end > i) {
+                        var after = end + 1
+                        while (after < n && source[after].isWhitespace()) after++
+                        if (after + 1 < n && source[after] == 'T' && source[after + 1] == 'j') {
+                            val clean = unescapePdfLiteral(source.substring(i + 1, end))
+                            if (clean.isNotBlank()) out.append(clean).append(' ')
+                            i = after + 2
+                            continue
+                        }
+                    }
+                    i++
+                }
+                '[' -> {
+                    val end = findClosingBracket(source, i + 1)
+                    if (end > i) {
+                        var after = end + 1
+                        while (after < n && source[after].isWhitespace()) after++
+                        if (after + 1 < n && source[after] == 'T' && source[after + 1] == 'J') {
+                            var j = i + 1
+                            while (j < end && out.length < MAX_EXTRACTED_CHARS) {
+                                if (source[j] == '(') {
+                                    val pEnd = findClosingParen(source, j + 1, end)
+                                    if (pEnd > j) {
+                                        out.append(unescapePdfLiteral(source.substring(j + 1, pEnd)))
+                                        j = pEnd + 1
+                                        continue
+                                    }
+                                }
+                                j++
+                            }
+                            out.append(' ')
+                            i = after + 2
+                            continue
+                        }
+                    }
+                    i++
+                }
+                else -> i++
             }
-            out.append(' ')
         }
+    }
+
+    private fun findClosingParen(source: String, start: Int, limit: Int = source.length): Int {
+        var i = start
+        while (i < limit) {
+            when (source[i]) {
+                '\\' -> i += 2
+                ')' -> return i
+                else -> i++
+            }
+        }
+        return -1
+    }
+
+    private fun findClosingBracket(source: String, start: Int): Int {
+        var i = start
+        val n = source.length
+        while (i < n) {
+            when (source[i]) {
+                '(' -> {
+                    val pEnd = findClosingParen(source, i + 1)
+                    i = if (pEnd > i) pEnd + 1 else i + 1
+                }
+                ']' -> return i
+                else -> i++
+            }
+        }
+        return -1
     }
 
     private fun unescapePdfLiteral(text: String): String = text

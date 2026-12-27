@@ -82,19 +82,23 @@ object McpClientManager {
             setRequestProperty("Content-Type", "application/json")
             setRequestProperty("Accept", "application/json")
         }
-        val req = JSONObject()
-            .put("jsonrpc", "2.0")
-            .put("id", System.currentTimeMillis())
-            .put("method", method)
-            .put("params", params)
+        try {
+            val req = JSONObject()
+                .put("jsonrpc", "2.0")
+                .put("id", System.currentTimeMillis())
+                .put("method", method)
+                .put("params", params)
 
-        conn.outputStream.bufferedWriter().use { it.write(req.toString()) }
-        val code = conn.responseCode
-        val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
-            ?.bufferedReader()?.use { it.readText() }.orEmpty()
-        if (code !in 200..299) {
-            throw IllegalStateException("MCP HTTP $code: ${body.take(200)}")
+            conn.outputStream.bufferedWriter().use { it.write(req.toString()) }
+            val code = conn.responseCode
+            val body = (if (code in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader()?.use { it.readText() }.orEmpty()
+            if (code !in 200..299) {
+                throw IllegalStateException("MCP HTTP $code: ${body.take(200)}")
+            }
+            return JSONObject(body)
+        } finally {
+            conn.disconnect()
         }
-        return JSONObject(body)
     }
 }

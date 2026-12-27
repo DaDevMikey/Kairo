@@ -9,7 +9,6 @@ import android.service.notification.StatusBarNotification
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.concurrent.CopyOnWriteArrayList
 
 data class CapturedNotification(
     val packageName: String,
@@ -20,18 +19,21 @@ data class CapturedNotification(
 )
 
 object NotificationCatchUpStore {
-    private val notifications = CopyOnWriteArrayList<CapturedNotification>()
+    private val notifications = ArrayDeque<CapturedNotification>()
     private const val MAX_ITEMS = 25
 
+    @Synchronized
     fun add(item: CapturedNotification) {
-        notifications.add(0, item)
+        notifications.addFirst(item)
         while (notifications.size > MAX_ITEMS) {
-            notifications.removeAt(notifications.lastIndex)
+            notifications.removeLast()
         }
     }
 
+    @Synchronized
     fun getRecent(): List<CapturedNotification> = notifications.toList()
 
+    @Synchronized
     fun clear() = notifications.clear()
 
     fun isAccessGranted(context: Context): Boolean {

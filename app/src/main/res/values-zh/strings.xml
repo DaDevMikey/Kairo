@@ -293,6 +293,8 @@
     <string name="remote_pin_placeholder">启用网页远程控制时自动生成</string>
     <string name="remote_credential_copied">访问凭据已复制</string>
     <string name="remote_credential_regenerate">生成新访问凭据</string>
+    <string name="remote_tls_fingerprint_label">TLS 证书 SHA-256 指纹</string>
+    <string name="remote_tls_verify_help">在浏览器中信任证书警告之前，请将其 SHA-256 指纹与此值进行比对以验证设备。</string>
     <string name="remote_accessibility_title">界面自动化服务</string>
     <string name="remote_accessibility_enabled">已启用 — Kairo 可执行点击、滑动和屏幕读取</string>
     <string name="remote_accessibility_disabled">未启用 — 在无障碍设置中开启以允许界面操作</string>
@@ -415,7 +417,7 @@
     <string name="easter_on_device">所有思考只留在本地 ✦</string>
     <string name="easter_toast">✦ Kairo 引擎 • 本地运行 • 作者 DaManMikey</string>
     <string name="speech_unavailable_toast">语音识别不可用</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- 应用图标样式：支持季节自动切换，以及 Material You、荷兰国旗（皇家橙色徽标）、金色、圣诞、新年、万圣节与圣尼古拉斯节\n- 实时图标预览、重启提示以及可选的应用内星芒与极光背景适配\n- 季节与节日特效：冬季飘雪覆盖层（可单独开关）、国王节彩带、圣尼古拉斯节糖果礼盒、新年烟花及万圣节主页南瓜、蝙蝠与幽灵\n- 完成全部 5 种内置语言的界面本地化</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- 安全与稳定性：加固远程控制与 TLS、原子化本地存储、优化 IPC/HTTP 资源释放，并加强 MCP 与上下文转义\n- 更快的离线语义记忆：纯 Kotlin 离线向量化，零 16KB 原生对齐警告\n- 界面与个性化优化：新增设置 → 个性化子菜单，更流畅的极光与星芒动画、触感节流、边距与无障碍体验\n- 官方插件信任与 Power Pack：内置发布签名校验、Android 14+ 前台设置跳转及更快的 root 检测</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">欢迎使用 Kairo</string>
@@ -453,9 +455,11 @@
     <string name="settings_group_system">数据、远程与扩展</string>
     <string name="settings_group_app">更新与应用信息</string>
     <string name="settings_cat_assistant">语言与助手</string>
+    <string name="settings_cat_customization">个性化</string>
     <string name="settings_cat_updates_about">更新、设置与关于</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d 个 MCP 服务器</string>
     <string name="settings_cat_assistant_sub">%1$s • 唤醒词、模式与浮窗</string>
+    <string name="settings_cat_customization_sub">应用图标、颜色和季节特效</string>
     <string name="settings_cat_data_sub">%1$d 条记忆 • 应用权限与隐私</string>
     <string name="settings_cat_remote_sub">局域网：%1$s • 自动化：%2$s</string>
     <string name="settings_state_on">开启</string>

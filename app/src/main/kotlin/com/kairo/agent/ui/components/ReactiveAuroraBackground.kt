@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -43,6 +43,15 @@ fun ReactiveAuroraBackground(
     rmsDb: Float = 0f,
     modifier: Modifier = Modifier
 ) {
+    val palette = com.kairo.agent.ui.theme.LocalKairoPalette.current
+    val iconVariant = LocalActiveAppIconVariant.current
+    val easterEgg = LocalActiveIconEasterEgg.current
+    val needsSecretPhase = easterEgg != IconEasterEgg.NONE || when (iconVariant) {
+        AppIconMode.DUTCH_FLAG, AppIconMode.SINTERKLAAS, AppIconMode.CHRISTMAS,
+        AppIconMode.NEW_YEAR, AppIconMode.HALLOWEEN, AppIconMode.GOLD -> true
+        else -> false
+    }
+
     val transition = rememberInfiniteTransition(label = "reactive_aurora")
     val drift by transition.animateFloat(
         initialValue = -0.15f,
@@ -53,15 +62,17 @@ fun ReactiveAuroraBackground(
         ),
         label = "aurora_drift"
     )
-    val secretPhase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 9000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "aurora_secret_phase"
-    )
+    val secretPhase = if (needsSecretPhase) {
+        transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 9000, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "aurora_secret_phase"
+        ).value
+    } else 0f
 
     val voiceBoost by animateFloatAsState(
         targetValue = if (isListening) (1f + (rmsDb / 12f) * 0.45f) else if (isGenerating) 1.25f else 1f,
@@ -69,9 +80,6 @@ fun ReactiveAuroraBackground(
         label = "voice_boost"
     )
 
-    val palette = com.kairo.agent.ui.theme.LocalKairoPalette.current
-    val iconVariant = LocalActiveAppIconVariant.current
-    val easterEgg = LocalActiveIconEasterEgg.current
     val activeAlpha = if (isListening || isGenerating) 0.56f else 0.42f
 
     val targetOrb1 = when (iconVariant) {
@@ -122,11 +130,7 @@ fun ReactiveAuroraBackground(
             .fillMaxSize()
             .background(if (palette.isCustomTheme) palette.bg else Color(0xFF000000))
     ) {
-        Canvas(
-            modifier = Modifier
-                .fillMaxSize()
-                .blur(90.dp)
-        ) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
 
@@ -398,6 +402,12 @@ fun HalloweenHomeOverlay(modifier: Modifier = Modifier) {
         label = "halloween_bob"
     )
 
+    val batPath = remember { Path() }
+    val ghostPath = remember { Path() }
+    val leftEyePath = remember { Path() }
+    val rightEyePath = remember { Path() }
+    val mouthPath = remember { Path() }
+
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -408,14 +418,13 @@ fun HalloweenHomeOverlay(modifier: Modifier = Modifier) {
             val bx = batProgress * (w + 120f) - 60f
             val by = h * (0.14f + b * 0.08f) + sin((batProgress * 12.56f + b).toDouble()).toFloat() * 18f
             val flap = sin((phase * 38f + b * 2f).toDouble()).toFloat() * 12f
-            val batPath = Path().apply {
-                moveTo(bx, by)
-                quadraticTo(bx - 16f, by - 14f + flap, bx - 30f, by + flap * 0.5f)
-                quadraticTo(bx - 14f, by + 4f, bx, by + 5f)
-                quadraticTo(bx + 14f, by + 4f, bx + 30f, by + flap * 0.5f)
-                quadraticTo(bx + 16f, by - 14f + flap, bx, by)
-                close()
-            }
+            batPath.reset()
+            batPath.moveTo(bx, by)
+            batPath.quadraticTo(bx - 16f, by - 14f + flap, bx - 30f, by + flap * 0.5f)
+            batPath.quadraticTo(bx - 14f, by + 4f, bx, by + 5f)
+            batPath.quadraticTo(bx + 14f, by + 4f, bx + 30f, by + flap * 0.5f)
+            batPath.quadraticTo(bx + 16f, by - 14f + flap, bx, by)
+            batPath.close()
             drawPath(batPath, color = Color(0xFF1A1026).copy(alpha = 0.72f))
         }
 
@@ -426,16 +435,15 @@ fun HalloweenHomeOverlay(modifier: Modifier = Modifier) {
         )
         ghostPositions.forEach { center ->
             val r = 24f
-            val ghostPath = Path().apply {
-                moveTo(center.x - r, center.y + r * 0.9f)
-                lineTo(center.x - r, center.y - r * 0.2f)
-                quadraticTo(center.x - r, center.y - r * 1.2f, center.x, center.y - r * 1.2f)
-                quadraticTo(center.x + r, center.y - r * 1.2f, center.x + r, center.y - r * 0.2f)
-                lineTo(center.x + r, center.y + r * 0.9f)
-                quadraticTo(center.x + r * 0.5f, center.y + r * 0.55f, center.x, center.y + r * 0.9f)
-                quadraticTo(center.x - r * 0.5f, center.y + r * 0.55f, center.x - r, center.y + r * 0.9f)
-                close()
-            }
+            ghostPath.reset()
+            ghostPath.moveTo(center.x - r, center.y + r * 0.9f)
+            ghostPath.lineTo(center.x - r, center.y - r * 0.2f)
+            ghostPath.quadraticTo(center.x - r, center.y - r * 1.2f, center.x, center.y - r * 1.2f)
+            ghostPath.quadraticTo(center.x + r, center.y - r * 1.2f, center.x + r, center.y - r * 0.2f)
+            ghostPath.lineTo(center.x + r, center.y + r * 0.9f)
+            ghostPath.quadraticTo(center.x + r * 0.5f, center.y + r * 0.55f, center.x, center.y + r * 0.9f)
+            ghostPath.quadraticTo(center.x - r * 0.5f, center.y + r * 0.55f, center.x - r, center.y + r * 0.9f)
+            ghostPath.close()
             drawPath(ghostPath, color = Color(0xFFF3E5F5).copy(alpha = 0.26f))
             drawCircle(color = Color(0xFF1A1026).copy(alpha = 0.55f), radius = 3.2f, center = Offset(center.x - 8f, center.y - 6f))
             drawCircle(color = Color(0xFF1A1026).copy(alpha = 0.55f), radius = 3.2f, center = Offset(center.x + 8f, center.y - 6f))
@@ -466,31 +474,28 @@ fun HalloweenHomeOverlay(modifier: Modifier = Modifier) {
                 size = Size(40f, 44f)
             )
             // Glowing triangular eyes
-            val leftEye = Path().apply {
-                moveTo(pc.x - 13f, pc.y - 3f)
-                lineTo(pc.x - 8f, pc.y - 12f)
-                lineTo(pc.x - 3f, pc.y - 3f)
-                close()
-            }
-            val rightEye = Path().apply {
-                moveTo(pc.x + 3f, pc.y - 3f)
-                lineTo(pc.x + 8f, pc.y - 12f)
-                lineTo(pc.x + 13f, pc.y - 3f)
-                close()
-            }
-            val mouth = Path().apply {
-                moveTo(pc.x - 14f, pc.y + 6f)
-                lineTo(pc.x - 6f, pc.y + 12f)
-                lineTo(pc.x, pc.y + 7f)
-                lineTo(pc.x + 6f, pc.y + 12f)
-                lineTo(pc.x + 14f, pc.y + 6f)
-                quadraticTo(pc.x, pc.y + 17f, pc.x - 14f, pc.y + 6f)
-                close()
-            }
+            leftEyePath.reset()
+            leftEyePath.moveTo(pc.x - 13f, pc.y - 3f)
+            leftEyePath.lineTo(pc.x - 8f, pc.y - 12f)
+            leftEyePath.lineTo(pc.x - 3f, pc.y - 3f)
+            leftEyePath.close()
+            rightEyePath.reset()
+            rightEyePath.moveTo(pc.x + 3f, pc.y - 3f)
+            rightEyePath.lineTo(pc.x + 8f, pc.y - 12f)
+            rightEyePath.lineTo(pc.x + 13f, pc.y - 3f)
+            rightEyePath.close()
+            mouthPath.reset()
+            mouthPath.moveTo(pc.x - 14f, pc.y + 6f)
+            mouthPath.lineTo(pc.x - 6f, pc.y + 12f)
+            mouthPath.lineTo(pc.x, pc.y + 7f)
+            mouthPath.lineTo(pc.x + 6f, pc.y + 12f)
+            mouthPath.lineTo(pc.x + 14f, pc.y + 6f)
+            mouthPath.quadraticTo(pc.x, pc.y + 17f, pc.x - 14f, pc.y + 6f)
+            mouthPath.close()
             val jackGlow = Color(0xFFFFEA00).copy(alpha = glowAlpha)
-            drawPath(leftEye, color = jackGlow)
-            drawPath(rightEye, color = jackGlow)
-            drawPath(mouth, color = jackGlow)
+            drawPath(leftEyePath, color = jackGlow)
+            drawPath(rightEyePath, color = jackGlow)
+            drawPath(mouthPath, color = jackGlow)
         }
     }
 }

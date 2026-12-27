@@ -48,6 +48,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -126,7 +127,9 @@ internal fun MainDrawerContent(
                 .systemBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            val isScrolled = drawerScrollState.value > 0
+            val isScrolled by remember(drawerScrollState) {
+                derivedStateOf { drawerScrollState.value > 0 }
+            }
             val headerShape = RoundedCornerShape(26.dp)
             Column(
                 modifier = Modifier

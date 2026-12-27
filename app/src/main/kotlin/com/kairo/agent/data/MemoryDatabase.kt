@@ -46,17 +46,17 @@ class MemoryDatabase(context: Context) : SQLiteOpenHelper(context, DATABASE_NAME
     fun getAllMemories(): List<MemoryEntity> {
         val memories = mutableListOf<MemoryEntity>()
         val db = this.readableDatabase
-        val cursor = db.rawQuery("SELECT * FROM $TABLE_MEMORIES ORDER BY $COLUMN_CREATED_AT DESC", null)
-        if (cursor.moveToFirst()) {
-            do {
-                val id = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_ID))
-                val fact = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FACT))
-                val embedding = cursor.getBlob(cursor.getColumnIndexOrThrow(COLUMN_EMBEDDING))
-                val createdAtMs = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_CREATED_AT))
-                memories.add(MemoryEntity(id, fact, embedding, createdAtMs))
-            } while (cursor.moveToNext())
+        db.rawQuery("SELECT * FROM $TABLE_MEMORIES ORDER BY $COLUMN_CREATED_AT DESC", null).use { cursor ->
+            if (cursor.moveToFirst()) {
+                do {
+                    val id = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_ID))
+                    val fact = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_FACT))
+                    val embedding = cursor.getBlob(cursor.getColumnIndexOrThrow(COLUMN_EMBEDDING))
+                    val createdAtMs = cursor.getLong(cursor.getColumnIndexOrThrow(COLUMN_CREATED_AT))
+                    memories.add(MemoryEntity(id, fact, embedding, createdAtMs))
+                } while (cursor.moveToNext())
+            }
         }
-        cursor.close()
         return memories
     }
 

@@ -14,7 +14,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.kairo.agent.agent.ScreenContextHolder
 import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.ui.components.ToolConfirmationDialog
@@ -87,9 +91,18 @@ class AssistantOverlayActivity : ComponentActivity() {
             val hasScreenContext = uiState.attachedImage != null ||
                 !uiState.attachedScreenText.isNullOrBlank()
 
-            val windowLayoutInfo by WindowInfoTracker.getOrCreate(this)
-                .windowLayoutInfo(this)
-                .collectAsState(initial = null)
+            val windowLayoutFlow = remember(this) {
+                WindowInfoTracker.getOrCreate(this).windowLayoutInfo(this)
+            }
+            val windowLayoutInfo by windowLayoutFlow.collectAsState(initial = null)
+            var showNerdStats by remember { mutableStateOf(settingsStore.load().showNerdStats) }
+            var typingHapticsEnabled by remember { mutableStateOf(settingsStore.load().typingHapticsEnabled) }
+            LifecycleResumeEffect(Unit) {
+                val latest = settingsStore.load()
+                showNerdStats = latest.showNerdStats
+                typingHapticsEnabled = latest.typingHapticsEnabled
+                onPauseOrDispose {}
+            }
             
             val foldingFeature = windowLayoutInfo?.displayFeatures?.filterIsInstance<FoldingFeature>()?.firstOrNull()
             val isTabletop = foldingFeature?.state == FoldingFeature.State.HALF_OPENED && 
@@ -111,7 +124,8 @@ class AssistantOverlayActivity : ComponentActivity() {
                     hasScreenContext = hasScreenContext,
                     selectedPersona = uiState.selectedPersona,
                     nerdStats = uiState.nerdStats,
-                    showNerdStats = settingsStore.load().showNerdStats,
+                    showNerdStats = showNerdStats,
+                    typingHapticsEnabled = typingHapticsEnabled,
                     miniMode = uiState.miniMode,
                     isTabletop = isTabletop,
                     onSelectPersona = { viewModel.selectPersona(it) },

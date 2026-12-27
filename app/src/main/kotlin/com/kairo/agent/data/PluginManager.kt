@@ -183,6 +183,32 @@ object PluginManager {
         val firstInstallTime: Long
     )
 
+    val OFFICIAL_PLUGIN_PACKAGES: Set<String> = setOf(
+        "com.kairo.plugin.oneui",
+        "com.kairo.plugin.zh",
+        "com.kairo.plugin.lang.zh",
+        "com.damanmikey.kairo.powerpack"
+    )
+
+    val OFFICIAL_RELEASE_SIGNING_SHA256S: Set<String> = setOf(
+        "2FDFFE72C34EC9A3D5AFE466C488C80523ABBE69166FFA9456BDD348DFA07968"
+    )
+
+    private fun normalizeSha256(raw: String?): String =
+        raw.orEmpty().replace(":", "").trim().uppercase()
+
+    internal fun isOfficialPluginSignature(
+        packageName: String,
+        pluginSha256: String?,
+        hostSha256: String?
+    ): Boolean {
+        val normPlugin = normalizeSha256(pluginSha256)
+        if (normPlugin.isEmpty()) return false
+        val normHost = normalizeSha256(hostSha256)
+        if (normHost.isNotEmpty() && normHost == normPlugin) return true
+        return packageName in OFFICIAL_PLUGIN_PACKAGES && normPlugin in OFFICIAL_RELEASE_SIGNING_SHA256S
+    }
+
     private val KNOWN_OPEN_SOURCE_HOSTS = listOf(
         "https://github.com/",
         "https://gitlab.com/",
@@ -264,7 +290,7 @@ object PluginManager {
         }
         val pluginIdentity = getPackageAuthorizationIdentity(pm, packageName)
         val pluginSha = pluginIdentity?.signingSha256
-        val isOfficial = hostSha256 != null && pluginSha != null && hostSha256.equals(pluginSha, ignoreCase = true)
+        val isOfficial = isOfficialPluginSignature(packageName, pluginSha, hostSha256)
         val sourceUrl = meta.getString("kairo.plugin.source_url")?.trim()?.takeIf { it.isNotEmpty() }
         val declaredOpenSource = meta.getBoolean("kairo.plugin.open_source", false) ||
             (sourceUrl != null && KNOWN_OPEN_SOURCE_HOSTS.any { sourceUrl.startsWith(it, ignoreCase = true) })

@@ -106,6 +106,11 @@ class WakeWordService : Service() {
                     override fun onEndOfSpeech() = Unit
 
                     override fun onError(error: Int) {
+                        if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                            shouldListen = false
+                            stopSelf()
+                            return
+                        }
                         val isBusyOrClient = error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ||
                             error == SpeechRecognizer.ERROR_CLIENT
                         if (isBusyOrClient) {
@@ -181,8 +186,7 @@ class WakeWordService : Service() {
     override fun onDestroy() {
         shouldListen = false
         mainHandler.removeCallbacksAndMessages(null)
-        runCatching { speechRecognizer?.destroy() }
-        speechRecognizer = null
+        resetRecognizer()
         _isRunning.value = false
         super.onDestroy()
     }
@@ -196,7 +200,7 @@ class WakeWordService : Service() {
             description = "Listens for \"Hey Kairo\" in the background"
         }
         val manager = getSystemService(NotificationManager::class.java)
-        manager.createNotificationChannel(channel)
+        manager?.createNotificationChannel(channel)
     }
 
     private fun buildNotification(): Notification {

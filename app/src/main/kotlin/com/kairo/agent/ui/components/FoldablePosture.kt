@@ -6,9 +6,9 @@ import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.window.layout.FoldingFeature
@@ -39,16 +39,19 @@ internal fun isCompactCoverDimensions(screenWidthDp: Int, screenHeightDp: Int): 
 fun rememberFoldablePosture(): FoldablePostureState {
     val context = LocalContext.current
     val activity = context.findActivity()
-    val config = LocalConfiguration.current
+    val windowInfo = LocalWindowInfo.current
     val density = LocalDensity.current
-    val isCompactCover = isCompactCoverDimensions(config.screenWidthDp, config.screenHeightDp)
-    val screenHeightPx = with(density) { config.screenHeightDp.dp.toPx() }
+    val containerSize = windowInfo.containerSize
+    val screenWidthDp = with(density) { containerSize.width.toDp().value.toInt() }
+    val screenHeightDp = with(density) { containerSize.height.toDp().value.toInt() }
+    val isCompactCover = isCompactCoverDimensions(screenWidthDp, screenHeightDp)
+    val screenHeightPx = containerSize.height.toFloat()
 
     val posture by produceState(
         initialValue = FoldablePostureState(isCompactCoverScreen = isCompactCover),
         key1 = activity,
-        key2 = config.screenHeightDp,
-        key3 = config.screenWidthDp
+        key2 = containerSize.height,
+        key3 = containerSize.width
     ) {
         if (activity == null) {
             value = FoldablePostureState(isCompactCoverScreen = isCompactCover)

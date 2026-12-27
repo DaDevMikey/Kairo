@@ -123,7 +123,7 @@ class AgentToolPrivacyTest {
     fun `external app and browser launchers require confirmation while translate stays local`() {
         assertEquals(ToolConfirmationKind.EXTERNAL_APP, classifyToolConfirmation("open_url"))
         assertEquals(ToolConfirmationKind.EXTERNAL_APP, classifyToolConfirmation("search_youtube"))
-        assertEquals(ToolConfirmationKind.EXTERNAL_APP, classifyToolConfirmation("play_media"))
+        assertEquals(ToolConfirmationKind.EXTERNAL_APP, classifyToolConfirmation("open_spotify"))
         assertNull(classifyToolConfirmation("translate_text"))
         assertNull(classifyToolConfirmation("get_device_status"))
     }
@@ -131,15 +131,9 @@ class AgentToolPrivacyTest {
     @Test
     fun `direct device mutations require non suppressible confirmation`() {
         val mutatingTools = listOf(
-            "open_app", "open_split_screen", "media_control",
-            "set_alarm", "set_timer", "open_clock", "open_settings",
-            "toggle_flashlight", "set_volume", "set_brightness", "set_ringer_mode",
-            "open_camera", "ui_tap", "ui_swipe", "ui_global_action",
-            "run_shell_command", "run_python_script",
             "call_person", "dial_phone", "text_person", "send_sms",
-            "send_whatsapp", "send_email", "create_calendar_event",
-            "share_text", "create_note", "send_image_to_person", "copy_to_clipboard",
-            "save_memory", "forget_memory"
+            "send_whatsapp", "send_email", "run_shell_command",
+            "set_ringer_mode", "forget_memory"
         )
 
         mutatingTools.forEach { tool ->
@@ -151,10 +145,7 @@ class AgentToolPrivacyTest {
     fun `read only and local transformation tools remain confirmation free`() {
         val readOnlyTools = listOf(
             "get_device_status", "get_storage_and_memory", "find_installed_apps",
-            "ui_read_screen", "find_contact", "find_local_image",
-            "get_current_location", "get_health_summary", "get_notifications",
-            "translate_text", "get_current_time", "calculate_or_convert",
-            "search_ephemeral_memory", "read_memories"
+            "find_local_image", "translate_text", "get_current_time", "calculate_or_convert"
         )
 
         readOnlyTools.forEach { tool -> assertNull(tool, classifyToolConfirmation(tool)) }
@@ -293,13 +284,11 @@ class AgentToolPrivacyTest {
     }
 
     @Test
-    fun `plugin bind flags include BIND_ALLOW_ACTIVITY_STARTS on API 34 plus`() {
-        val flags33 = buildPluginBindFlags(Build.VERSION_CODES.TIRAMISU)
-        val flags34 = buildPluginBindFlags(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    fun `plugin bind flags use BIND_AUTO_CREATE without BIND_ALLOW_ACTIVITY_STARTS`() {
+        val flags = buildPluginBindFlags()
 
-        assertEquals(Context.BIND_AUTO_CREATE, flags33)
-        assertTrue((flags34 and Context.BIND_AUTO_CREATE) != 0)
-        assertTrue((flags34 and Context.BIND_ALLOW_ACTIVITY_STARTS) != 0)
+        assertEquals(Context.BIND_AUTO_CREATE, flags)
+        assertTrue((flags and Context.BIND_ALLOW_ACTIVITY_STARTS) == 0)
     }
 
     @Test

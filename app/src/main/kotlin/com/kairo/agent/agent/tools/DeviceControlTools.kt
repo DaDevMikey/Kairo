@@ -338,14 +338,42 @@ internal class DeviceControlTools(private val context: Context) {
             val useSu = arrayOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/su/bin/su").any { File(it).exists() }
             val cmdArray = if (useSu) arrayOf("su", "-c", clean) else arrayOf("sh", "-c", clean)
             val proc = ProcessBuilder(*cmdArray).redirectErrorStream(true).start()
-            val output = proc.inputStream.bufferedReader().use { it.readText() }.take(2000)
-            val exit = proc.waitFor()
-            AgentActionResult(
-                executed = true,
-                summary = "Ran shell command (exit $exit)",
-                resultData = "Exit $exit:\n$output",
-                success = exit == 0
-            )
+            val outBuf = StringBuilder()
+            try {
+                val readerThread = Thread {
+                    runCatching {
+                        val buf = CharArray(1024)
+                        proc.inputStream.bufferedReader().use { reader ->
+                            while (outBuf.length < 16_384) {
+                                val read = reader.read(buf)
+                                if (read <= 0) break
+                                val take = read.coerceAtMost(16_384 - outBuf.length)
+                                outBuf.append(buf, 0, take)
+                            }
+                        }
+                    }
+                }.apply { isDaemon = true; start() }
+                val finished = proc.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)
+                if (!finished) {
+                    proc.destroyForcibly()
+                    return@runCatching AgentActionResult(
+                        executed = true,
+                        summary = "Shell command timed out",
+                        resultData = "Timed out after 10s.\n${outBuf.toString().take(2000)}",
+                        success = false
+                    )
+                }
+                readerThread.join(500)
+                val exit = proc.exitValue()
+                AgentActionResult(
+                    executed = true,
+                    summary = "Ran shell command (exit $exit)",
+                    resultData = "Exit $exit:\n${outBuf.toString().take(2000)}",
+                    success = exit == 0
+                )
+            } finally {
+                proc.destroyForcibly()
+            }
         }.getOrElse { e ->
             AgentActionResult(executed = true, summary = "Shell error", resultData = e.localizedMessage ?: "Failed", success = false)
         }

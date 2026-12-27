@@ -66,17 +66,26 @@ internal object KairoRemoteTls {
             keyStore.load(null)
         }
 
-        val privateKey = keyStore.getKey(IDENTITY_ALIAS, null) as? PrivateKey
-            ?: error("Kairo Remote TLS private key is unavailable")
-        val chain = keyStore.getCertificateChain(IDENTITY_ALIAS)
+        val existing = readIdentity(keyStore)
+        if (existing != null) return@synchronized existing
+
+        runCatching { keyStore.deleteEntry(IDENTITY_ALIAS) }
+        generateIdentity()
+        keyStore.load(null)
+        readIdentity(keyStore) ?: error("Kairo Remote TLS identity is unavailable after regeneration")
+    }
+
+    private fun readIdentity(keyStore: KeyStore): TlsIdentity? = runCatching {
+        val privateKey = keyStore.getKey(IDENTITY_ALIAS, null) as? PrivateKey ?: return null
+        val chain: Array<X509Certificate> = keyStore.getCertificateChain(IDENTITY_ALIAS)
             ?.mapNotNull { it as? X509Certificate }
             ?.toTypedArray()
-            .orEmpty()
-        check(chain.isNotEmpty()) { "Kairo Remote TLS certificate is unavailable" }
+            ?: emptyArray()
+        if (chain.isEmpty()) return null
         chain.first().checkValidity()
         chain.first().verify(chain.first().publicKey)
         TlsIdentity(privateKey, chain)
-    }
+    }.getOrNull()
 
     private fun generateIdentity() {
         val now = System.currentTimeMillis()
@@ -88,7 +97,12 @@ internal object KairoRemoteTls {
                 KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
             )
                 .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                .setDigests(KeyProperties.DIGEST_SHA256)
+                .setDigests(
+                    KeyProperties.DIGEST_SHA256,
+                    KeyProperties.DIGEST_SHA384,
+                    KeyProperties.DIGEST_SHA512,
+                    KeyProperties.DIGEST_NONE
+                )
                 .setCertificateSubject(X500Principal("CN=Kairo Remote Control"))
                 .setCertificateSerialNumber(serial)
                 .setCertificateNotBefore(Date(now - 24 * 60 * 60 * 1000L))

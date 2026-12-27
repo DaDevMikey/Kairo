@@ -84,7 +84,7 @@ object ScreenContextHolder {
 
     fun scaleDownIfNeeded(bitmap: Bitmap, maxDimension: Int = 1024): Bitmap {
         val software = if (bitmap.config != Bitmap.Config.ARGB_8888) {
-            bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: bitmap
         } else {
             bitmap
         }

@@ -8,11 +8,15 @@ import com.kairo.agent.agent.AgentStreamEvent
 import com.kairo.agent.agent.AndroidAgentTools
 import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.MemoryStore
+import com.kairo.agent.data.isUsableRemoteControlCredential
 import com.kairo.agent.engine.GemmaAssistantEngine
 import com.kairo.agent.service.KairoAccessibilityService
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -55,8 +59,9 @@ class KairoRemoteServer(
     private val context: Context,
     private val port: Int = 8765
 ) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-    private val sessions = RemoteSessionManager()
+    private val exceptionHandler = CoroutineExceptionHandler { _, _ -> }
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + exceptionHandler)
+    private val authenticator = RemoteSessionAuthenticator()
     @Volatile private var serverSocket: ServerSocket? = null
     @Volatile private var running = false
 
@@ -64,18 +69,22 @@ class KairoRemoteServer(
         if (running) return
         running = true
         scope.launch {
-            runCatching {
-                val socket = KairoRemoteTls.createServerSocket(port)
-                serverSocket = socket
-                KairoRemoteBridge.isRunning = true
-                KairoRemoteBridge.activeUrl = buildLocalUrl(port)
-                while (running && !socket.isClosed) {
-                    val client = runCatching { socket.accept() }.getOrNull() ?: break
-                    launch { handleClient(client) }
+            try {
+                runCatching {
+                    val socket = KairoRemoteTls.createServerSocket(port)
+                    serverSocket = socket
+                    KairoRemoteBridge.isRunning = true
+                    KairoRemoteBridge.activeUrl = buildLocalUrl(port)
+                    while (running && !socket.isClosed) {
+                        val client = runCatching { socket.accept() }.getOrNull() ?: break
+                        launch { handleClient(client) }
+                    }
                 }
+            } finally {
+                running = false
+                KairoRemoteBridge.isRunning = false
+                KairoRemoteBridge.activeUrl = null
             }
-            KairoRemoteBridge.isRunning = false
-            KairoRemoteBridge.activeUrl = null
         }
     }
 
@@ -83,184 +92,225 @@ class KairoRemoteServer(
         running = false
         KairoRemoteBridge.isRunning = false
         KairoRemoteBridge.activeUrl = null
-        sessions.clear()
+        authenticator.clearSessions()
         runCatching { serverSocket?.close() }
         serverSocket = null
+        scope.coroutineContext.cancelChildren()
     }
 
     private fun handleClient(client: Socket) {
-        client.use { sock ->
-            sock.soTimeout = 15000
-            val tlsSocket = sock as? SSLSocket ?: return
-            tlsSocket.startHandshake()
-            val input = BufferedInputStream(sock.getInputStream())
-            val headerBytes = ByteArrayOutputStream()
-            var prev4 = 0
-            while (headerBytes.size() < 16384) {
-                val b = input.read()
-                if (b == -1) break
-                headerBytes.write(b)
-                prev4 = ((prev4 shl 8) or (b and 0xFF))
-                if (prev4 == 0x0D0A0D0A) break
-            }
-            val headerText = headerBytes.toString(StandardCharsets.UTF_8.name())
-            val lines = headerText.split("\r\n")
-            val requestLine = lines.firstOrNull().orEmpty().split(" ")
-            val method = requestLine.getOrNull(0)?.uppercase() ?: "GET"
-            val rawPath = requestLine.getOrNull(1) ?: "/"
-            val path = rawPath.substringBefore('?')
-
-            var contentLength = 0
-            var authorizationHeader = ""
-            for (line in lines.drop(1)) {
-                val idx = line.indexOf(':')
-                if (idx > 0) {
-                    val key = line.substring(0, idx).trim().lowercase()
-                    val value = line.substring(idx + 1).trim()
-                    if (key == "content-length") contentLength = value.toIntOrNull() ?: 0
-                    if (key == "authorization") authorizationHeader = value
+        try {
+            client.use { sock ->
+                sock.soTimeout = 15000
+                val tlsSocket = sock as? SSLSocket ?: return
+                tlsSocket.startHandshake()
+                val input = BufferedInputStream(sock.getInputStream())
+                val headerBytes = ByteArrayOutputStream()
+                var prev4 = 0
+                while (headerBytes.size() < 16384) {
+                    val b = input.read()
+                    if (b == -1) break
+                    headerBytes.write(b)
+                    prev4 = ((prev4 shl 8) or (b and 0xFF))
+                    if (prev4 == 0x0D0A0D0A) break
                 }
-            }
+                val headerText = headerBytes.toString(StandardCharsets.UTF_8.name())
+                val lines = headerText.split("\r\n")
+                val requestLine = lines.firstOrNull().orEmpty().split(" ")
+                val method = requestLine.getOrNull(0)?.uppercase() ?: "GET"
+                val rawPath = requestLine.getOrNull(1) ?: "/"
+                val path = rawPath.substringBefore('?')
 
-            val bodyBytes = if (contentLength in 1..262144) {
-                val buf = ByteArray(contentLength)
-                var readTotal = 0
-                while (readTotal < contentLength) {
-                    val r = input.read(buf, readTotal, contentLength - readTotal)
-                    if (r <= 0) break
-                    readTotal += r
+                var contentLength = 0L
+                var authorizationHeader = ""
+                for (line in lines.drop(1)) {
+                    val idx = line.indexOf(':')
+                    if (idx > 0) {
+                        val key = line.substring(0, idx).trim().lowercase()
+                        val value = line.substring(idx + 1).trim()
+                        if (key == "content-length") contentLength = value.toLongOrNull() ?: -1L
+                        if (key == "authorization") authorizationHeader = value
+                    }
                 }
-                String(buf, 0, readTotal, StandardCharsets.UTF_8)
-            } else ""
 
-            val settings = AgentSettingsStore(context).load()
-            val requiredPin = settings.remoteControlPin.trim()
-
-            if (path.startsWith("/api/") &&
-                path != "/api/session" &&
-                !sessions.isAuthorized(authorizationHeader, requiredPin)
-            ) {
-                writeJson(sock, 401, JSONObject().put("error", "Invalid or expired session"))
-                return
-            }
-
-            when {
-                method == "GET" && path == "/" -> {
-                    writeHtml(sock, 200, buildWebUiHtml())
-                }
-                method == "POST" && path == "/api/session" -> {
-                    val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
-                    val suppliedPin = req.optString("pin").trim()
-                    if (requiredPin.isNotEmpty() && !constantTimePinMatches(requiredPin, suppliedPin)) {
-                        writeJson(sock, 401, JSONObject().put("error", "Invalid or missing PIN"))
+                val bodyResult = readRemoteRequestBody(input, contentLength)
+                val bodyBytes = when (bodyResult.status) {
+                    RemoteBodyReadStatus.COMPLETE -> bodyResult.body
+                    RemoteBodyReadStatus.TOO_LARGE -> {
+                        writeJson(sock, 413, JSONObject().put("error", "Request body too large"))
                         return
                     }
-                    val session = sessions.issue(requiredPin)
-                    writeJson(
-                        sock,
-                        200,
-                        JSONObject()
-                            .put("token", session.token)
-                            .put("expiresAt", session.expiresAtEpochMs)
+                    RemoteBodyReadStatus.INVALID_LENGTH, RemoteBodyReadStatus.INCOMPLETE -> {
+                        writeJson(sock, 400, JSONObject().put("error", "Invalid request body"))
+                        return
+                    }
+                }
+
+                val settings = AgentSettingsStore(context).load()
+                val requiredPin = settings.remoteControlPin.trim()
+                val clientAddress = sock.inetAddress?.hostAddress ?: "unknown"
+
+                if (path.startsWith("/api/") && path != "/api/session") {
+                    val requireFresh = path == "/api/action"
+                    val authStatus = authenticator.authorize(
+                        authorizationHeader = authorizationHeader,
+                        requiredCredential = requiredPin,
+                        requireFreshAuthorization = requireFresh
                     )
-                }
-                method == "GET" && path == "/api/status" -> {
-                    val turns = KairoRemoteBridge.getTurnsSnapshot?.invoke() ?: KairoRemoteBridge.backgroundTurns.toList()
-                    val turnsArr = JSONArray()
-                    turns.forEach { t ->
-                        turnsArr.put(
-                            JSONObject()
-                                .put("prompt", t.prompt)
-                                .put("response", t.response)
-                                .put("actionSummary", t.actionSummary ?: JSONObject.NULL)
-                                .put("isStreaming", t.isStreaming)
-                        )
-                    }
-                    val pkgVer = runCatching {
-                        context.packageManager.getPackageInfo(context.packageName, 0).versionName
-                    }.getOrNull() ?: "1.6.0"
-                    val json = JSONObject()
-                        .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
-                        .put("version", pkgVer)
-                        .put("backend", settings.backendMode.name)
-                        .put("pinRequired", requiredPin.isNotEmpty())
-                        .put("generating", KairoRemoteBridge.isGenerating?.invoke() ?: false)
-                        .put("accessibilityEnabled", KairoAccessibilityService.isEnabled())
-                        .put("turns", turnsArr)
-                    writeJson(sock, 200, json)
-                }
-                method == "POST" && path == "/api/chat" -> {
-                    val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
-                    val prompt = req.optString("prompt").trim()
-                    if (prompt.isEmpty()) {
-                        writeJson(sock, 400, JSONObject().put("error", "Prompt is empty"))
+                    if (authStatus != RemoteSessionAuthorization.AUTHORIZED) {
+                        val code = if (authStatus == RemoteSessionAuthorization.CREDENTIAL_UNAVAILABLE) 503 else 401
+                        writeJson(sock, code, JSONObject().put("error", "Authorization required ($authStatus)"))
                         return
                     }
-                    val liveSubmit = KairoRemoteBridge.submitPrompt
-                    if (liveSubmit != null) {
-                        liveSubmit(prompt)
-                        writeJson(sock, 200, JSONObject().put("queued", true).put("mode", "live"))
-                    } else {
-                        val turn = runBackgroundPrompt(prompt)
-                        writeJson(
-                            sock,
-                            200,
-                            JSONObject()
-                                .put("queued", false)
-                                .put("mode", "background")
-                                .put("response", turn.response)
-                                .put("actionSummary", turn.actionSummary ?: JSONObject.NULL)
+                }
+
+                when {
+                    method == "GET" && path == "/" -> {
+                        writeHtml(sock, 200, buildWebUiHtml())
+                    }
+                    method == "POST" && path == "/api/session" -> {
+                        val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
+                        val suppliedPin = req.optString("pin").trim()
+                        val issue = authenticator.issueSession(
+                            clientAddress = clientAddress,
+                            providedCredential = suppliedPin,
+                            requiredCredential = requiredPin
                         )
+                        when (issue.status) {
+                            RemoteSessionIssueStatus.ISSUED -> writeJson(
+                                sock,
+                                200,
+                                JSONObject()
+                                    .put("token", issue.token)
+                                    .put("expiresIn", issue.expiresInSeconds)
+                            )
+                            RemoteSessionIssueStatus.RATE_LIMITED ->
+                                writeJson(sock, 429, JSONObject().put("error", "Too many failed attempts. Try again later."))
+                            RemoteSessionIssueStatus.CREDENTIAL_UNAVAILABLE ->
+                                writeJson(sock, 503, JSONObject().put("error", "Remote credential unavailable"))
+                            RemoteSessionIssueStatus.INVALID_CREDENTIAL ->
+                                writeJson(sock, 401, JSONObject().put("error", "Invalid or missing access credential"))
+                        }
+                    }
+                    method == "GET" && path == "/api/status" -> {
+                        val turns = KairoRemoteBridge.getTurnsSnapshot?.invoke() ?: KairoRemoteBridge.backgroundTurns.toList()
+                        val turnsArr = JSONArray()
+                        turns.forEach { t ->
+                            turnsArr.put(
+                                JSONObject()
+                                    .put("prompt", t.prompt)
+                                    .put("response", t.response)
+                                    .put("actionSummary", t.actionSummary ?: JSONObject.NULL)
+                                    .put("isStreaming", t.isStreaming)
+                            )
+                        }
+                        val pkgVer = runCatching {
+                            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                        }.getOrNull() ?: "1.8.0"
+                        val json = JSONObject()
+                            .put("device", "${Build.MANUFACTURER} ${Build.MODEL}")
+                            .put("version", pkgVer)
+                            .put("backend", settings.backendMode.name)
+                            .put("pinRequired", isUsableRemoteControlCredential(requiredPin))
+                            .put("generating", KairoRemoteBridge.isGenerating?.invoke() ?: false)
+                            .put("accessibilityEnabled", KairoAccessibilityService.isEnabled())
+                            .put("turns", turnsArr)
+                        writeJson(sock, 200, json)
+                    }
+                    method == "POST" && path == "/api/chat" -> {
+                        val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
+                        val prompt = req.optString("prompt").trim()
+                        if (prompt.isEmpty()) {
+                            writeJson(sock, 400, JSONObject().put("error", "Prompt is empty"))
+                            return
+                        }
+                        val liveSubmit = KairoRemoteBridge.submitPrompt
+                        if (liveSubmit != null) {
+                            liveSubmit(prompt)
+                            writeJson(sock, 200, JSONObject().put("queued", true).put("mode", "live"))
+                        } else {
+                            val turn = runBackgroundPrompt(prompt)
+                            writeJson(
+                                sock,
+                                200,
+                                JSONObject()
+                                    .put("queued", false)
+                                    .put("mode", "background")
+                                    .put("response", turn.response)
+                                    .put("actionSummary", turn.actionSummary ?: JSONObject.NULL)
+                            )
+                        }
+                    }
+                    method == "POST" && path == "/api/action" -> {
+                        val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
+                        val action = req.optString("action").trim()
+                        val arg = req.optString("arg").trim()
+                        val res = handleRemoteAction(action, arg)
+                        writeJson(sock, 200, res)
+                    }
+                    else -> {
+                        writeJson(sock, 404, JSONObject().put("error", "Not found"))
                     }
                 }
-                method == "POST" && path == "/api/action" -> {
-                    val req = runCatching { JSONObject(bodyBytes) }.getOrNull() ?: JSONObject()
-                    val action = req.optString("action").trim()
-                    val arg = req.optString("arg").trim()
-                    val res = handleRemoteAction(action, arg)
-                    writeJson(sock, 200, res)
-                }
-                else -> {
-                    writeJson(sock, 404, JSONObject().put("error", "Not found"))
-                }
             }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            // Swallow dropped sockets / aborted TLS handshakes so background server stays alive.
         }
     }
 
     private fun runBackgroundPrompt(prompt: String): RemoteTurnDto {
         val settings = AgentSettingsStore(context).load()
-        val tools = AndroidAgentTools(context, MemoryStore(context))
-        val runner = AgentRunner(GemmaAssistantEngine(), tools)
+        val memoryStore = MemoryStore(context)
+        val engine = GemmaAssistantEngine()
+        val tools = AndroidAgentTools(context, memoryStore)
+        val runner = AgentRunner(engine, tools)
         var finalResponse = ""
         var actionSummary: String? = null
-        runBlocking {
-            runCatching {
-                runner.run(
-                    userPrompt = prompt,
-                    settings = settings,
-                    persona = AgentPersona.DEFAULT
-                ).collect { event ->
-                    when (event) {
-                        is AgentStreamEvent.PartialText -> finalResponse = event.text
-                        is AgentStreamEvent.ToolCompleted -> actionSummary = event.summary
-                        is AgentStreamEvent.Finished -> {
-                            finalResponse = event.finalText
-                            if (event.actionSummary != null) actionSummary = event.actionSummary
+        try {
+            runBlocking {
+                runCatching {
+                    runner.run(
+                        userPrompt = prompt,
+                        settings = settings,
+                        persona = AgentPersona.DEFAULT,
+                        unattendedToolAllowlist = setOf(
+                            "get_device_status",
+                            "get_storage_and_memory",
+                            "get_current_time",
+                            "calculate_or_convert"
+                        )
+                    ).collect { event ->
+                        when (event) {
+                            is AgentStreamEvent.PartialText -> finalResponse = event.text
+                            is AgentStreamEvent.ToolCompleted -> actionSummary = event.summary
+                            is AgentStreamEvent.Finished -> {
+                                finalResponse = event.finalText
+                                if (event.actionSummary != null) actionSummary = event.actionSummary
+                            }
+                            else -> Unit
                         }
-                        else -> Unit
                     }
+                }.onFailure { err ->
+                    finalResponse = "Error: ${err.localizedMessage ?: "Failed to run prompt"}"
                 }
-            }.onFailure { err ->
-                finalResponse = "Error: ${err.localizedMessage ?: "Failed to run prompt"}"
             }
+        } finally {
+            runCatching { engine.shutdown() }
+            runCatching { memoryStore.close() }
         }
         val dto = RemoteTurnDto(prompt = prompt, response = finalResponse.trim(), actionSummary = actionSummary)
-        KairoRemoteBridge.backgroundTurns.add(dto)
+        synchronized(KairoRemoteBridge.backgroundTurns) {
+            KairoRemoteBridge.backgroundTurns.add(dto)
+            while (KairoRemoteBridge.backgroundTurns.size > 50) {
+                KairoRemoteBridge.backgroundTurns.removeAt(0)
+            }
+        }
         return dto
     }
 
     private fun handleRemoteAction(action: String, arg: String): JSONObject {
-        val tools = AndroidAgentTools(context, MemoryStore(context))
         return when (action) {
             "clear" -> {
                 KairoRemoteBridge.clearChat?.invoke()
@@ -288,8 +338,14 @@ class KairoRemoteServer(
                 JSONObject().put("ok", svc != null).put("message", text)
             }
             "device_status" -> {
-                val result = runBlocking { tools.dispatchTool("get_device_status", JSONObject()) }
-                JSONObject().put("ok", result.success).put("message", result.resultData)
+                val memoryStore = MemoryStore(context)
+                val tools = AndroidAgentTools(context, memoryStore)
+                try {
+                    val result = runBlocking { tools.dispatchTool("get_device_status", JSONObject()) }
+                    JSONObject().put("ok", result.success).put("message", result.resultData)
+                } finally {
+                    runCatching { memoryStore.close() }
+                }
             }
             else -> JSONObject().put("ok", false).put("message", "Unknown action: $action")
         }
@@ -381,7 +437,7 @@ async function savePin(){
   if(unlocked) refreshStatus();
 }
 async function refreshStatus(){
-  if(!sessionToken){ if(await createSession('')) return refreshStatus(); return; }
+  if(!sessionToken){ document.getElementById('pinBar').style.display='flex'; document.getElementById('meta').textContent='Locked (Enter Access Credential)'; return; }
   const r = await fetch('/api/status', {headers: hdrs()});
   if(r.status === 401){ sessionToken=''; document.getElementById('pinBar').style.display='flex'; document.getElementById('meta').textContent='Session expired (Enter PIN)'; return; }
   document.getElementById('pinBar').style.display='none';

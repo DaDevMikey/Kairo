@@ -46,7 +46,9 @@ class UpdatesActivity : ComponentActivity() {
             GemmATheme(darkTheme = true) {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF0B0C0E)) {
                     val context = LocalContext.current
-                    val viewModel: MainScreenViewModel = viewModel { MainScreenViewModel.create(context) }
+                    val viewModel: MainScreenViewModel = viewModel {
+                        MainScreenViewModel.create(context, isPrimaryChatHost = false)
+                    }
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     var pendingNetworkRequest by remember { mutableStateOf<ExternalAccessRequest?>(null) }
 

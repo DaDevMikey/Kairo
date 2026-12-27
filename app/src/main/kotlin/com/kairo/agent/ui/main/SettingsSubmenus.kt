@@ -62,6 +62,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kairo.agent.R
 import com.kairo.agent.agent.McpClientManager
@@ -69,6 +70,7 @@ import com.kairo.agent.agent.PluginSettingItem
 import com.kairo.agent.agent.PluginToolBridge
 import com.kairo.agent.agent.isLoopbackServerUrl
 import com.kairo.agent.data.AgentSettings
+import com.kairo.agent.data.AgentSettingsStore
 import com.kairo.agent.data.EngineBackendMode
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginCategory
@@ -247,7 +249,7 @@ internal fun EngineSettingsSubmenu(
                         IconButton(onClick = { showCloudKey = !showCloudKey }) {
                             Icon(
                                 imageVector = if (showCloudKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = null
+                                contentDescription = if (showCloudKey) "Hide API key" else "Show API key"
                             )
                         }
                     },
@@ -437,16 +439,6 @@ internal fun AssistantSettingsSubmenu(
         }
     }
 
-    AppIconPickerCard(
-        selectedMode = settings.appIconMode,
-        appLanguage = settings.appLanguage,
-        adaptInAppIcon = settings.adaptInAppIcon,
-        christmasSnowOverlay = settings.christmasSnowOverlay,
-        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) },
-        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) },
-        onToggleChristmasSnow = { snow -> onUpdateSettings(settings.copy(christmasSnowOverlay = snow)) }
-    )
-
     Text(
         text = stringResource(R.string.settings_section_agent),
         color = palette.accent,
@@ -491,6 +483,22 @@ internal fun AssistantSettingsSubmenu(
     )
 }
 
+@Composable
+internal fun CustomizationSettingsSubmenu(
+    settings: AgentSettings,
+    onUpdateSettings: (AgentSettings) -> Unit
+) {
+    AppIconPickerCard(
+        selectedMode = settings.appIconMode,
+        appLanguage = settings.appLanguage,
+        adaptInAppIcon = settings.adaptInAppIcon,
+        christmasSnowOverlay = settings.christmasSnowOverlay,
+        onSelectMode = { mode -> onUpdateSettings(settings.copy(appIconMode = mode)) },
+        onToggleAdaptInApp = { adapt -> onUpdateSettings(settings.copy(adaptInAppIcon = adapt)) },
+        onToggleChristmasSnow = { snow -> onUpdateSettings(settings.copy(christmasSnowOverlay = snow)) }
+    )
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AppIconPickerCard(
@@ -523,7 +531,7 @@ private fun AppIconPickerCard(
                     val restart = Intent(ctx, com.kairo.agent.MainActivity::class.java).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     }
-                    ctx.startActivity(restart)
+                    runCatching { ctx.startActivity(restart) }
                     (ctx as? android.app.Activity)?.finishAffinity()
                 }) {
                     Text(stringResource(R.string.app_icon_restart_now))
@@ -750,12 +758,12 @@ internal fun DataPermissionsSubmenu(
                 FilledTonalButton(onClick = onOpenMemory, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Memory, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.memory_label, memoriesCount))
+                    Text(stringResource(R.string.memory_label, memoriesCount), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 FilledTonalButton(onClick = onOpenConnections, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.connections_label))
+                    Text(stringResource(R.string.connections_label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             OutlinedButton(onClick = onOpenAbout, modifier = Modifier.fillMaxWidth()) {
@@ -858,13 +866,19 @@ internal fun RemoteAutomationSubmenu(
                 subtitle = stringResource(R.string.remote_web_sub),
                 checked = settings.remoteControlEnabled,
                 onCheckedChange = { enabled ->
-                    onUpdateSettings(settings.copy(remoteControlEnabled = enabled))
+                    val updated = if (enabled) {
+                        AgentSettingsStore(ctx).ensureRemoteControlCredential().copy(remoteControlEnabled = true)
+                    } else {
+                        settings.copy(remoteControlEnabled = false)
+                    }
+                    onUpdateSettings(updated)
                     KairoRemoteService.syncWithSettings(ctx, enabled)
                 },
                 inCard = false
             )
             if (settings.remoteControlEnabled) {
                 val remoteUrl = KairoRemoteServer.buildLocalUrl(settings.remoteControlPort)
+                val credentialCopiedMsg = stringResource(R.string.remote_credential_copied)
                 Surface(color = palette.bg, shape = kairoCornerShape(12.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -882,16 +896,44 @@ internal fun RemoteAutomationSubmenu(
                         }
                     }
                 }
-                OutlinedTextField(
-                    value = settings.remoteControlPin,
-                    onValueChange = { pin ->
-                        onUpdateSettings(settings.copy(remoteControlPin = pin.take(12)))
-                    },
-                    label = { Text(stringResource(R.string.remote_pin_label)) },
-                    placeholder = { Text(stringResource(R.string.remote_pin_placeholder)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Surface(color = palette.bg, shape = kairoCornerShape(12.dp)) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(stringResource(R.string.remote_pin_label), color = onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                Text(
+                                    text = settings.remoteControlPin.ifBlank { stringResource(R.string.remote_pin_placeholder) },
+                                    color = onSurface,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                            if (settings.remoteControlPin.isNotBlank()) {
+                                TextButton(onClick = {
+                                    copyTextToClipboard(ctx, "Kairo Remote Credential", settings.remoteControlPin, credentialCopiedMsg)
+                                }) {
+                                    Text(stringResource(R.string.btn_copy))
+                                }
+                            }
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                val regenerated = AgentSettingsStore(ctx).regenerateRemoteControlCredential()
+                                onUpdateSettings(regenerated)
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(stringResource(R.string.remote_credential_regenerate))
+                        }
+                    }
+                }
                 tlsFingerprint?.let { fingerprint ->
                     Text(
                         text = stringResource(R.string.remote_tls_fingerprint_label),
@@ -935,10 +977,12 @@ internal fun RemoteAutomationSubmenu(
             )
             OutlinedButton(
                 onClick = {
-                    ctx.startActivity(
-                        Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    )
+                    runCatching {
+                        ctx.startActivity(
+                            Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        )
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -1407,7 +1451,7 @@ internal fun UpdatesAboutSubmenu(
                         val next = debugTapCount + 1
                         if (next >= 10) {
                             debugTapCount = 0
-                            ctx.startActivity(Intent(ctx, com.kairo.agent.DebugMainActivity::class.java))
+                            runCatching { ctx.startActivity(Intent(ctx, com.kairo.agent.DebugMainActivity::class.java)) }
                         } else {
                             debugTapCount = next
                             if (next >= 5) {
@@ -1558,6 +1602,14 @@ internal fun PluginInlineSettingsSubmenu(
                         val res = PluginToolBridge.runPluginSettingAction(ctx, plugin, item.key, checked)
                         if (res.items.isNotEmpty()) {
                             items = res.items
+                        }
+                        if (!res.openSettingsAction.isNullOrBlank()) {
+                            PluginToolBridge.launchAllowlistedPluginSettings(
+                                context = ctx,
+                                pluginPackage = plugin.packageName,
+                                action = res.openSettingsAction,
+                                uriString = res.openSettingsUri
+                            )
                         }
                         if (res.summary.isNotBlank()) {
                             Toast.makeText(ctx, res.summary, Toast.LENGTH_SHORT).show()

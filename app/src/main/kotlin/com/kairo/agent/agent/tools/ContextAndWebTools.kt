@@ -232,7 +232,16 @@ internal class ContextAndWebTools(
         } else {
             runCatching {
                 val geoUrl = "https://geocoding-api.open-meteo.com/v1/search?name=${Uri.encode(clean)}&count=1&language=en&format=json"
-                val json = JSONObject(URL(geoUrl).readText())
+                val geoConn = (URL(geoUrl).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                }
+                val json = try {
+                    if (geoConn.responseCode !in 200..299) return@runCatching null
+                    JSONObject(geoConn.inputStream.bufferedReader().use { it.readText() })
+                } finally {
+                    geoConn.disconnect()
+                }
                 val first = json.optJSONArray("results")?.optJSONObject(0)
                 if (first != null) first.getDouble("latitude") to first.getDouble("longitude") else null
             }.getOrNull()
@@ -369,21 +378,25 @@ internal class ContextAndWebTools(
                     readTimeout = 5000
                     setRequestProperty("User-Agent", "Kairo-Android/1.5")
                 }
-                if (conn.responseCode in 200..299) {
-                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val abstractText = json.optString("AbstractText").trim()
-                    val abstractUrl = json.optString("AbstractURL").trim()
-                    if (abstractText.isNotEmpty()) {
-                        snippets.add(if (abstractUrl.isNotEmpty()) "$abstractText (Source: $abstractUrl)" else abstractText)
-                    }
-                    val related = json.optJSONArray("RelatedTopics")
-                    if (related != null) {
-                        for (i in 0 until minOf(3, related.length())) {
-                            val item = related.optJSONObject(i) ?: continue
-                            val t = item.optString("Text").trim()
-                            if (t.isNotEmpty()) snippets.add("• $t")
+                try {
+                    if (conn.responseCode in 200..299) {
+                        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                        val abstractText = json.optString("AbstractText").trim()
+                        val abstractUrl = json.optString("AbstractURL").trim()
+                        if (abstractText.isNotEmpty()) {
+                            snippets.add(if (abstractUrl.isNotEmpty()) "$abstractText (Source: $abstractUrl)" else abstractText)
+                        }
+                        val related = json.optJSONArray("RelatedTopics")
+                        if (related != null) {
+                            for (i in 0 until minOf(3, related.length())) {
+                                val item = related.optJSONObject(i) ?: continue
+                                val t = item.optString("Text").trim()
+                                if (t.isNotEmpty()) snippets.add("• $t")
+                            }
                         }
                     }
+                } finally {
+                    conn.disconnect()
                 }
             }
         }
@@ -397,20 +410,24 @@ internal class ContextAndWebTools(
                     readTimeout = 5000
                     setRequestProperty("User-Agent", "Kairo-Android/1.5")
                 }
-                if (conn.responseCode in 200..299) {
-                    val wJson = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    val results = wJson.optJSONObject("query")?.optJSONArray("search")
-                    if (results != null) {
-                        for (i in 0 until results.length()) {
-                            val item = results.optJSONObject(i) ?: continue
-                            val title = item.optString("title").trim()
-                            val rawSnippet = item.optString("snippet").replace(Regex("<[^>]*>"), "").trim()
-                            if (title.isNotEmpty()) {
-                                val pageUrl = "https://en.wikipedia.org/wiki/${Uri.encode(title.replace(' ', '_'))}"
-                                snippets.add("• $title — $rawSnippet ($pageUrl)")
+                try {
+                    if (conn.responseCode in 200..299) {
+                        val wJson = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                        val results = wJson.optJSONObject("query")?.optJSONArray("search")
+                        if (results != null) {
+                            for (i in 0 until results.length()) {
+                                val item = results.optJSONObject(i) ?: continue
+                                val title = item.optString("title").trim()
+                                val rawSnippet = item.optString("snippet").replace(Regex("<[^>]*>"), "").trim()
+                                if (title.isNotEmpty()) {
+                                    val pageUrl = "https://en.wikipedia.org/wiki/${Uri.encode(title.replace(' ', '_'))}"
+                                    snippets.add("• $title — $rawSnippet ($pageUrl)")
+                                }
                             }
                         }
                     }
+                } finally {
+                    conn.disconnect()
                 }
             }
         }
@@ -490,7 +507,10 @@ internal class ContextAndWebTools(
 
     fun openUrl(rawUrl: String): AgentActionResult {
         val trimmed = rawUrl.trim()
-        val normalized = if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) trimmed else "https://$trimmed"
+        val normalized = if (
+            trimmed.startsWith("http://", ignoreCase = true) ||
+            trimmed.startsWith("https://", ignoreCase = true)
+        ) trimmed else "https://$trimmed"
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(normalized)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         return launchIntentOrFail(context, intent, "Opened $normalized")
     }
@@ -627,6 +647,14 @@ internal class ContextAndWebTools(
         val targetServer = server.trim().ifBlank { servers.firstOrNull().orEmpty() }
         if (targetServer.isBlank()) {
             return AgentActionResult(executed = true, summary = "No MCP server configured", resultData = "Add an MCP server URL in Settings → AI Engine & Servers first.", success = false)
+        }
+        if (servers.none { it.equals(targetServer, ignoreCase = true) }) {
+            return AgentActionResult(
+                executed = true,
+                summary = "MCP server not allowed",
+                resultData = "The MCP server URL is not in your configured MCP servers list.",
+                success = false
+            )
         }
         val cleanTool = toolName.trim()
         if (cleanTool.isBlank()) {

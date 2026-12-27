@@ -59,6 +59,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         consumeNavigationExtras(intent)
+        val loadedSettings = com.kairo.agent.data.AgentSettingsStore(this).load()
+        com.kairo.agent.data.AppIconManager.syncForSettings(this, loadedSettings)
     }
 
     private fun consumeNavigationExtras(intent: Intent?) {

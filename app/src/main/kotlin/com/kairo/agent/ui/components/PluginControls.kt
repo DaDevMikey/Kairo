@@ -19,6 +19,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -36,7 +38,12 @@ fun KairoSwitch(
     label: String? = null
 ) {
     if (!LocalSesl9Enabled.current) {
-        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = modifier, enabled = enabled)
+        val switchMod = if (!label.isNullOrBlank()) {
+            modifier.semantics { contentDescription = label }
+        } else {
+            modifier
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange, modifier = switchMod, enabled = enabled)
         return
     }
     val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
@@ -69,15 +76,19 @@ fun KairoCircularProgressIndicator(
         CircularProgressIndicator(modifier = modifier, color = color, strokeWidth = strokeWidth)
         return
     }
-    val accent = LocalKairoPalette.current.accent.toArgb()
+    val resolvedTint = if (color == ProgressIndicatorDefaults.circularColor) {
+        LocalKairoPalette.current.accent
+    } else {
+        color
+    }
     AndroidView(
-        modifier = modifier.size(48.dp).progressSemantics(),
+        modifier = modifier.progressSemantics(),
         factory = { context ->
             OneUiLoadingSpinner(ContextThemeWrapper(context, R.style.Theme_Kairo_Sesl9)).apply {
                 isIndeterminate = true
             }
         },
-        update = { it.indeterminateTintList = ColorStateList.valueOf(accent) }
+        update = { it.indeterminateTintList = ColorStateList.valueOf(resolvedTint.toArgb()) }
     )
 }
 
@@ -93,7 +104,11 @@ fun KairoLinearProgressIndicator(
         return
     }
     val value = progress().let { if (it.isFinite()) it.coerceIn(0f, 1f) else 0f }
-    val accent = LocalKairoPalette.current.accent.toArgb()
+    val resolvedTint = if (color == ProgressIndicatorDefaults.linearColor) {
+        LocalKairoPalette.current.accent
+    } else {
+        color
+    }
     AndroidView(
         modifier = modifier.fillMaxWidth().height(4.dp).progressSemantics(value),
         factory = { context ->
@@ -104,7 +119,7 @@ fun KairoLinearProgressIndicator(
             }
         },
         update = {
-            it.progressTintList = ColorStateList.valueOf(accent)
+            it.progressTintList = ColorStateList.valueOf(resolvedTint.toArgb())
             it.progressBackgroundTintList = ColorStateList.valueOf(trackColor.toArgb())
             it.progress = (value * it.max).toInt()
         }

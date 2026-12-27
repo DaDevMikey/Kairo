@@ -105,7 +105,8 @@ class MainScreenViewModel(
     private val compatibilityChecker: CompatibilityChecker? = null,
     private val updateChecker: UpdateChecker? = null,
     private val macroStore: MacroStore? = null,
-    private val engine: GemmaAssistantEngine = GemmaAssistantEngine()
+    private val engine: GemmaAssistantEngine = GemmaAssistantEngine(),
+    private val isPrimaryChatHost: Boolean = true
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(
@@ -116,34 +117,39 @@ class MainScreenViewModel(
     private var activeJob: Job? = null
     private var activeSessionId: String = java.util.UUID.randomUUID().toString()
     private var hasCheckedPluginsThisSession: Boolean = false
+    private var lastHardwarePollMs: Long = 0L
 
     init {
-        refreshStatus()
+        if (isPrimaryChatHost) {
+            refreshStatus()
+        }
         refreshChats()
         refreshMemories()
         refreshMacros()
-        if (_state.value.settings.checkUpdatesOnStartup) {
+        if (isPrimaryChatHost && _state.value.settings.checkUpdatesOnStartup) {
             checkForUpdates(isStartup = true)
         }
         maybeCheckPluginUpdates(isStartup = true)
-        com.kairo.agent.remote.KairoRemoteBridge.submitPrompt = { prompt ->
-            viewModelScope.launch { sendPrompt(prompt) }
-        }
-        com.kairo.agent.remote.KairoRemoteBridge.getTurnsSnapshot = {
-            _state.value.activeTurns.map {
-                com.kairo.agent.remote.RemoteTurnDto(
-                    prompt = it.prompt,
-                    response = it.response,
-                    actionSummary = it.actionSummary,
-                    isStreaming = it.isStreaming
-                )
+        if (isPrimaryChatHost) {
+            com.kairo.agent.remote.KairoRemoteBridge.submitPrompt = { prompt ->
+                viewModelScope.launch { sendPrompt(prompt) }
             }
-        }
-        com.kairo.agent.remote.KairoRemoteBridge.clearChat = {
-            viewModelScope.launch { startNewChat() }
-        }
-        com.kairo.agent.remote.KairoRemoteBridge.isGenerating = {
-            _state.value.isGenerating
+            com.kairo.agent.remote.KairoRemoteBridge.getTurnsSnapshot = {
+                _state.value.activeTurns.map {
+                    com.kairo.agent.remote.RemoteTurnDto(
+                        prompt = it.prompt,
+                        response = it.response,
+                        actionSummary = it.actionSummary,
+                        isStreaming = it.isStreaming
+                    )
+                }
+            }
+            com.kairo.agent.remote.KairoRemoteBridge.clearChat = {
+                viewModelScope.launch { startNewChat() }
+            }
+            com.kairo.agent.remote.KairoRemoteBridge.isGenerating = {
+                _state.value.isGenerating
+            }
         }
     }
 
@@ -721,7 +727,11 @@ class MainScreenViewModel(
                 .collect { event ->
                     when (event) {
                         is AgentStreamEvent.PartialText -> {
-                            val hw = compatibilityChecker?.getHardwareState()
+                            val nowMs = System.currentTimeMillis()
+                            val hw = if (nowMs - lastHardwarePollMs >= 1500L) {
+                                lastHardwarePollMs = nowMs
+                                compatibilityChecker?.getHardwareState()
+                            } else null
                             _state.update { state ->
                                 val updatedTurns = state.activeTurns.toMutableList()
                                 val idx = updatedTurns.indexOfFirst { it.id == targetTurnId }
@@ -830,7 +840,7 @@ class MainScreenViewModel(
     }
 
     companion object {
-        fun create(context: android.content.Context): MainScreenViewModel {
+        fun create(context: android.content.Context, isPrimaryChatHost: Boolean = true): MainScreenViewModel {
             val appCtx = context.applicationContext
             val memoryStore = MemoryStore(appCtx)
             return MainScreenViewModel(
@@ -840,7 +850,8 @@ class MainScreenViewModel(
                 settingsStore = AgentSettingsStore(appCtx),
                 compatibilityChecker = CompatibilityChecker(appCtx),
                 updateChecker = UpdateChecker(appCtx),
-                macroStore = MacroStore(appCtx)
+                macroStore = MacroStore(appCtx),
+                isPrimaryChatHost = isPrimaryChatHost
             )
         }
     }

@@ -14,8 +14,8 @@ android {
     minSdk = 26
     targetSdk = 36
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    versionCode = 37
-    versionName = "1.7.0"
+    versionCode = 41
+    versionName = "1.8.0"
     buildConfigField("boolean", "ALLOW_IN_APP_APK_DOWNLOAD", "true")
   }
 
@@ -162,9 +162,6 @@ dependencies {
   implementation(libs.androidx.navigation3.runtime)
   implementation(libs.androidx.lifecycle.viewmodel.navigation3)
   implementation(libs.androidx.window)
-
-  // Local RAG (SQLite + MediaPipe Embedder)
-  implementation(libs.mediapipe.tasks.text)
 
   // Background Proactive WorkManager
   implementation(libs.androidx.work.runtime.ktx)
