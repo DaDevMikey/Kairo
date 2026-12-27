@@ -1,5 +1,6 @@
 package com.kairo.agent.ui.components
 
+import android.os.SystemClock
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.selection.DisableSelection
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
@@ -26,9 +28,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import kotlinx.coroutines.isActive
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,6 +59,9 @@ private sealed interface ResponseSegment {
 
 private const val REVEAL_BASE_CHARS_PER_SEC = 55f
 private const val REVEAL_BLUR_WINDOW_CHARS = 12f
+private const val STREAM_HAPTIC_MIN_INTERVAL_MS = 70L
+private val FENCE_REGEX = Regex("```([a-zA-Z0-9_+-]*)\\n([\\s\\S]*?)```")
+private val INLINE_TOKEN_REGEX = Regex("(`[^`]+`|\\*\\*[^*]+\\*\\*)")
 
 /**
  * Renders assistant responses with selectable text, inline `code` & **bold** styling,
@@ -84,18 +92,23 @@ fun RichResponseText(
         }
     }
 
+    val currentTotalProseChars by rememberUpdatedState(totalProseChars)
+    val currentText by rememberUpdatedState(text)
+    val currentTypingHapticsEnabled by rememberUpdatedState(typingHapticsEnabled)
+
     var revealedFloat by remember {
         mutableFloatStateOf(if (isStreaming) 0f else totalProseChars.toFloat())
     }
     var lastHapticCharIdx by remember { mutableIntStateOf(-1) }
+    var lastHapticMs by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(isStreaming, totalProseChars) {
+    LaunchedEffect(isStreaming) {
         if (!isStreaming) {
-            revealedFloat = totalProseChars.toFloat()
+            revealedFloat = currentTotalProseChars.toFloat()
             return@LaunchedEffect
         }
         var lastNanos = 0L
-        while (revealedFloat < totalProseChars.toFloat()) {
+        while (kotlin.coroutines.coroutineContext.isActive) {
             withFrameNanos { frameNanos ->
                 if (lastNanos == 0L) {
                     lastNanos = frameNanos
@@ -103,18 +116,27 @@ fun RichResponseText(
                 }
                 val dtSec = ((frameNanos - lastNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
                 lastNanos = frameNanos
-                val backlog = (totalProseChars - revealedFloat).coerceAtLeast(0f)
-                // Smooth precalculated cadence that gently accelerates if tokens arrive faster.
-                val speed = REVEAL_BASE_CHARS_PER_SEC + (backlog - 28f).coerceAtLeast(0f) * 2.2f
-                revealedFloat = (revealedFloat + speed * dtSec).coerceAtMost(totalProseChars.toFloat())
+                val targetChars = currentTotalProseChars.toFloat()
+                if (revealedFloat < targetChars) {
+                    val backlog = (targetChars - revealedFloat).coerceAtLeast(0f)
+                    // Smooth precalculated cadence that gently accelerates if tokens arrive faster.
+                    val speed = REVEAL_BASE_CHARS_PER_SEC + (backlog - 28f).coerceAtLeast(0f) * 2.2f
+                    revealedFloat = (revealedFloat + speed * dtSec).coerceAtMost(targetChars)
 
-                val curIdx = revealedFloat.toInt()
-                if (typingHapticsEnabled && curIdx > lastHapticCharIdx && curIdx <= text.length) {
-                    val ch = text.getOrNull(curIdx - 1)
-                    if (ch != null && !ch.isWhitespace()) {
-                        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    val curIdx = revealedFloat.toInt()
+                    val nowMs = SystemClock.uptimeMillis()
+                    if (currentTypingHapticsEnabled &&
+                        curIdx > lastHapticCharIdx &&
+                        curIdx <= currentText.length &&
+                        nowMs - lastHapticMs >= STREAM_HAPTIC_MIN_INTERVAL_MS
+                    ) {
+                        val ch = currentText.getOrNull(curIdx - 1)
+                        if (ch != null && !ch.isWhitespace()) {
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            lastHapticMs = nowMs
+                        }
+                        lastHapticCharIdx = curIdx
                     }
-                    lastHapticCharIdx = curIdx
                 }
             }
         }
@@ -271,31 +293,33 @@ private fun CodeBlockCard(
         color = palette.bg
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(palette.surface)
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = language.ifBlank { "code" }.uppercase(),
-                    color = palette.accent,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontFamily = FontFamily.Monospace,
-                    fontWeight = FontWeight.SemiBold
-                )
-                IconButton(
-                    onClick = { copyTextToClipboard(context, "Kairo Code", code, codeCopiedMsg) },
-                    modifier = Modifier.size(28.dp)
+            DisableSelection {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(palette.surface)
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.ContentCopy,
-                        contentDescription = copyCodeDesc,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(14.dp)
+                    Text(
+                        text = language.ifBlank { "code" }.uppercase(),
+                        color = palette.accent,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontFamily = FontFamily.Monospace,
+                        fontWeight = FontWeight.SemiBold
                     )
+                    IconButton(
+                        onClick = { copyTextToClipboard(context, "Kairo Code", code, codeCopiedMsg) },
+                        modifier = Modifier.size(28.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.ContentCopy,
+                            contentDescription = copyCodeDesc,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
             Text(
@@ -315,10 +339,9 @@ private fun CodeBlockCard(
 
 private fun parseSegments(input: String): List<ResponseSegment> {
     val result = mutableListOf<ResponseSegment>()
-    val fenceRegex = Regex("```([a-zA-Z0-9_+-]*)\\n([\\s\\S]*?)```")
     var cursor = 0
 
-    for (match in fenceRegex.findAll(input)) {
+    for (match in FENCE_REGEX.findAll(input)) {
         if (match.range.first > cursor) {
             result += ResponseSegment.Prose(input.substring(cursor, match.range.first))
         }
@@ -340,10 +363,9 @@ private fun formatInlineMarkdown(
     accentColor: Color,
     inlineCodeBg: Color
 ): AnnotatedString {
-    val tokenRegex = Regex("(`[^`]+`|\\*\\*[^*]+\\*\\*)")
     return buildAnnotatedString {
         var cursor = 0
-        for (match in tokenRegex.findAll(text)) {
+        for (match in INLINE_TOKEN_REGEX.findAll(text)) {
             if (match.range.first > cursor) {
                 append(text.substring(cursor, match.range.first))
             }

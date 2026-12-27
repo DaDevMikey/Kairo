@@ -33,7 +33,7 @@ object LocalDocumentExtractor {
     private const val MAX_PDF_FLATE_STREAMS = 128
     private const val PDF_INFLATE_BUFFER_BYTES = 8 * 1024
 
-    fun extractFromUri(context: Context, uri: Uri): AttachedDocumentContext? {
+    fun extractFromUri(context: Context, uri: Uri, incognito: Boolean = false): AttachedDocumentContext? {
         val resolver = context.contentResolver
         val fileName = resolveFileName(context, uri)
         val mime = resolver.getType(uri) ?: guessMimeFromName(fileName)
@@ -62,10 +62,12 @@ object LocalDocumentExtractor {
             val normalizedText = extracted.ifBlank {
                 "PDF document '$fileName' ($pages page(s)) attached with page 1 rendered visually for analysis."
             }
-            EphemeralMemoryStore(context).addEntry(
-                text = normalizedText.take(900),
-                source = "doc:$fileName"
-            )
+            if (!incognito) {
+                EphemeralMemoryStore(context).addEntry(
+                    text = normalizedText.take(900),
+                    source = "doc:$fileName"
+                )
+            }
             AttachedDocumentContext(
                 fileName = fileName,
                 mimeType = "application/pdf",
@@ -79,10 +81,12 @@ object LocalDocumentExtractor {
                 .trim()
                 .take(MAX_EXTRACTED_CHARS)
             if (decoded.isBlank()) return null
-            EphemeralMemoryStore(context).addEntry(
-                text = decoded.take(900),
-                source = "doc:$fileName"
-            )
+            if (!incognito) {
+                EphemeralMemoryStore(context).addEntry(
+                    text = decoded.take(900),
+                    source = "doc:$fileName"
+                )
+            }
             AttachedDocumentContext(
                 fileName = fileName,
                 mimeType = mime,

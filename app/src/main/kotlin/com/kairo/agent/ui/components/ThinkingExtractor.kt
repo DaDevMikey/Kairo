@@ -6,16 +6,23 @@ data class ExtractedThinking(
     val isThinkingOpen: Boolean = false
 )
 
+private val THINK_OPEN_REGEX = Regex("<(think|thought)>", RegexOption.IGNORE_CASE)
+private val THINK_CLOSE_REGEX = Regex("</think>", RegexOption.IGNORE_CASE)
+private val THOUGHT_CLOSE_REGEX = Regex("</thought>", RegexOption.IGNORE_CASE)
+
 /**
  * Separates `<think>...</think>` or `<thought>...</thought>` reasoning blocks
  * (including still-streaming unclosed tags) from the user-facing response.
  */
 fun extractThinkingFromResponse(raw: String): ExtractedThinking {
     if (raw.isEmpty()) return ExtractedThinking("", "", false)
-    val openMatch = Regex("<(think|thought)>", RegexOption.IGNORE_CASE).find(raw)
+    val openMatch = THINK_OPEN_REGEX.find(raw)
         ?: return ExtractedThinking("", raw, false)
-    val tagName = openMatch.groupValues[1]
-    val closeRegex = Regex("</$tagName>", RegexOption.IGNORE_CASE)
+    val closeRegex = if (openMatch.groupValues[1].equals("think", ignoreCase = true)) {
+        THINK_CLOSE_REGEX
+    } else {
+        THOUGHT_CLOSE_REGEX
+    }
     val closeMatch = closeRegex.find(raw, openMatch.range.last + 1)
     val prefix = raw.substring(0, openMatch.range.first).trim()
     if (closeMatch == null) {

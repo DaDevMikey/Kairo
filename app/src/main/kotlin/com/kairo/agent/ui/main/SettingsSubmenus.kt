@@ -60,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kairo.agent.R
 import com.kairo.agent.agent.McpClientManager
@@ -239,7 +240,7 @@ internal fun EngineSettingsSubmenu(
                         IconButton(onClick = { showCloudKey = !showCloudKey }) {
                             Icon(
                                 imageVector = if (showCloudKey) Icons.Default.VisibilityOff else Icons.Default.Visibility,
-                                contentDescription = null
+                                contentDescription = if (showCloudKey) "Hide API key" else "Show API key"
                             )
                         }
                     },
@@ -507,7 +508,7 @@ private fun AppIconPickerCard(
                     val restart = Intent(ctx, com.kairo.agent.MainActivity::class.java).apply {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     }
-                    ctx.startActivity(restart)
+                    runCatching { ctx.startActivity(restart) }
                     (ctx as? android.app.Activity)?.finishAffinity()
                 }) {
                     Text(stringResource(R.string.app_icon_restart_now))
@@ -734,12 +735,12 @@ internal fun DataPermissionsSubmenu(
                 FilledTonalButton(onClick = onOpenMemory, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Memory, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.memory_label, memoriesCount))
+                    Text(stringResource(R.string.memory_label, memoriesCount), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 FilledTonalButton(onClick = onOpenConnections, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.connections_label))
+                    Text(stringResource(R.string.connections_label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             OutlinedButton(onClick = onOpenAbout, modifier = Modifier.fillMaxWidth()) {
@@ -1200,7 +1201,7 @@ internal fun UpdatesAboutSubmenu(
                         val next = debugTapCount + 1
                         if (next >= 10) {
                             debugTapCount = 0
-                            ctx.startActivity(Intent(ctx, com.kairo.agent.DebugMainActivity::class.java))
+                            runCatching { ctx.startActivity(Intent(ctx, com.kairo.agent.DebugMainActivity::class.java)) }
                         } else {
                             debugTapCount = next
                             if (next >= 5) {
@@ -1351,6 +1352,14 @@ internal fun PluginInlineSettingsSubmenu(
                         val res = PluginToolBridge.runPluginSettingAction(ctx, plugin, item.key, checked)
                         if (res.items.isNotEmpty()) {
                             items = res.items
+                        }
+                        if (!res.openSettingsAction.isNullOrBlank()) {
+                            PluginToolBridge.launchAllowlistedPluginSettings(
+                                context = ctx,
+                                pluginPackage = plugin.packageName,
+                                action = res.openSettingsAction,
+                                uriString = res.openSettingsUri
+                            )
                         }
                         if (res.summary.isNotBlank()) {
                             Toast.makeText(ctx, res.summary, Toast.LENGTH_SHORT).show()

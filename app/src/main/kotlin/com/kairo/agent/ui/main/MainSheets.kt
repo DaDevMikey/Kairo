@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,10 +48,12 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -340,13 +343,30 @@ internal fun ConnectionsSheet(
     val palette = LocalKairoPalette.current
     val onSurface = MaterialTheme.colorScheme.onSurface
     val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
-    val micGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-    val contactsGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
-    val locationGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-    val callGranted = ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
-    val notifGranted = runCatching { NotificationCatchUpStore.isAccessGranted(ctx) }.getOrDefault(false)
-    val writeSettingsGranted = runCatching { Settings.System.canWrite(ctx) }.getOrDefault(false)
+    var resumeTick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) {
+        resumeTick++
+        onPauseOrDispose {}
+    }
+    val micGranted = remember(ctx, resumeTick) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    }
+    val contactsGranted = remember(ctx, resumeTick) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.READ_CONTACTS) == PackageManager.PERMISSION_GRANTED
+    }
+    val locationGranted = remember(ctx, resumeTick) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+    }
+    val callGranted = remember(ctx, resumeTick) {
+        ContextCompat.checkSelfPermission(ctx, Manifest.permission.CALL_PHONE) == PackageManager.PERMISSION_GRANTED
+    }
+    val notifGranted = remember(ctx, resumeTick) {
+        runCatching { NotificationCatchUpStore.isAccessGranted(ctx) }.getOrDefault(false)
+    }
+    val writeSettingsGranted = remember(ctx, resumeTick) {
+        runCatching { Settings.System.canWrite(ctx) }.getOrDefault(false)
+    }
 
     var pendingDisclosure by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     pendingDisclosure?.let { (title, body, proceed) ->
@@ -664,6 +684,29 @@ internal fun MemorySheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     rememberSheetFractionEffect(sheetState, onSheetFraction)
 
+    var showClearConfirm by remember { mutableStateOf(false) }
+    if (showClearConfirm) {
+        AlertDialog(
+            onDismissRequest = { showClearConfirm = false },
+            containerColor = palette.surface,
+            titleContentColor = onSurface,
+            textContentColor = onSurfaceVariant,
+            title = { Text(stringResource(R.string.memory_clear_all), fontWeight = FontWeight.SemiBold) },
+            text = { Text(stringResource(R.string.memory_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showClearConfirm = false
+                    onClearMemories()
+                }) { Text(stringResource(R.string.memory_clear_all)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearConfirm = false }) {
+                    Text(stringResource(R.string.cancel), color = onSurfaceVariant)
+                }
+            }
+        )
+    }
+
     ModalBottomSheet(
         sheetState = sheetState,
         onDismissRequest = {
@@ -677,6 +720,7 @@ internal fun MemorySheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 12.dp)
+                .imePadding()
                 .navigationBarsPadding(),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -710,7 +754,7 @@ internal fun MemorySheet(
                                 )
                             }
                         }
-                        TextButton(onClick = onClearMemories) { Text(stringResource(R.string.memory_clear_all), color = MaterialTheme.colorScheme.error) }
+                        TextButton(onClick = { showClearConfirm = true }) { Text(stringResource(R.string.memory_clear_all), color = MaterialTheme.colorScheme.error) }
                     }
                 }
             }

@@ -65,6 +65,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kairo.agent.R
@@ -96,8 +98,9 @@ internal fun UserPromptBubble(
 
     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (turn.image != null) {
+            val userImageBitmap = remember(turn.image) { turn.image.asImageBitmap() }
             Image(
-                bitmap = turn.image.asImageBitmap(),
+                bitmap = userImageBitmap,
                 contentDescription = stringResource(R.string.uploaded_image_cd),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(140.dp).clip(kairoCornerShape(16.dp))
@@ -488,8 +491,9 @@ internal fun AiResponseCard(
                 }
 
                 if (turn.responseImage != null) {
+                    val responseImageBitmap = remember(turn.responseImage) { turn.responseImage.asImageBitmap() }
                     Image(
-                        bitmap = turn.responseImage.asImageBitmap(),
+                        bitmap = responseImageBitmap,
                         contentDescription = stringResource(R.string.attached_image_from_kairo_cd),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
@@ -504,7 +508,8 @@ internal fun AiResponseCard(
                         TextButton(
                             onClick = { onSelectVersion(turn.selectedVersionIndex - 1) },
                             enabled = turn.selectedVersionIndex > 0,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            modifier = Modifier.semantics { contentDescription = "Previous version" }
                         ) {
                             Text("‹", color = onSurfaceVariant)
                         }
@@ -516,7 +521,8 @@ internal fun AiResponseCard(
                         TextButton(
                             onClick = { onSelectVersion(turn.selectedVersionIndex + 1) },
                             enabled = turn.selectedVersionIndex < turn.versions.lastIndex,
-                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            modifier = Modifier.semantics { contentDescription = "Next version" }
                         ) {
                             Text("›", color = onSurfaceVariant)
                         }

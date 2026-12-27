@@ -95,9 +95,9 @@ class ChatHistoryStore(context: Context) {
         }.getOrElse { emptyList() }
     }
 
-    fun saveSessionTurns(turns: List<SavedTurn>, sessionId: String) {
+    fun saveSessionTurns(turns: List<SavedTurn>, sessionId: String) = synchronized(fileLock) {
         val cleanTurns = turns.filter { it.prompt.isNotBlank() || it.response.isNotBlank() }
-        if (cleanTurns.isEmpty()) return
+        if (cleanTurns.isEmpty()) return@synchronized
         val first = cleanTurns.first()
         val existingChats = loadChats()
         val updatedRecord = ChatRecord(
@@ -115,10 +115,10 @@ class ChatHistoryStore(context: Context) {
         writeChats(updated)
     }
 
-    fun saveChat(prompt: String, response: String, actionSummary: String?, sessionId: String? = null) {
+    fun saveChat(prompt: String, response: String, actionSummary: String?, sessionId: String? = null) = synchronized(fileLock) {
         val trimmedPrompt = prompt.trim()
         val trimmedResponse = response.trim()
-        if (trimmedPrompt.isEmpty() && trimmedResponse.isEmpty()) return
+        if (trimmedPrompt.isEmpty() && trimmedResponse.isEmpty()) return@synchronized
 
         val newTurn = SavedTurn(
             prompt = trimmedPrompt,
@@ -154,12 +154,12 @@ class ChatHistoryStore(context: Context) {
         writeChats(updated)
     }
 
-    fun deleteChat(id: String) {
+    fun deleteChat(id: String) = synchronized(fileLock) {
         val updated = loadChats().filterNot { it.id == id }
         writeChats(updated)
     }
 
-    fun clearChats() {
+    fun clearChats() = synchronized(fileLock) {
         runCatching {
             if (historyFile.exists()) historyFile.delete()
         }
@@ -194,11 +194,17 @@ class ChatHistoryStore(context: Context) {
             )
         }
         runCatching {
-            historyFile.writeText(array.toString())
+            val tmp = File(historyFile.parentFile, "${historyFile.name}.tmp")
+            tmp.writeText(array.toString())
+            if (!tmp.renameTo(historyFile)) {
+                tmp.copyTo(historyFile, overwrite = true)
+                tmp.delete()
+            }
         }
     }
 
     private companion object {
         const val MAX_CHATS = 30
+        val fileLock = Any()
     }
 }

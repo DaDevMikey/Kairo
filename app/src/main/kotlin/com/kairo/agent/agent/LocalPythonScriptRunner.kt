@@ -252,7 +252,10 @@ object LocalPythonScriptRunner {
                 val a = asDouble(left)
                 val b = asDouble(right)
                 left = when {
-                    isFloorDiv -> floor(a / b)
+                    isFloorDiv -> {
+                        require(b != 0.0) { "Division by zero" }
+                        floor(a / b)
+                    }
                     op == '*' -> a * b
                     op == '/' -> {
                         require(b != 0.0) { "Division by zero" }

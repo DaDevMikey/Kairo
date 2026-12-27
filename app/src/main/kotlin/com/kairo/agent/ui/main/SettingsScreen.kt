@@ -22,7 +22,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -319,11 +320,9 @@ fun SettingsScreen(
         SettingsCategory.UPDATES_ABOUT -> stringResource(R.string.settings_cat_updates_about)
     }
 
-    LaunchedEffect(currentCategory) {
-        scrollBehavior.state.heightOffset = 0f
+    val isTopBarFloating by remember(oneUi, scrollBehavior) {
+        derivedStateOf { oneUi && scrollBehavior.state.collapsedFraction > 0.35f }
     }
-
-    val isTopBarFloating = oneUi && scrollBehavior.state.collapsedFraction > 0.35f
 
     val predictiveBackModifier = Modifier
         .graphicsLayer {
@@ -340,7 +339,7 @@ fun SettingsScreen(
             .fillMaxSize()
             .then(if (currentCategory == null) predictiveBackModifier else Modifier)
             .background(palette.bg)
-            .systemBarsPadding()
+            .statusBarsPadding()
             .then(if (oneUi) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier)
     ) {
         if (oneUi) {

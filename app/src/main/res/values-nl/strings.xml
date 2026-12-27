@@ -410,7 +410,7 @@
     <string name="easter_on_device">Alle gedachten blijven op je toestel ✦</string>
     <string name="easter_toast">✦ Kairo Engine • Op toestel • Door DaManMikey</string>
     <string name="speech_unavailable_toast">Spraakherkenning niet beschikbaar</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- App-icoonvariaties: Automatisch seizoenswissel plus Material You, Nederlandse vlag (Oranje-logo), Goud, Kerst, Oud &amp; Nieuw, Halloween &amp; Sinterklaas\n- Live voorbeelden van iconen, herstartmelding &amp; optionele aanpassing van de in-app ster en achtergrond\n- Seizoens- en feestdageffecten: Wintersneeuw (apart aan/uit te zetten), Koningsdag-confetti, Sinterklaas-strooigoed, Nieuwjaarsvuurwerk &amp; Halloween-pompoenen, vleermuizen en spoken\n- Volledige vertaling in alle 5 ingebouwde talen &amp; met trots gemaakt in Nederland</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Betrouwbaarheid &amp; Veiligheid: Atomaire lokale opslag, veiligere IPC- &amp; HTTP-afhandeling en strikte MCP/context-beveiliging\n- UI &amp; Prestaties: Vloeiendere aurora- &amp; ster-animaties, betere haptiek, insets, foldable-ondersteuning en toegankelijkheid\n- Officiële plug-ins: Geverifieerde release-sleutel voor plug-ins &amp; Android 14+ instellingen-koppeling\n- Vertalingen: Bijgewerkt in alle 5 ingebouwde talen</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Welkom bij Kairo</string>
@@ -451,7 +451,7 @@
     <string name="settings_cat_customization">Personalisatie</string>
     <string name="settings_cat_updates_about">Updates, Installatie &amp; Over</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP-server(s)</string>
-    <string name="settings_cat_assistant_sub">%1$s • Wekwoord, modi &amp; overlay</string>
+    <string name="settings_cat_assistant_sub">%1$s • Modi &amp; overlay</string>
     <string name="settings_cat_customization_sub">App-icoon, kleuren &amp; seizoenseffecten</string>
     <string name="settings_cat_data_sub">%1$d herinneringen • Machtigingen &amp; privacy</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automatisering: %2$s</string>

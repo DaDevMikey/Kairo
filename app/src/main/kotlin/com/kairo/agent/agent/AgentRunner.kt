@@ -195,14 +195,36 @@ class AgentRunner(
             val retryStr = retryRaw.toString()
             if (tools.hasToolCall(retryStr)) {
                 val retryTool = tools.extractToolName(retryStr) ?: "action"
-                if (confirmIfNeeded(retryTool, retryStr)) {
-                    emit(AgentStreamEvent.RunningTool(retryTool))
-                    actionResult = tools.executeFromModelOutput(
-                        rawOutput = retryStr,
-                        attachedImage = modelImage,
-                        rootPowerMode = settings.rootPowerMode,
-                        pluginPromptPolicy = pluginPromptPolicy
+                if (!confirmIfNeeded(retryTool, retryStr)) {
+                    emit(
+                        AgentStreamEvent.Finished(
+                            finalText = "Cancelled `$retryTool` before execution.",
+                            actionSummary = "Cancelled: $retryTool",
+                            actionSuccess = false,
+                            stats = computeStats(startMs, firstTokenMs, chunkCount)
+                        )
                     )
+                    return@flow
+                }
+                emit(AgentStreamEvent.RunningTool(retryTool))
+                actionResult = tools.executeFromModelOutput(
+                    rawOutput = retryStr,
+                    attachedImage = modelImage,
+                    rootPowerMode = settings.rootPowerMode,
+                    pluginPromptPolicy = pluginPromptPolicy
+                )
+            } else if (retryStr.isNotBlank()) {
+                val cleaned = tools.stripToolCallMarkup(retryStr)
+                if (cleaned.isNotBlank()) {
+                    emit(
+                        AgentStreamEvent.Finished(
+                            finalText = cleaned,
+                            actionSummary = actionResult.summary,
+                            actionSuccess = actionResult.success,
+                            stats = computeStats(startMs, firstTokenMs, chunkCount)
+                        )
+                    )
+                    return@flow
                 }
             }
         }

@@ -410,7 +410,7 @@
     <string name="easter_on_device">Alle Gedanken bleiben auf dem Gerät ✦</string>
     <string name="easter_toast">✦ Kairo Engine • Auf Gerät • Von DaManMikey</string>
     <string name="speech_unavailable_toast">Spracherkennung nicht verfügbar</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- App-Symbol-Variationen: Automatischer Saisonwechsel sowie Material You, Niederländische Flagge (Royal Orange), Gold, Weihnachten, Neujahr, Halloween &amp; Sinterklaas\n- Live-Symbolvorschau, Neustart-Hinweis &amp; optionale Anpassung von In-App-Funken und Hintergrund\n- Saisonale Effekte: Winter-Schnee-Overlay (separat umschaltbar), Koningsdag-Konfetti, Sinterklaas-Leckereien, Neujahrsfeuerwerk &amp; Halloween-Kürbisse, Fledermäuse &amp; Geister\n- Vollständige Lokalisierung in allen 5 integrierten Sprachen</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Zuverlässigkeit &amp; Sicherheit: Atomarer lokaler Speicher, sicherere IPC- &amp; HTTP-Verarbeitung und strikte MCP-/Kontext-Absicherung\n- UI &amp; Leistung: Flüssigere Aurora- &amp; Funken-Animationen, verbesserte Haptik, Insets, Foldable-Unterstützung &amp; Barrierefreiheit\n- Offizielle Plugins: Vertrauensprüfung per Release-Signatur &amp; Android-14+-Einstellungsübergabe\n- Lokalisierung: Aktualisiert in allen 5 integrierten Sprachen</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Willkommen bei Kairo</string>
@@ -451,7 +451,7 @@
     <string name="settings_cat_customization">Personalisierung</string>
     <string name="settings_cat_updates_about">Updates, Setup &amp; Info</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP-Server</string>
-    <string name="settings_cat_assistant_sub">%1$s • Aktivierungswort, Modi &amp; Overlay</string>
+    <string name="settings_cat_assistant_sub">%1$s • Modi &amp; Overlay</string>
     <string name="settings_cat_customization_sub">App-Symbol, Farben &amp; saisonale Effekte</string>
     <string name="settings_cat_data_sub">%1$d Erinnerungen • Berechtigungen &amp; Datenschutz</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>

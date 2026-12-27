@@ -114,11 +114,11 @@ class MemoryStore(context: Context) {
 
     suspend fun addUserConfirmedFact(fact: String): Boolean = addUserConfirmedFactInternal(fact)
 
-    private fun addUserConfirmedFactInternal(fact: String): Boolean {
-        val cleaned = validateUserMemoryFact(fact) ?: return false
+    private fun addUserConfirmedFactInternal(fact: String): Boolean = synchronized(fileLock) {
+        val cleaned = validateUserMemoryFact(fact) ?: return@synchronized false
 
         val normNew = normalizeForDedup(cleaned)
-        if (normNew.isEmpty()) return false
+        if (normNew.isEmpty()) return@synchronized false
         val newWords = normNew.split(" ").filter { it.length > 2 }.toSet()
 
         val existing = loadMemories()
@@ -135,7 +135,7 @@ class MemoryStore(context: Context) {
             }
         }
         if (isDuplicate) {
-            return false
+            return@synchronized false
         }
 
         val updated = buildList {
@@ -144,7 +144,7 @@ class MemoryStore(context: Context) {
         }.take(MAX_MEMORIES)
 
         writeMemories(updated)
-        return true
+        true
     }
 
     fun loadAgentMemories(): AgentMemorySnapshot {
@@ -158,22 +158,22 @@ class MemoryStore(context: Context) {
         )
     }
 
-    fun deleteMemory(id: String) {
+    fun deleteMemory(id: String) = synchronized(fileLock) {
         val updated = loadMemories().filterNot { it.id == id }
         writeMemories(updated)
     }
 
-    fun deleteMatching(query: String): Int {
+    fun deleteMatching(query: String): Int = synchronized(fileLock) {
         val clean = query.trim()
-        if (clean.isEmpty()) return 0
+        if (clean.isEmpty()) return@synchronized 0
         val current = loadMemories()
         val remaining = current.filterNot { it.fact.contains(clean, ignoreCase = true) }
         val removed = current.size - remaining.size
         if (removed > 0) writeMemories(remaining)
-        return removed
+        removed
     }
 
-    fun clearMemories() {
+    fun clearMemories() = synchronized(fileLock) {
         runCatching {
             if (memoryFile.exists()) memoryFile.delete()
         }
@@ -199,10 +199,18 @@ class MemoryStore(context: Context) {
                 }
             )
         }
-        runCatching { memoryFile.writeText(array.toString()) }
+        runCatching {
+            val tmp = File(memoryFile.parentFile, "${memoryFile.name}.tmp")
+            tmp.writeText(array.toString())
+            if (!tmp.renameTo(memoryFile)) {
+                tmp.copyTo(memoryFile, overwrite = true)
+                tmp.delete()
+            }
+        }
     }
 
     private companion object {
         const val MAX_MEMORIES = 50
+        val fileLock = Any()
     }
 }

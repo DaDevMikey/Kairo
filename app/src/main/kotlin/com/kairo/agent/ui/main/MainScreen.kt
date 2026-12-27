@@ -141,6 +141,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -302,6 +304,12 @@ fun MainScreen(
         if (granted) voiceController.toggleListening()
     }
 
+    val onboardingMicPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) {
+        viewModel.runCompatibilityChecks()
+    }
+
     val healthPermissions = remember {
         setOf(
             HealthPermission.getReadPermission(StepsRecord::class),
@@ -342,7 +350,12 @@ fun MainScreen(
         ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            attachedImage = ScreenContextHolder.decodeBitmapFromUri(context, uri)
+            rootScope.launch {
+                val decoded = withContext(Dispatchers.IO) {
+                    ScreenContextHolder.decodeBitmapFromUri(context, uri)
+                }
+                if (decoded != null) attachedImage = decoded
+            }
         }
     }
 
@@ -352,7 +365,7 @@ fun MainScreen(
         if (uri != null) {
             rootScope.launch {
                 val extracted = withContext(Dispatchers.IO) {
-                    LocalDocumentExtractor.extractFromUri(context, uri)
+                    LocalDocumentExtractor.extractFromUri(context, uri, incognito = state.incognitoMode)
                 }
                 if (extracted != null) {
                     attachedDocument = extracted
@@ -372,11 +385,15 @@ fun MainScreen(
         val content = pendingExportText
         pendingExportText = null
         if (uri != null && content != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(content.toByteArray(Charsets.UTF_8))
+            rootScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(content.toByteArray(Charsets.UTF_8))
+                        } != null
+                    }.getOrDefault(false)
                 }
-                Toast.makeText(context, exportSavedMsg, Toast.LENGTH_SHORT).show()
+                if (saved) Toast.makeText(context, exportSavedMsg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -387,11 +404,15 @@ fun MainScreen(
         val content = pendingExportText
         pendingExportText = null
         if (uri != null && content != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { out ->
-                    out.write(content.toByteArray(Charsets.UTF_8))
+            rootScope.launch {
+                val saved = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openOutputStream(uri)?.use { out ->
+                            out.write(content.toByteArray(Charsets.UTF_8))
+                        } != null
+                    }.getOrDefault(false)
                 }
-                Toast.makeText(context, exportSavedMsg, Toast.LENGTH_SHORT).show()
+                if (saved) Toast.makeText(context, exportSavedMsg, Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -426,7 +447,7 @@ fun MainScreen(
                 onRunChecks = viewModel::runCompatibilityChecks,
                 onDownloadModel = viewModel::downloadModel,
                 onUpdateSettings = viewModel::updateSettings,
-                onGrantMic = { micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                onGrantMic = { onboardingMicPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
                 onGrantLocation = {
                     locationPermissionLauncher.launch(
                         arrayOf(
@@ -444,7 +465,7 @@ fun MainScreen(
                         requestOpenExternalUrl("https://play.google.com/store/apps/details?id=com.google.android.apps.healthdata")
                     }
                 },
-                onOpenNotificationAccess = { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                onOpenNotificationAccess = { runCatching { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) } },
                 onOpenAssistantSettings = { openDefaultAssistantSettings(context) },
                 onComplete = { name ->
                     val pkg = runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()
@@ -596,7 +617,9 @@ fun MainScreen(
                     }
                 },
                 onOpenNotificationAccess = {
-                    context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    runCatching {
+                        context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                    }
                 },
                 onOpenAssistantSettings = { openDefaultAssistantSettings(context) },
                 requestedSettingsCategory = requestedSettingsCategory,
@@ -1231,7 +1254,16 @@ private fun ChatHomeScaffold(
                     .systemBarsPadding()
                     .imePadding()
             ) {
-                val topBarFloating = state.activeTurns.isNotEmpty() && listState.canScrollBackward
+                val canScrollBack by remember(listState) {
+                    derivedStateOf { listState.canScrollBackward }
+                }
+                val pluginRevision = rememberPluginRevision()
+                val pluginAddonTools = remember(context, pluginRevision) {
+                    PluginManager.getEnabledAddonTools(context).map { (plugin, spec) ->
+                        spec.name to "${plugin.name}: ${spec.description}"
+                    }
+                }
+                val topBarFloating = state.activeTurns.isNotEmpty() && canScrollBack
                 val floatingPillColor = palette.surface.copy(alpha = 0.94f)
                 Row(
                     modifier = Modifier
@@ -1561,7 +1593,7 @@ private fun ChatHomeScaffold(
                                     }
                                 }
                                 val edgeScrimBlur = if (listState.isScrollInProgress && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) 2.dp else 0.dp
-                                if (listState.canScrollBackward) {
+                                if (canScrollBack) {
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -1681,12 +1713,6 @@ private fun ChatHomeScaffold(
                                 it.title.contains(prefix, ignoreCase = true)
                         }
                     } else emptyList()
-                    val pluginRevision = rememberPluginRevision()
-                    val pluginAddonTools = remember(context, pluginRevision) {
-                        PluginManager.getEnabledAddonTools(context).map { (plugin, spec) ->
-                            spec.name to "${plugin.name}: ${spec.description}"
-                        }
-                    }
                     val allTools = (pluginAddonTools + listOf(
                         "get_weather" to stringResource(R.string.tool_hint_weather),
                         "get_current_time" to stringResource(R.string.tool_hint_time),
@@ -1813,8 +1839,9 @@ private fun ChatHomeScaffold(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
+                                    val attachedImageBitmap = remember(attachedImage) { attachedImage.asImageBitmap() }
                                     Image(
-                                        bitmap = attachedImage.asImageBitmap(),
+                                        bitmap = attachedImageBitmap,
                                         contentDescription = stringResource(R.string.selected_image_cd),
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp))
@@ -2030,7 +2057,11 @@ private fun TwoLineMenuIcon() {
         )
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp), modifier = Modifier.padding(4.dp)) {
+    val menuDesc = stringResource(R.string.open_navigation_cd)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+        modifier = Modifier.padding(4.dp).semantics { contentDescription = menuDesc }
+    ) {
         Box(modifier = Modifier.width(18.dp).height(2.dp).background(onSurface, RoundedCornerShape(1.dp)))
         Box(modifier = Modifier.width(18.dp).height(2.dp).background(onSurface, RoundedCornerShape(1.dp)))
     }
@@ -2039,7 +2070,9 @@ private fun TwoLineMenuIcon() {
 internal fun openDefaultAssistantSettings(context: Context) {
     val voiceIntent = Intent(Settings.ACTION_VOICE_INPUT_SETTINGS)
     val fallbackIntent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
-    context.startActivity(if (voiceIntent.resolveActivity(context.packageManager) != null) voiceIntent else fallbackIntent)
+    runCatching {
+        context.startActivity(if (voiceIntent.resolveActivity(context.packageManager) != null) voiceIntent else fallbackIntent)
+    }
 }
 
 @Preview(showBackground = true, showSystemUi = true)

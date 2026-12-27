@@ -41,10 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -67,8 +70,39 @@ fun GemmASparkleIcon(
     isAnimating: Boolean = false
 ) {
     val activeIconColors = LocalActiveAppIconColors.current
+    val path = remember { Path() }
+    if (!isAnimating) {
+        Canvas(modifier = modifier.size(size)) {
+            val w = this.size.width
+            val h = this.size.height
+            val gradientColors = activeIconColors ?: listOf(
+                Color(0xFFEA4335),
+                Color(0xFFFBBC05),
+                Color(0xFF34A853),
+                Color(0xFF4285F4),
+                Color(0xFFA8C7FA)
+            )
+            val brush = Brush.linearGradient(
+                colors = gradientColors,
+                start = Offset.Zero,
+                end = Offset(w, h)
+            )
+            val cx = w / 2f
+            val cy = h / 2f
+            path.reset()
+            path.moveTo(cx, 0f)
+            path.quadraticTo(cx, cy, w, cy)
+            path.quadraticTo(cx, cy, cx, h)
+            path.quadraticTo(cx, cy, 0f, cy)
+            path.quadraticTo(cx, cy, cx, 0f)
+            path.close()
+            drawPath(path = path, brush = brush)
+        }
+        return
+    }
+
     val transition = rememberInfiniteTransition(label = "sparkle_anim")
-    val shimmerAlpha by transition.animateFloat(
+    val shimmerAlpha = transition.animateFloat(
         initialValue = 0.78f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -77,7 +111,7 @@ fun GemmASparkleIcon(
         ),
         label = "sparkle_alpha"
     )
-    val spinAngle by transition.animateFloat(
+    val spinAngle = transition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
@@ -86,7 +120,7 @@ fun GemmASparkleIcon(
         ),
         label = "sparkle_spin"
     )
-    val gradientPhase by transition.animateFloat(
+    val gradientPhase = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -100,16 +134,14 @@ fun GemmASparkleIcon(
         modifier = modifier
             .size(size)
             .graphicsLayer {
-                if (isAnimating) {
-                    alpha = shimmerAlpha
-                    rotationZ = spinAngle
-                }
+                alpha = shimmerAlpha.value
+                rotationZ = spinAngle.value
             }
     ) {
         val w = this.size.width
         val h = this.size.height
 
-        val shift = if (isAnimating) (gradientPhase - 0.5f) * w * 0.9f else 0f
+        val shift = (gradientPhase.value - 0.5f) * w * 0.9f
         val gradientColors = activeIconColors ?: listOf(
             Color(0xFFEA4335),
             Color(0xFFFBBC05),
@@ -125,14 +157,13 @@ fun GemmASparkleIcon(
 
         val cx = w / 2f
         val cy = h / 2f
-        val path = Path().apply {
-            moveTo(cx, 0f)
-            quadraticTo(cx, cy, w, cy)
-            quadraticTo(cx, cy, cx, h)
-            quadraticTo(cx, cy, 0f, cy)
-            quadraticTo(cx, cy, cx, 0f)
-            close()
-        }
+        path.reset()
+        path.moveTo(cx, 0f)
+        path.quadraticTo(cx, cy, w, cy)
+        path.quadraticTo(cx, cy, cx, h)
+        path.quadraticTo(cx, cy, 0f, cy)
+        path.quadraticTo(cx, cy, cx, 0f)
+        path.close()
         drawPath(path = path, brush = brush)
     }
 }
@@ -396,7 +427,7 @@ fun Modifier.animatedAiBorder(
 ): Modifier {
     if (!isActive) return this
     val transition = rememberInfiniteTransition(label = "ai_border_anim")
-    val phase by transition.animateFloat(
+    val phase = transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
@@ -405,23 +436,28 @@ fun Modifier.animatedAiBorder(
         ),
         label = "ai_border_phase"
     )
-    val shift = phase * 420f
-    val brush = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF4285F4),
-            Color(0xFFA8C7FA),
-            Color(0xFF9B72CB),
-            Color(0xFFD96570),
-            Color(0xFF4285F4)
-        ),
-        start = Offset(shift, 0f),
-        end = Offset(shift + 320f, 320f)
-    )
-    return this.border(
-        width = activeWidth,
-        brush = brush,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(cornerRadius)
-    )
+    return this.drawWithContent {
+        drawContent()
+        val shift = phase.value * 420f
+        val strokePx = activeWidth.toPx()
+        val r = cornerRadius.toPx()
+        val brush = Brush.linearGradient(
+            colors = listOf(
+                Color(0xFF4285F4),
+                Color(0xFFA8C7FA),
+                Color(0xFF9B72CB),
+                Color(0xFFD96570),
+                Color(0xFF4285F4)
+            ),
+            start = Offset(shift, 0f),
+            end = Offset(shift + 320f, 320f)
+        )
+        drawRoundRect(
+            brush = brush,
+            cornerRadius = CornerRadius(r, r),
+            style = Stroke(width = strokePx)
+        )
+    }
 }
 
 /**

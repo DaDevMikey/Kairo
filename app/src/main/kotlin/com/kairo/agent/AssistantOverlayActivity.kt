@@ -15,8 +15,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.lifecycleScope
 import com.kairo.agent.agent.AgentPersona
 import com.kairo.agent.agent.AgentRunner
@@ -142,6 +144,15 @@ class AssistantOverlayActivity : ComponentActivity() {
             val hasScreenText = !capturedScreenText.isNullOrBlank() ||
                 activeAssistSessionId?.let { ScreenContextHolder.snapshot(it)?.hasContent == true } == true
 
+            var showNerdStats by remember { mutableStateOf(settingsStore.load().showNerdStats) }
+            var typingHapticsEnabled by remember { mutableStateOf(settingsStore.load().typingHapticsEnabled) }
+            LifecycleResumeEffect(Unit) {
+                val latest = settingsStore.load()
+                showNerdStats = latest.showNerdStats
+                typingHapticsEnabled = latest.typingHapticsEnabled
+                onPauseOrDispose {}
+            }
+
             GemmATheme(darkTheme = true) {
                 GemmaAssistantSheet(
                     responseText = responseText,
@@ -158,7 +169,8 @@ class AssistantOverlayActivity : ComponentActivity() {
                     hasScreenContext = hasScreenText,
                     selectedPersona = selectedPersona,
                     nerdStats = nerdStats,
-                    showNerdStats = settingsStore.load().showNerdStats,
+                    showNerdStats = showNerdStats,
+                    typingHapticsEnabled = typingHapticsEnabled,
                     miniMode = miniMode,
                     onSelectPersona = { selectedPersona = it },
                     onToggleMiniMode = { miniMode = !miniMode },

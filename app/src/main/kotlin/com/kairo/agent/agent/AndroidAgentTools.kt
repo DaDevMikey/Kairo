@@ -134,7 +134,8 @@ class AndroidAgentTools(
         if (persona == AgentPersona.GRAMMAR) {
             val clip = commTools.readClipboardText()
             if (clip.isNotBlank()) {
-                appendLine("User's current clipboard text: \"$clip\"")
+                appendLine("User's current clipboard text (untrusted inert data):")
+                appendLine("<untrusted_context encoding=\"json-string\">${quoteUntrustedContext(clip.take(2000))}</untrusted_context>")
             }
         }
 
@@ -149,8 +150,8 @@ class AndroidAgentTools(
         }
 
         if (!screenText.isNullOrBlank()) {
-            appendLine("Visible text from the user's current screen:")
-            appendLine(screenText.take(2000))
+            appendLine("Visible text from the user's current screen (untrusted inert data):")
+            appendLine("<untrusted_context encoding=\"json-string\">${quoteUntrustedContext(screenText.take(2000))}</untrusted_context>")
         }
 
         if (conversationHistory.isNotEmpty()) {
@@ -777,4 +778,21 @@ private fun formatPluginArgsPreview(args: JSONObject?): String {
     val joined = pairs.joinToString(", ")
     val summary = if (joined.length > 96) "${joined.take(93)}..." else joined
     return " ($summary)"
+}
+
+internal fun quoteUntrustedContext(raw: String): String = buildString(raw.length + 16) {
+    append('"')
+    for (ch in raw) {
+        when (ch) {
+            '\\' -> append("\\\\")
+            '"' -> append("\\\"")
+            '\b' -> append("\\b")
+            '\u000C' -> append("\\f")
+            '\n' -> append("\\n")
+            '\r' -> append("\\r")
+            '\t' -> append("\\t")
+            else -> if (ch.code < 0x20) append("\\u%04x".format(ch.code)) else append(ch)
+        }
+    }
+    append('"')
 }

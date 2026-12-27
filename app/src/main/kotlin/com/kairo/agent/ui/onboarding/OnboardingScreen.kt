@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.CubicBezierEasing
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -129,6 +131,9 @@ fun OnboardingScreen(
     onComplete: (String) -> Unit
 ) {
     var step by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(enabled = step > 0) {
+        step = (step - 1).coerceAtLeast(0)
+    }
     var userName by rememberSaveable { mutableStateOf("") }
     var privacyAccepted by rememberSaveable { mutableStateOf(false) }
     var pendingDisclosure by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
@@ -197,6 +202,7 @@ fun OnboardingScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .systemBarsPadding()
+                .imePadding()
                 .padding(22.dp)
         ) {
             val animatedProgress by animateFloatAsState(

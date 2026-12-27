@@ -20,17 +20,17 @@ class EphemeralMemoryStore(private val context: Context) {
 
     fun recordClipboardIfPresent() {
         val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager ?: return
-        val clip = cm.primaryClip ?: return
+        val clip = runCatching { cm.primaryClip }.getOrNull() ?: return
         if (clip.itemCount == 0) return
-        val text = clip.getItemAt(0).coerceToText(context)?.toString()?.trim().orEmpty()
+        val text = runCatching { clip.getItemAt(0).coerceToText(context)?.toString()?.trim() }.getOrNull().orEmpty()
         if (text.length in 2..1000) {
             addEntry(text, "clipboard")
         }
     }
 
-    fun addEntry(text: String, source: String) {
+    fun addEntry(text: String, source: String) = synchronized(lock) {
         val trimmed = text.trim()
-        if (trimmed.isBlank()) return
+        if (trimmed.isBlank()) return@synchronized
         val now = System.currentTimeMillis()
         val cutoff = now - SEVEN_DAYS_MS
         val existing = loadEntries().filter { it.timestampMs >= cutoff && it.text != trimmed }
@@ -86,5 +86,6 @@ class EphemeralMemoryStore(private val context: Context) {
         const val KEY_ENTRIES = "entries"
         const val SEVEN_DAYS_MS = 7L * 24L * 60L * 60L * 1000L
         const val MAX_ENTRIES = 60
+        val lock = Any()
     }
 }

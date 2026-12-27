@@ -53,7 +53,8 @@ val KairoLanguages = listOf(
     "en" to "English",
     "nl" to "Nederlands",
     "de" to "Deutsch",
-    "ru" to "Русский"
+    "ru" to "Русский",
+    "zh" to "中文"
 )
 
 @Composable

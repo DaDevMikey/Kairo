@@ -449,7 +449,7 @@
     <string name="easter_on_device">All thoughts stay on-device ✦</string>
     <string name="easter_toast">✦ Kairo Engine • On-Device • Built by DaManMikey</string>
     <string name="speech_unavailable_toast">Speech recognition unavailable</string>
-    <string name="whats_new_fallback_body">## v%1$s\n- App Icon Variations: Auto seasonal switching plus Material You, Dutch Flag (Royal Orange logo), Gold, Christmas, New Year, Halloween &amp; Dutch-only Sinterklaas\n- Live icon previews, restart confirmation &amp; optional in-app sparkle and aurora adaptation\n- Seasonal &amp; holiday effects: Winter snow overlay (separately toggleable), King\'s Day confetti, Sinterklaas treats, New Year fireworks &amp; Halloween home pumpkins, bats &amp; ghosts\n- Complete localization across all 5 built-in languages &amp; proudly made in the Netherlands</string>
+    <string name="whats_new_fallback_body">## v%1$s\n- Reliability &amp; Safety: Atomic local storage, safer IPC &amp; HTTP cleanup, and strict MCP/context quoting\n- UI &amp; Performance Polish: Smoother aurora &amp; sparkle animations, throttled haptics, improved insets, foldable support &amp; accessibility\n- Official Plugin Trust: Pinned release-key plugin verification &amp; Android 14+ foreground Settings handoff for compatible plugins\n- Polished Localization: Complete updates across all 5 built-in languages</string>
 
     <!-- Interactive App Tour -->
     <string name="tour_1_title">Welcome to Kairo</string>
@@ -490,7 +490,7 @@
     <string name="settings_cat_customization">Customization</string>
     <string name="settings_cat_updates_about">Updates, Setup &amp; About</string>
     <string name="settings_cat_engine_sub">%1$s • %2$d MCP server(s)</string>
-    <string name="settings_cat_assistant_sub">%1$s • Wake word, modes &amp; overlay</string>
+    <string name="settings_cat_assistant_sub">%1$s • Modes &amp; overlay</string>
     <string name="settings_cat_customization_sub">App icon, colors &amp; seasonal effects</string>
     <string name="settings_cat_data_sub">%1$d memories • App permissions &amp; privacy</string>
     <string name="settings_cat_remote_sub">LAN: %1$s • Automation: %2$s</string>

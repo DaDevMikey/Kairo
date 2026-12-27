@@ -9,6 +9,8 @@ import androidx.core.content.FileProvider
 import com.kairo.agent.data.KairoPlugin
 import com.kairo.agent.data.PluginManager
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -131,22 +133,26 @@ class UpdateChecker(private val context: Context) {
         val current = currentVersionName()
         runCatching {
             val conn = openGet(LATEST_RELEASE_API, current)
-            val code = conn.responseCode
-            val parsed = when {
-                code in 200..299 -> {
-                    val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    parseReleaseJson(json)
+            val parsed = try {
+                val code = conn.responseCode
+                when {
+                    code in 200..299 -> {
+                        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                        parseReleaseJson(json)
+                    }
+                    code == 403 || code == 429 -> {
+                        fetchLatestReleaseWebFallback(current)
+                            ?: return@withContext UpdateCheckResult.Unavailable("GitHub API rate-limited (HTTP $code)")
+                    }
+                    code == 404 -> {
+                        return@withContext UpdateCheckResult.Unavailable("No public release found yet (repo may be private).")
+                    }
+                    else -> {
+                        return@withContext UpdateCheckResult.Unavailable("GitHub returned HTTP $code")
+                    }
                 }
-                code == 403 || code == 429 -> {
-                    fetchLatestReleaseWebFallback(current)
-                        ?: return@withContext UpdateCheckResult.Unavailable("GitHub API rate-limited (HTTP $code)")
-                }
-                code == 404 -> {
-                    return@withContext UpdateCheckResult.Unavailable("No public release found yet (repo may be private).")
-                }
-                else -> {
-                    return@withContext UpdateCheckResult.Unavailable("GitHub returned HTTP $code")
-                }
+            } finally {
+                conn.disconnect()
             }
 
             if (isNewerVersion(latest = parsed.tagName, current = current)) {
@@ -169,20 +175,24 @@ class UpdateChecker(private val context: Context) {
         val current = currentVersionName()
         runCatching {
             val conn = openGet(RELEASES_LIST_API, current)
-            val code = conn.responseCode
-            if (code in 200..299) {
-                val array = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
-                buildList {
-                    for (i in 0 until array.length()) {
-                        add(parseReleaseJson(array.getJSONObject(i)))
+            try {
+                val code = conn.responseCode
+                if (code in 200..299) {
+                    val array = JSONArray(conn.inputStream.bufferedReader().use { it.readText() })
+                    buildList {
+                        for (i in 0 until array.length()) {
+                            add(parseReleaseJson(array.getJSONObject(i)))
+                        }
                     }
+                } else if (code == 403 || code == 429) {
+                    fetchReleaseNotesAtomFallback(current).ifEmpty {
+                        error("GitHub returned HTTP $code")
+                    }
+                } else {
+                    error(if (code == 404) "No public releases visible yet (repo may be private)." else "GitHub returned HTTP $code")
                 }
-            } else if (code == 403 || code == 429) {
-                fetchReleaseNotesAtomFallback(current).ifEmpty {
-                    error("GitHub returned HTTP $code")
-                }
-            } else {
-                error(if (code == 404) "No public releases visible yet (repo may be private)." else "GitHub returned HTTP $code")
+            } finally {
+                conn.disconnect()
             }
         }
     }
@@ -195,15 +205,24 @@ class UpdateChecker(private val context: Context) {
             instanceFollowRedirects = false
             setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
         }
-        val location = conn.getHeaderField("Location").orEmpty()
-        conn.disconnect()
-        val tagName = location.substringAfterLast("/").trim().takeIf { it.isNotBlank() } ?: return@runCatching null
-        val assetsHtml = (URL("$EXPANDED_ASSETS_WEB/$tagName").openConnection() as HttpURLConnection).run {
+        val location = try {
+            conn.getHeaderField("Location").orEmpty()
+        } finally {
+            conn.disconnect()
+        }
+        val tagName = location.substringAfterLast("/").trim()
+            .takeIf { it.isNotBlank() && !it.equals("releases", ignoreCase = true) }
+            ?: return@runCatching null
+        val assetsConn = (URL("$EXPANDED_ASSETS_WEB/$tagName").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 8000
             readTimeout = 8000
             setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
-            if (responseCode !in 200..299) "" else inputStream.bufferedReader().use { it.readText() }
+        }
+        val assetsHtml = try {
+            if (assetsConn.responseCode !in 200..299) "" else assetsConn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            assetsConn.disconnect()
         }
         val apkHrefs = Regex("""href="(/DaDevMikey/Kairo/releases/download/[^"]+\.apk)"""")
             .findAll(assetsHtml)
@@ -229,12 +248,16 @@ class UpdateChecker(private val context: Context) {
 
     private fun fetchLatestReleaseJsonWebFallback(currentVersion: String): JSONObject? = runCatching {
         val latest = fetchLatestReleaseWebFallback(currentVersion) ?: return@runCatching null
-        val assetsHtml = (URL("$EXPANDED_ASSETS_WEB/${latest.tagName}").openConnection() as HttpURLConnection).run {
+        val assetsConn = (URL("$EXPANDED_ASSETS_WEB/${latest.tagName}").openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 8000
             readTimeout = 8000
             setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
-            if (responseCode !in 200..299) "" else inputStream.bufferedReader().use { it.readText() }
+        }
+        val assetsHtml = try {
+            if (assetsConn.responseCode !in 200..299) "" else assetsConn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            assetsConn.disconnect()
         }
         val assetsArray = JSONArray()
         Regex("""href="(/DaDevMikey/Kairo/releases/download/[^"]+\.apk)"""")
@@ -257,13 +280,17 @@ class UpdateChecker(private val context: Context) {
     }.getOrNull()
 
     private fun fetchReleaseNotesAtomFallback(currentVersion: String): List<GitHubReleaseNote> = runCatching {
-        val xml = (URL(RELEASES_ATOM_WEB).openConnection() as HttpURLConnection).run {
+        val atomConn = (URL(RELEASES_ATOM_WEB).openConnection() as HttpURLConnection).apply {
             requestMethod = "GET"
             connectTimeout = 8000
             readTimeout = 8000
             setRequestProperty("User-Agent", "Kairo-Android/$currentVersion")
-            if (responseCode !in 200..299) return@runCatching emptyList()
-            inputStream.bufferedReader().use { it.readText() }
+        }
+        val xml = try {
+            if (atomConn.responseCode !in 200..299) return@runCatching emptyList()
+            atomConn.inputStream.bufferedReader().use { it.readText() }
+        } finally {
+            atomConn.disconnect()
         }
         Regex("""<entry>([\s\S]*?)</entry>""").findAll(xml).take(8).mapNotNull { entryMatch ->
             val block = entryMatch.groupValues[1]
@@ -367,11 +394,15 @@ class UpdateChecker(private val context: Context) {
         val officialReleaseJson = if (needsOfficialRelease) {
             runCatching {
                 val conn = openGet(LATEST_RELEASE_API, current)
-                val code = conn.responseCode
-                when {
-                    code in 200..299 -> JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
-                    code == 403 || code == 429 -> fetchLatestReleaseJsonWebFallback(current)
-                    else -> null
+                try {
+                    val code = conn.responseCode
+                    when {
+                        code in 200..299 -> JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+                        code == 403 || code == 429 -> fetchLatestReleaseJsonWebFallback(current)
+                        else -> null
+                    }
+                } finally {
+                    conn.disconnect()
                 }
             }.getOrNull() ?: fetchLatestReleaseJsonWebFallback(current)
         } else null
@@ -397,8 +428,12 @@ class UpdateChecker(private val context: Context) {
         val rawUrl = plugin.updateUrl ?: return@runCatching null
         val endpoint = resolvePluginUpdateEndpoint(rawUrl)
         val conn = openGet(endpoint, appVersion)
-        if (conn.responseCode !in 200..299) return@runCatching null
-        val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        val json = try {
+            if (conn.responseCode !in 200..299) return@runCatching null
+            JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
+        } finally {
+            conn.disconnect()
+        }
         parseCustomPluginUpdate(
             plugin = plugin,
             json = json,
@@ -442,6 +477,7 @@ class UpdateChecker(private val context: Context) {
                         var downloaded = 0L
                         var read: Int
                         while (input.read(buffer).also { read = it } != -1) {
+                            currentCoroutineContext().ensureActive()
                             output.write(buffer, 0, read)
                             downloaded += read
                             onProgress(downloaded, totalBytes)
@@ -463,6 +499,15 @@ class UpdateChecker(private val context: Context) {
         }
     }
 
+    private fun startApkInstallerIntent(targetFile: File) {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
+        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+            setDataAndType(uri, "application/vnd.android.package-archive")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(installIntent)
+    }
+
     fun launchApkInstaller(
         targetFile: File,
         expectedPackageName: String,
@@ -478,12 +523,7 @@ class UpdateChecker(private val context: Context) {
                     runCatching { targetFile.delete() }
                     throw error
                 }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", targetFile)
-                val installIntent = Intent(Intent.ACTION_VIEW).apply {
-                    setDataAndType(uri, "application/vnd.android.package-archive")
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-                context.startActivity(installIntent)
+                startApkInstallerIntent(targetFile)
             }
         }
 
@@ -504,9 +544,24 @@ class UpdateChecker(private val context: Context) {
         }
         return fileRes.fold(
             onSuccess = { file ->
-                withContext(Dispatchers.Main) {
-                    launchApkInstaller(file, expectedPackageName, expectedVersionName)
+                val verifyRes = withContext(Dispatchers.IO) {
+                    runCatching {
+                        try {
+                            verifyApkUpdate(file, expectedPackageName, expectedVersionName)
+                        } catch (error: Throwable) {
+                            runCatching { file.delete() }
+                            throw error
+                        }
+                    }
                 }
+                verifyRes.fold(
+                    onSuccess = {
+                        withContext(Dispatchers.Main) {
+                            runCatching { startApkInstallerIntent(file) }
+                        }
+                    },
+                    onFailure = { Result.failure(it) }
+                )
             },
             onFailure = { Result.failure(it) }
         )
@@ -805,14 +860,15 @@ internal fun parseCustomPluginUpdate(
     if (releaseUrl.isBlank() && foundApkUrl.isBlank()) return null
 
     val cleanLatest = latest.removePrefix("v").removePrefix("V")
+    val safeApkUrl = foundApkUrl.takeIf { it.startsWith("https://", ignoreCase = true) }
     return if (isNewerSemver(latest = cleanLatest, current = plugin.versionName)) {
         PluginUpdateInfo(
             packageName = plugin.packageName,
             pluginName = plugin.name,
             currentVersion = plugin.versionName,
             latestVersion = cleanLatest,
-            apkUrl = if (includeApkUrl && foundApkUrl.isNotBlank()) foundApkUrl else null,
-            releaseUrl = releaseUrl.ifBlank { foundApkUrl },
+            apkUrl = if (includeApkUrl) safeApkUrl else null,
+            releaseUrl = releaseUrl.ifBlank { safeApkUrl.orEmpty() },
             releaseNotes = json.optString("releaseNotes").ifBlank { json.optString("body") }.trim()
         )
     } else {

@@ -14,8 +14,8 @@ android {
     minSdk = 26
     targetSdk = 36
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-    versionCode = 40
-    versionName = "1.7.7"
+    versionCode = 41
+    versionName = "1.8.0"
     buildConfigField("boolean", "ALLOW_IN_APP_APK_DOWNLOAD", "false")
   }
 
@@ -46,6 +46,9 @@ android {
     release {
       isMinifyEnabled = true
       isShrinkResources = true
+      ndk {
+        debugSymbolLevel = "SYMBOL_TABLE"
+      }
       val hasReleaseKeystore = rootProject.file("keystore.properties").isFile
       signingConfig = if (hasReleaseKeystore) {
         signingConfigs.getByName("release")
